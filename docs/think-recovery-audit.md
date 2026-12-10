@@ -59,3 +59,26 @@ This is not yet a POSIX-native command-line application. Node.js 22 is a runtime
 ## Integration decision
 
 Keep the recovered source isolated until the browser workflow passes. Do not merge the old `feature/think` branch: it contains no unique commits and does not contain these recovered files. The recovery branch is the review location for this candidate.
+
+
+## Recheck — 10 December 2026
+
+The integrated archive was re-materialised from the Library and re-extracted into a clean audit directory. The recovered engine tests were run again with Node v22.16.0:
+
+- ROSE assertions — passed.
+- RCCA assertions — passed.
+- complete/context assertions — passed.
+- `node --check app.mjs` — passed.
+- Vocabulary SHA-256 remains `83cdbee0c3c48320731876477a9014feb3690279c05bc34aea38348992f596d3`.
+
+The browser test remains unverified locally: Playwright is not installed in the available runtime. The workflow in the archive has not run from this branch because the implementation files have not yet been imported into the repository.
+
+## Repository import status
+
+This branch currently contains the audit document only. The recovered implementation remains in the Library archive, not in GitHub. Do not describe the engine as committed, deployed, or running on the live Pages site.
+
+The next repository operation is to transfer the exact recovered source tree, including the 615 KB vocabulary file, into this branch; then run the archived Node and Playwright workflow in GitHub Actions. Keep the vocabulary byte-for-byte unchanged and retain its candidate status. Only after those checks pass should a pull request be considered.
+
+## POSIX-first follow-on
+
+The current browser prototype remains an optional frontend, not the POSIX implementation. After source recovery and browser validation, design a separate CLI boundary around the engine. Keep core data and deterministic lexical operations independent of browser APIs; define text input/output contracts; then add POSIX shell integration and portability tests. Do not claim POSIX compliance until the native-facing layer is implemented and tested.
