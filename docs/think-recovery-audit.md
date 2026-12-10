@@ -82,3 +82,19 @@ The next repository operation is to transfer the exact recovered source tree, in
 ## POSIX-first follow-on
 
 The current browser prototype remains an optional frontend, not the POSIX implementation. After source recovery and browser validation, design a separate CLI boundary around the engine. Keep core data and deterministic lexical operations independent of browser APIs; define text input/output contracts; then add POSIX shell integration and portability tests. Do not claim POSIX compliance until the native-facing layer is implemented and tested.
+
+
+## Safe import layout
+
+The archive contains its own `index.html`, `app.mjs`, `style.css`, and `.github/workflows/think.yml`. Do not extract it over the repository root: that would overwrite the existing Anthrosoftware Pages entry point and stylesheet.
+
+Import the application under `apps/think/`, preserving its internal relative paths:
+
+- `apps/think/index.html`
+- `apps/think/app.mjs`
+- `apps/think/style.css`
+- `apps/think/core/...`
+- `apps/think/tests/...`
+- `apps/think/playwright.config.mjs`
+
+Place the validation workflow at the repository root as `.github/workflows/think.yml`, and change its Node test and Playwright commands to run from `apps/think` (or set that directory as the working directory). This keeps the main Pages site intact while making the prototype available at `/anthrosoftware/apps/think/`.
