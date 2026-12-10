@@ -1,0 +1,290 @@
+{
+  "status": "provisional",
+  "domains": [
+    {
+      "name": "judge",
+      "product": "choice",
+      "color": "#ef9999",
+      "categories": [
+        {
+          "name": "assess",
+          "operations": [
+            "observe",
+            "identify",
+            "measure",
+            "estimate",
+            "evaluate"
+          ]
+        },
+        {
+          "name": "weigh",
+          "operations": [
+            "value",
+            "prioritise",
+            "balance",
+            "rank",
+            "score"
+          ]
+        },
+        {
+          "name": "compare",
+          "operations": [
+            "match",
+            "contrast",
+            "distinguish",
+            "test",
+            "eliminate"
+          ]
+        },
+        {
+          "name": "decide",
+          "operations": [
+            "select",
+            "accept",
+            "reject",
+            "commit",
+            "defer"
+          ]
+        },
+        {
+          "name": "review",
+          "operations": [
+            "check",
+            "reflect",
+            "revise",
+            "confirm",
+            "reconsider"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "imagine",
+      "product": "adventure",
+      "color": "#e1b68c",
+      "categories": [
+        {
+          "name": "create",
+          "operations": [
+            "invent",
+            "design",
+            "compose",
+            "build",
+            "generate"
+          ]
+        },
+        {
+          "name": "explore",
+          "operations": [
+            "discover",
+            "navigate",
+            "search",
+            "investigate",
+            "wander"
+          ]
+        },
+        {
+          "name": "inhabit",
+          "operations": [
+            "embody",
+            "interact",
+            "experience",
+            "adapt",
+            "roleplay"
+          ]
+        },
+        {
+          "name": "simulate",
+          "operations": [
+            "model",
+            "predict",
+            "vary",
+            "repeat",
+            "experiment"
+          ]
+        },
+        {
+          "name": "portray",
+          "operations": [
+            "describe",
+            "draw",
+            "animate",
+            "depict",
+            "narrate"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "act",
+      "product": "desk",
+      "color": "#a8ce91",
+      "categories": [
+        {
+          "name": "launch",
+          "operations": [
+            "open",
+            "start",
+            "resume",
+            "switch",
+            "close"
+          ]
+        },
+        {
+          "name": "command",
+          "operations": [
+            "execute",
+            "direct",
+            "control",
+            "automate",
+            "stop"
+          ]
+        },
+        {
+          "name": "work",
+          "operations": [
+            "write",
+            "edit",
+            "calculate",
+            "process",
+            "produce"
+          ]
+        },
+        {
+          "name": "arrange",
+          "operations": [
+            "move",
+            "resize",
+            "align",
+            "group",
+            "tile"
+          ]
+        },
+        {
+          "name": "store",
+          "operations": [
+            "save",
+            "load",
+            "copy",
+            "archive",
+            "delete"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "know",
+      "product": "knowledge",
+      "color": "#8da8e8",
+      "categories": [
+        {
+          "name": "define",
+          "operations": [
+            "name",
+            "classify",
+            "specify",
+            "explain",
+            "clarify"
+          ]
+        },
+        {
+          "name": "relate",
+          "operations": [
+            "associate",
+            "map",
+            "correlate",
+            "trace",
+            "contextualise"
+          ]
+        },
+        {
+          "name": "verify",
+          "operations": [
+            "inspect",
+            "validate",
+            "prove",
+            "cite",
+            "authenticate"
+          ]
+        },
+        {
+          "name": "connect",
+          "operations": [
+            "link",
+            "join",
+            "integrate",
+            "merge",
+            "synthesise"
+          ]
+        },
+        {
+          "name": "infer",
+          "operations": [
+            "deduce",
+            "induce",
+            "generalise",
+            "derive",
+            "conclude"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "express",
+      "product": "tools",
+      "color": "#c2afd6",
+      "categories": [
+        {
+          "name": "recall",
+          "operations": [
+            "remember",
+            "recognise",
+            "retrieve",
+            "reconstruct",
+            "recount"
+          ]
+        },
+        {
+          "name": "speak",
+          "operations": [
+            "say",
+            "ask",
+            "answer",
+            "tell",
+            "discuss"
+          ]
+        },
+        {
+          "name": "plan",
+          "operations": [
+            "intend",
+            "schedule",
+            "prepare",
+            "sequence",
+            "allocate"
+          ]
+        },
+        {
+          "name": "learn",
+          "operations": [
+            "read",
+            "study",
+            "practise",
+            "apply",
+            "master"
+          ]
+        },
+        {
+          "name": "think",
+          "operations": [
+            "reason",
+            "consider",
+            "question",
+            "interpret",
+            "understand"
+          ]
+        }
+      ]
+    }
+  ]
+}
