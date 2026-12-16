@@ -46,7 +46,7 @@
             "contributions"
           ],
           "dependencies": [],
-          "implementation": "unverified"
+          "implementation": "prototype"
         },
         {
           "name": "compare",
