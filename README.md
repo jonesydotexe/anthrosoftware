@@ -1,6 +1,10 @@
 # anthro.software
 
-**DEV · 25 command-line prototypes** · [CommonWorks registry](https://github.com/jonesydotexe/commonworks/blob/dev/manifest.toml)
+**0.2.0-dev.1 · 25 command-line prototypes** · [CommonWorks registry](https://github.com/jonesydotexe/commonworks/blob/dev/manifest.toml)
+
+## Try the five-domain workflow
+
+Run `python3 examples/route.py --minutes 15` from the checkout. The [package guide](docs/package.md) explains the synthetic trip, local ZIP build and clean-install checks. No application installation is needed.
 
 ## Getting started
 

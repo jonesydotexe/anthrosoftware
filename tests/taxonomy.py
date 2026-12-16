@@ -58,3 +58,5 @@ runpy.run_path("tests/create.py", run_name="__main__")
 runpy.run_path("tests/explore.py", run_name="__main__")
 runpy.run_path("tests/inhabit.py", run_name="__main__")
 runpy.run_path("tests/portfolio.py", run_name="__main__")
+
+runpy.run_path("tests/package_cli.py", run_name="__main__")
