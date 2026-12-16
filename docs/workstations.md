@@ -91,7 +91,7 @@ Use a darker outline such as #595959 when a boundary identifies a control. Check
 
 Run selection, observation, takeover, pause, resume and confirmation separately with keyboard, mouse and touch. Provide visible buttons, focus indicators and non-drag alternatives. Verify screen-reader announcements for owner, slot and connection state. Keep a host-level release control outside remote keyboard capture. On link loss mark state unknown, show last update and disable stale actions until identity and state are refreshed. Never report a successful pause before the worker acknowledges it.
 
-### Phase 05B — Local MCP pilot, version 0.3.0
+### Phase 05B — Local MCP pilot, version 0.4.0
 
 Use Node 22+ and a dedicated non-root Debian login on a separate VM per tenant. Only the trusted operator may choose launch arguments. Give a client the stdio channel alone. Never share the account, controlling terminal, Podman socket or process environment with an agent.
 
@@ -113,3 +113,20 @@ For each tool call after initialisation, group events by server-generated reques
 If logging fails, the process refuses further tool calls. Stop the launcher, inspect storage and permissions, preserve the log and reconcile incomplete requests against actual worker state before restarting. Never automatically replay an incomplete dispatch. A failed completion write cannot undo a change.
 
 This local file is mutable by its owner. Direct Podman, viewer and shell actions bypass it. The fault latch applies to one process and resets on restart. Before customer use, test live disk failure and concurrent writers, define rotation and retention, verify independent collection and reconcile missing outcomes across restarts.
+
+### Phase 05D — Pilot budget and admission checks
+
+[ledger.mjs](../workstations/ledger.mjs) is an internal Node 24+ controller module. Run `node workstations/ledger-test.mjs` and `node workstations/mcp.mjs --test` from the checkout. Tests use temporary data, synthetic invoices and no network.
+
+The £50 plan sets aside £10.81 for hosting and £9.19 contingency. Only the £30 API share is checked by the ledger. No provider, invoice feed or dashboard is connected. The host charge and tax assumptions need verification before purchase.
+
+Use one trusted controller with a private local SQLite path shared by all dispatchers for this budget. Calls outside this path, separate databases and provider-side charges escape the limit. Protect the database as billing state. Never replace a missing production ledger with an empty one.
+
+1. Compute a conservative tax-inclusive maximum in whole GBP pence, rounding up. Refuse unknown prices. Generate a unique opaque job ID without customer content.
+2. Use `ledger(path).dispatch(job, slot, maximum, send)` on a reused ledger instance. The transaction reserves the maximum before calling send. Slots 1–4 allow one outstanding request each. There are no automatic retries.
+3. The sender receives an AbortSignal and returns an object with actual (confirmed pence) and value (result). The 60-second timeout requests cancellation. A provider may continue billing after cancellation.
+4. A failed call, expired reservation or unresolved prior UTC month blocks new work. Reconcile with the provider before calling settle with the original ID and confirmed charge. An overrun keeps the hold blocked and needs manual accounting review. Never lower an invoice to fit the reservation. UTC rollover assumes the charge belongs to its reservation month.
+
+Live MCP starts require a Linux MemAvailable snapshot of at least 4.5 GB (2 GB worker plus 2.5 GB spare). This point-in-time check cannot guarantee headroom during simultaneous starts. Direct shell launches bypass it. Existing container limits still require live verification.
+
+Outstanding before paid use: validate provider pricing and cancellation, protect ledger continuity, test concurrent host starts and wire the actual billing path to the ledger. The workstation process and the task scheduler are separate. Pausing a desktop does not cancel a remote API call.
