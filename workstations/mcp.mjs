@@ -1,14 +1,47 @@
 // Node 22+, stdio only. Default simulation. --observe reads Podman.
-// --control enables changes. Stop requires the ID returned by status.
+// One trusted launcher and dedicated Unix account per tenant. No network listener.
+// node workstations/mcp.mjs --observe 1   (or --control 1), one hour per launch.
+// Pause/resume/stop require current ID. Each live stop also requires a private
+// controlling terminal. Headless and ordinary simulation stops fail closed.
+// Direct shell/Podman/viewer access remains outside this MCP boundary.
 // Run node workstations/mcp.mjs --test for the offline regression suite.
+import { randomBytes } from 'node:crypto'
 import { createInterface } from 'node:readline'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const mode = process.argv.length===2 ? '--simulate' : process.argv[2]
-if (process.argv.length > 3 || !['--simulate','--observe','--control','--test'].includes(mode)) process.exit(2)
+if (!['--simulate','--observe','--control','--test'].includes(mode)) process.exit(2)
 const fake = ['--simulate','--test'].includes(mode)
 if (!fake && (process.platform !== 'linux' || process.getuid() === 0)) throw Error('Use a non-root Linux login')
+const boundSlot = process.argv[3]
+if (fake ? process.argv.length>3 : process.argv.length!==4 || !/^[1-4]$/.test(boundSlot)) process.exit(2)
+const scope = Object.freeze({
+  uid:fake?'simulation':process.getuid(), role:mode==='--observe'?'observer':'operator',
+  slot:fake?null:Number(boundSlot), until:performance.now()+3600000
+})
+function allowed(s,op,slot,now=performance.now()) {
+  return now<s.until && (s.slot===null || s.slot===slot) &&
+    (s.role==='operator' || (s.role==='observer' && op==='status'))
+}
+function terminal(question) {
+  execFileSync('/bin/bash',['--noprofile','--norc','-c',`
+    exec </dev/tty >/dev/tty 2>/dev/tty || exit 1
+    printf '\\n%s\\n> ' "$1"
+    IFS= read -r -t 30 answer && [[ "$answer" == "$2" ]]
+  `,'confirm',question.prompt,question.code],{
+    timeout:32000,env:{PATH:'/usr/bin:/bin'},stdio:'ignore'
+  })
+  return question.code
+}
+function confirmStop(s,slot,id,ask) {
+  const deadline=Math.min(performance.now()+30000,s.until)
+  const code=randomBytes(8).toString('hex')
+  const prompt='DELETE all session data for UID '+s.uid+', slot '+slot+', ID '+id+
+    '. Type '+code+' within 30 seconds to confirm. Enter cancels.'
+  const answer=ask({prompt,code})
+  if(answer!==code || performance.now()>=deadline) throw Error()
+}
 const script = fileURLToPath(new URL('./desktop.sh', import.meta.url))
 const states = new Map()
 let sequence = 0
@@ -24,8 +57,8 @@ const tools = Object.entries(methods).filter(([k]) => mode !== '--observe' || k 
     name:'desktop_'+k, description:mode+' '+description,
     inputSchema:{type:'object',additionalProperties:false,
       properties:{slot:{type:'integer',minimum:1,maximum:4},
-        ...(k==='stop'?{id:{type:'string',pattern:'^[0-9a-f]{64}$'}}:{})},
-      required:k==='stop'?['slot','id']:['slot']},
+        ...(['pause','resume','stop'].includes(k)?{id:{type:'string',pattern:'^[0-9a-f]{64}$'}}:{})},
+      required:['pause','resume','stop'].includes(k)?['slot','id']:['slot']},
     annotations:{readOnlyHint:k==='status',destructiveHint:k==='stop',openWorldHint:false}
   }))
 function run(bin,args) {
@@ -43,9 +76,12 @@ function inspect(slot) {
      !/^[a-f0-9]{64}$/.test(c.Id) || c.Name.replace(/^\//,'')!==name) throw Error()
   return {state:c.State.Paused?'paused':c.State.Status,id:c.Id}
 }
+let ask = fake ? ()=>null : terminal
 function action(op,{slot,id}) {
+  if(!allowed(scope,op,slot)) throw Error()
   const current=inspect(slot)
   const {state}=current
+  if(!allowed(scope,op,slot) || (id!==undefined && current.id!==id)) throw Error()
   if(op==='status') return current
   if(op==='start' && state==='absent') {
     if(fake) states.set(slot,{state:'running',id:String(++sequence).padStart(64,'0')})
@@ -54,6 +90,7 @@ function action(op,{slot,id}) {
     if(fake) current.state=op==='pause'?'paused':'running'
     else pod(op==='pause'?'pause':'unpause',current.id)
   } else if(op==='stop' && current.id && current.id===id) {
+    confirmStop(scope,slot,id,ask)
     if(fake) states.delete(slot)
     else pod('rm','-f',id)
   } else throw Error()
@@ -79,7 +116,7 @@ function handle(m) {
     if(typeof p?.protocolVersion!=='string'||!object(p.capabilities)||!object(p.clientInfo)) return invalid()
     phase=1
     return ok({protocolVersion:'2025-11-25',capabilities:{tools:{}},
-      serverInfo:{name:'commonworks-desktops',version:'0.1.0'}})
+      serverInfo:{name:'commonworks-desktops',version:'0.2.0'}})
   }
   if(phase!==2) return reply(error(-32002,'Not initialized'))
   if(m.method==='tools/list') return ok({tools})
@@ -88,7 +125,7 @@ function handle(m) {
   const a=p?.arguments
   if(!tool||!object(a)||![1,2,3,4].includes(a.slot)||
     Object.keys(a).some(k=>!tool.inputSchema.required.includes(k))||
-    (tool.name==='desktop_stop' && (typeof a.id!=='string'||!/^[0-9a-f]{64}$/.test(a.id)))) return invalid()
+    (tool.inputSchema.required.includes('id') && (typeof a.id!=='string'||!/^[0-9a-f]{64}$/.test(a.id)))) return invalid()
   try {
     const data={mode,slot:a.slot,...action(tool.name.slice(8),a)}
     return ok({content:[{type:'text',text:JSON.stringify(data)}]})
@@ -111,13 +148,33 @@ if(mode==='--test') {
   for(const slot of [1,2,3,4]) assert.equal(read(call('start',slot)).state,'running')
   assert.ok(call('start',1).result.isError)
   const {id}=read(call('status',1))
-  assert.equal(read(call('pause',1)).state,'paused')
+  const observer={role:'observer',slot:1,until:10}
+  assert.ok(allowed(observer,'status',1,9))
+  assert.ok(!allowed(observer,'status',2,9))
+  assert.ok(!allowed(observer,'status',1,10))
+  assert.ok(!allowed(observer,'start',1,9))
+  assert.ok(call('start',1,{role:'operator'}).error)
+  assert.ok(call('pause',1).error)
+  assert.ok(call('pause',1,{id:read(call('status',2)).id}).result.isError)
+  assert.equal(read(call('pause',1,{id})).state,'paused')
   assert.equal(read(call('status',2)).state,'running')
-  assert.equal(read(call('resume',1)).state,'running')
+  assert.equal(read(call('resume',1,{id})).state,'running')
   assert.ok(call('stop',1).error)
+  assert.ok(call('stop',1,{id}).result.isError)
+  let previous
+  ask=q=>{previous=q.code;return 'denied'}
+  assert.ok(call('stop',1,{id}).result.isError)
+  ask=()=>previous
+  assert.ok(call('stop',1,{id}).result.isError)
+  assert.equal(read(call('status',1)).state,'running')
+  assert.throws(()=>confirmStop({...scope,until:0},1,id,q=>q.code))
+  ask=q=>q.code
   assert.equal(read(call('stop',1,{id})).state,'absent')
   call('start',1)
   assert.ok(call('stop',1,{id}).result.isError)
+  ask=()=>{throw Error()}
+  assert.ok(call('stop',1,{id:read(call('status',1)).id}).result.isError)
+  console.log('PASS scope, expiry, refusal, fresh confirmation and missing terminal')
   console.log('PASS simulated lifecycle, isolation, validation and stale IDs')
 } else {
   for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity})) {
