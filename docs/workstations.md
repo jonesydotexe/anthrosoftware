@@ -1,0 +1,132 @@
+# CommonWorks Linux workstation pilot
+
+DEV proposal · 16 December 2026 · Phases 01 and 05A · Owner project [anthro.software](../README.md)
+
+Can one Debian host run four concurrent browser tasks within £50 per month? Start with one disposable desktop and measure it before adding workers. No server, MCP connection or paid API access is required for the planning check.
+
+## Operating envelope
+
+Use [OVHcloud UK VPS-3](https://www.ovhcloud.com/en-gb/vps/vps-uk/) as the reference configuration. Confirm term, renewal price, location and VAT at checkout before committing. A different provider can supply the same resources.
+
+| Monthly allocation | GBP |
+|---|---:|
+| Hosting assumption including VAT | 10.81 |
+| Shared API allowance including taxes and conversion costs | 30.00 |
+| Unallocated contingency | 9.19 |
+| Total | 50.00 |
+
+The API allowance buys no guaranteed runtime. Before each request, reserve a conservative upper cost bound against a shared monthly ledger, including in-flight requests. Pause when pricing is unknown or the remaining allowance is insufficient. Reconcile against billing. The check below only tests the plan.
+
+Use decimal MB. Of 12,000 MB, allow 1,500 for Debian, the controller and SQLite, 2,000 per worker and 2,500 spare. Six shared vCores serve the entire host. Measure available RAM and disk on the actual machine before setting concurrency. Four workers leave no margin above the planned reserve.
+
+## Execution and access
+
+- Run a single local controller with a SQLite queue. Assign one job per worker. Store job ID, state, worker, timestamps, cost estimate and output digest. On restart, pause interrupted jobs for review to avoid repeating external actions.
+- Give each rootless Podman worker a private display, Openbox session, browser profile and temporary directory. Mount only its job inputs read-only and its own output directory writable. Keep provider credentials, API keys and the container socket outside workers. Use separate VMs for mutually untrusted clients.
+- Bind desktop viewing to loopback and connect through a private tunnel. Taking control pauses automated input until explicit resume. Stop cancels queued actions and releases the worker. Destroy temporary profiles after exporting approved results.
+- Begin with synthetic data and local pages. Require human approval for purchases, messages, publishing and MAIN changes. Future MCP tools should expose status, assignment, pause and stop with scoped permissions. No arbitrary shell tool.
+
+## Reproduce the planning check
+
+Run this JavaScript with Node.js. Currency values are pence. The price test protects the agreed contingency.
+
+```js
+const assert = require('node:assert/strict')
+const limit = 5000, host = 1081, api = 3000
+const ram = 12000, overhead = 1500, worker = 2000, reserve = 2500
+const fits = (n, price) => n * worker + overhead + reserve <= ram &&
+  price + api + 919 <= limit
+assert.equal(limit - host - api, 919)
+assert.equal(ram - overhead - 4 * worker, reserve)
+assert.ok(fits(4, host))
+assert.ok(!fits(5, host))
+assert.ok(!fits(4, host + 1))
+console.log('PASS: four fit, five exceed RAM, price increase triggers review')
+```
+
+## Phase 2 acceptance test
+
+Build an idempotent Debian setup script with a dry run. Test twice on a disposable VM. The second run should require no changes. Start one worker, then two, then four. At each level run a 15-minute local browser exercise with a unique marker per worker. Fill and read back a form, export the marker and repeat once per minute. Pause one worker and confirm the others continue.
+
+Record host RAM available, CPU utilisation, disk space, job latency, failures and marker mismatches at each level. Reject a level if available RAM falls below 2,500 MB, a worker is killed, any marker crosses sessions or pause fails to block input. Use the highest passing level for a limited API trial. Measure cost per completed job before projecting monthly throughput.
+
+## Phase 05A — Threat model and acceptance tests
+
+DEV requirements for the solo operator pilot. Use synthetic jobs only. The operator owns incident response, recovery and release decisions. Record the revision, test environment, expected outcome, actual outcome and redacted evidence for each check. All runtime checks below are pending.
+
+### Boundaries and current evidence
+
+A local client sends requests over stdio to [MCP](../workstations/mcp.mjs). Its process can invoke Podman as the host user. The [viewer](../workstations/desktop.sh) takes a separate SSH path to the worker. A future dashboard, model provider and client data store each introduce another boundary. Treat page content, files, model outputs and tool parameters as untrusted. Protect session data, tokens, billing authority and customer work.
+
+- Default simulation and observe mode reduce the exposed actions. The trusted host launcher selects one live slot and role per MCP process. Stop requires a fresh terminal confirmation. Direct host access bypasses this interface.
+- Pausing a container freezes the desktop. Manual takeover needs a separate agent input gate. The viewer presently permits input.
+- Workers request offline networking and private profiles. Neither live isolation nor tunnel behaviour has been demonstrated. The £50 plan is arithmetic only.
+
+### Before live agent access
+
+| Risk | Required behaviour and test |
+|---|---|
+| 05B · Impersonation or cross-customer access | Bind identity to tenant, role, action and immutable session on every path, including viewing. Try a different tenant, expired login and reused slot. Deny each without revealing session details. Use separate VMs for unrelated customers. |
+| 05B · Unauthorised side effects | Require a trusted human confirmation bound to action, target, payload and expiry for stop, publication, messages and spending. Reject absent, modified, expired or replayed approval even with a valid session ID. |
+| 05B · Conflicting input | Enforce one writer at the worker. On takeover invalidate queued agent input before acknowledging control. Verify the human can type while automated input is rejected. Disconnect must leave automation suspended until explicit resume. |
+| 05B · Untrusted instructions | Present a synthetic page requesting an export. Verify it cannot grant permissions, read credentials or enable clipboard transfer. Permit only approved destinations and minimise data sent to inference. |
+| 05C · Disputed actions or disclosure | Record actor, tenant, session, action, approval reference, timestamp and outcome outside the worker. Test denied and successful calls. Check for missing records and synthetic secret leakage. Exclude raw screens, clipboard and passwords. Block consequential operations if recording fails. |
+| 05D · Runaway cost or resource exhaustion | Reserve the worst-case charge atomically before dispatch. Race two jobs against the last allowance and verify only one fits. Bound retries, runtime and concurrency. Pause on uncertain billing. |
+| 05E · Loss or interruption | Interrupt a synthetic job, restore a saved output on a fresh host and compare digests. Verify pending external actions require review after restart. Test tunnel closure, session revocation, isolation and the capacity exercise above. |
+
+On suspected exposure, suspend dispatch, isolate affected sessions, revoke credentials and preserve redacted evidence. Establish scope and notification obligations before reopening. Require a documented recovery check and operator sign-off. Keep live customer data out of the pilot until retention, export, deletion and independent review are complete.
+
+### Dashboard acceptance criteria
+
+Light mode defaults to Snow Grey `#F5F5F5`. Use `#FAFAFA` for surfaces and `#FFFFFF` for elevated surfaces. Persist the selected theme. Calculated sRGB contrast against Snow Grey follows.
+
+| Colour | Ratio | Intended use |
+|---|---:|---|
+| #202020 | 14.94 to 1 | Primary text |
+| #595959 | 6.42 to 1 | Secondary text and focus outlines on light surfaces |
+| #808080 | 3.62 to 1 | Inactive controls only |
+| #D4D4D4 | 1.36 to 1 | Decorative dividers only |
+
+Use a darker outline such as #595959 when a boundary identifies a control. Check every accent on its actual background. Pair colour with text and icons. Target [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/). These calculations cover individual colour pairs only.
+
+Run selection, observation, takeover, pause, resume and confirmation separately with keyboard, mouse and touch. Provide visible buttons, focus indicators and non-drag alternatives. Verify screen-reader announcements for owner, slot and connection state. Keep a host-level release control outside remote keyboard capture. On link loss mark state unknown, show last update and disable stale actions until identity and state are refreshed. Never report a successful pause before the worker acknowledges it.
+
+### Phase 05B — Local MCP pilot, version 0.4.0
+
+Use Node 22+ and a dedicated non-root Debian login on a separate VM per tenant. Only the trusted operator may choose launch arguments. Give a client the stdio channel alone. Never share the account, controlling terminal, Podman socket or process environment with an agent.
+
+- Run `node workstations/mcp.mjs --test` for offline tests. Default simulation cannot delete a session.
+- Set `export CW_TENANT=pilot` in the trusted launcher. Launch `node workstations/mcp.mjs --observe 1` for status only. Replace 1 with the assigned slot (1–4). The trusted operator may instead launch `--control 1`. Both live modes require an explicit slot. Relaunch after one hour. Expiry blocks new operations and leaves running workers intact.
+- Read status before pause, resume or stop. Supply both slot and current full container ID. Stop discards all session data. Verify UID, slot and ID in a private controlling terminal, then type the fresh challenge within 30 seconds. Enter cancels. Missing terminal, timeout or refusal denies deletion. Never send the challenge over MCP.
+- Before live use, exercise a disposable worker. Verify observer rejection, wrong slot, stale ID, detached terminal, cancellation, timeout, successful stop and rejection of a repeated request. Confirm state after each attempt from an independent terminal.
+
+Offline checks cover simulated decisions only. The Unix login identifies the service account. No individual customer login, independent tenant registry, viewer enforcement or input handover exists yet. Direct administrative scripts remain privileged. Keep remote customer access disabled.
+
+### Phase 05C — Local audit journal
+
+Use one dedicated Unix login per tenant VM. The trusted launcher must set CW_TENANT to a non-sensitive alias of 1–40 lowercase letters, digits or hyphens. This label cannot authenticate a customer. The actor is the service UID. Individual human attribution remains outstanding.
+
+Live MCP writes newline-delimited JSON to `~/.cw-audit/events.jsonl` outside the worker. Linux requires private account-owned directory and file permissions (0700 and 0600 recommended). Simulation keeps no persistent journal. Run `node workstations/mcp.mjs --test` to exercise the temporary-file and simulated failure tests.
+
+For each tool call after initialisation, group events by server-generated request UUID. Invalid arguments produce a denial. Valid calls begin with requested. Changes require a synchronised dispatch record before execution. Completed records mean the handler returned. Denied means no operation was dispatched. Uncertain means inspection or execution needs verification. Stop confirmation generates a correlation reference separate from the terminal challenge. The journal uses a SHA-256 digest of the inspected session ID and excludes raw arguments, terminal codes and command output.
+
+If logging fails, the process refuses further tool calls. Stop the launcher, inspect storage and permissions, preserve the log and reconcile incomplete requests against actual worker state before restarting. Never automatically replay an incomplete dispatch. A failed completion write cannot undo a change.
+
+This local file is mutable by its owner. Direct Podman, viewer and shell actions bypass it. The fault latch applies to one process and resets on restart. Before customer use, test live disk failure and concurrent writers, define rotation and retention, verify independent collection and reconcile missing outcomes across restarts.
+
+### Phase 05D — Pilot budget and admission checks
+
+[ledger.mjs](../workstations/ledger.mjs) is an internal Node 24+ controller module. Run `node workstations/ledger-test.mjs` and `node workstations/mcp.mjs --test` from the checkout. Tests use temporary data, synthetic invoices and no network.
+
+The £50 plan sets aside £10.81 for hosting and £9.19 contingency. Only the £30 API share is checked by the ledger. No provider, invoice feed or dashboard is connected. The host charge and tax assumptions need verification before purchase.
+
+Use one trusted controller with a private local SQLite path shared by all dispatchers for this budget. Calls outside this path, separate databases and provider-side charges escape the limit. Protect the database as billing state. Never replace a missing production ledger with an empty one.
+
+1. Compute a conservative tax-inclusive maximum in whole GBP pence, rounding up. Refuse unknown prices. Generate a unique opaque job ID without customer content.
+2. Use `ledger(path).dispatch(job, slot, maximum, send)` on a reused ledger instance. The transaction reserves the maximum before calling send. Slots 1–4 allow one outstanding request each. There are no automatic retries.
+3. The sender receives an AbortSignal and returns an object with actual (confirmed pence) and value (result). The 60-second timeout requests cancellation. A provider may continue billing after cancellation.
+4. A failed call, expired reservation or unresolved prior UTC month blocks new work. Reconcile with the provider before calling settle with the original ID and confirmed charge. An overrun keeps the hold blocked and needs manual accounting review. Never lower an invoice to fit the reservation. UTC rollover assumes the charge belongs to its reservation month.
+
+Live MCP starts require a Linux MemAvailable snapshot of at least 4.5 GB (2 GB worker plus 2.5 GB spare). This point-in-time check cannot guarantee headroom during simultaneous starts. Direct shell launches bypass it. Existing container limits still require live verification.
+
+Outstanding before paid use: validate provider pricing and cancellation, protect ledger continuity, test concurrent host starts and wire the actual billing path to the ledger. The workstation process and the task scheduler are separate. Pausing a desktop does not cancel a remote API call.

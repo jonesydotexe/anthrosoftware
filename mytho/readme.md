@@ -1,0 +1,34 @@
+# mytho
+
+Optional presentation files for anthro.software. The taxonomy viewer and command-line tools do not import this module. It adds no application to the 5 × 5 matrix.
+
+## Use the styles
+
+Link [design/style.css](design/style.css) for the full stylesheet. It includes global page styles. For colours, spacing and type sizes alone, link [parameters.css](design/core/parameters.css). Neither option loads portfolio data or JavaScript.
+
+## Preview and verify
+
+From the anthrosoftware root, run `python3 -m http.server 8000 --bind 127.0.0.1`. Open [the portfolio](http://127.0.0.1:8000/mytho/site/). Serve the parent directory so relative stylesheet imports resolve.
+
+Run these checks from the repository root with Node.js 22 or later.
+
+```sh
+cd mytho/site
+node --check src/app.js
+node --check src/portfolio.js
+node scripts/validate-portfolio.mjs
+```
+
+For the optional browser checks, install Playwright 1.56.1, Chromium and axe-core 4.11.0, then run `node scripts/browser-portfolio.mjs` from the same directory.
+
+## Data refresh
+
+The portfolio reads local JSON snapshots. Historical links, metrics and assessment dates describe the original projects. They do not certify this copy.
+
+From `mytho/site`, use `node scripts/generate-portfolio.mjs /path/to/nlhe-poker/changelog.json` to replace only poker entries from a local export. With no argument the snapshot stays unchanged. Run validation again and review the diff before committing. Record the source revision in the commit message.
+
+Only the optional `node scripts/generate-metrics.mjs` command contacts GitHub for the original repositories. Normal use and structural tests require neither a token nor network access.
+
+## Origin
+
+Imported from [mythosoftware at ad64619](https://github.com/jonesydotexe/mythosoftware/tree/ad646190b948c0ea04d8f4891adcab87a97ee91d). The original repository retains its history, deployment and release notes. This DEV copy introduces no new licence or deployment.

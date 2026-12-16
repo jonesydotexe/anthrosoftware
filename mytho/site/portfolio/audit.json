@@ -1,0 +1,866 @@
+[
+  {
+    "project": "main",
+    "date": "2026-12-07",
+    "assessments": [
+      {
+        "category": "source control",
+        "score": 4,
+        "evidence": "https://github.com/jonesydotexe/mythosoftware",
+        "notes": "Remote source inventory retrieved"
+      },
+      {
+        "category": "architecture",
+        "score": 2,
+        "evidence": "https://github.com/jonesydotexe/mythosoftware/tree/main",
+        "notes": "Modular source files present; behaviour unverified"
+      },
+      {
+        "category": "build reproducibility",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "automated testing",
+        "score": 4,
+        "evidence": "https://github.com/jonesydotexe/mythosoftware/actions/runs/47881082170",
+        "notes": "Structural and Chromium regression checks passed at five viewports on feature branch; production unverified."
+      },
+      {
+        "category": "continuous integration",
+        "score": 4,
+        "evidence": "https://github.com/jonesydotexe/mythosoftware/actions/runs/47881082170",
+        "notes": "Dedicated portfolio workflow completed successfully on feature branch."
+      },
+      {
+        "category": "continuous delivery",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "infrastructure as code",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "authentication and authorisation",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "dependency security",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "secret management",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "data protection",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "deployment security",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "operational monitoring",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "backup and recovery",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "incident management",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "accessibility",
+        "score": 4,
+        "evidence": "https://github.com/jonesydotexe/mythosoftware/actions/runs/47881082170",
+        "notes": "Scoped axe-core changelog checks passed at five viewports; full-site and manual accessibility unverified."
+      },
+      {
+        "category": "documentation",
+        "score": 2,
+        "evidence": "https://github.com/jonesydotexe/mythosoftware/blob/main/README.md",
+        "notes": "README present; incomplete"
+      }
+    ]
+  },
+  {
+    "project": "nlhe.poker",
+    "date": "2026-12-07",
+    "assessments": [
+      {
+        "category": "source control",
+        "score": 4,
+        "evidence": "https://github.com/jonesydotexe/nlhe-poker",
+        "notes": "Remote source inventory retrieved"
+      },
+      {
+        "category": "architecture",
+        "score": 2,
+        "evidence": "https://github.com/jonesydotexe/nlhe-poker/tree/main",
+        "notes": "Modular source files present; behaviour unverified"
+      },
+      {
+        "category": "build reproducibility",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "automated testing",
+        "score": 2,
+        "evidence": "https://github.com/jonesydotexe/nlhe-poker/tree/main/tests",
+        "notes": "Test scripts present; execution not independently verified"
+      },
+      {
+        "category": "continuous integration",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "continuous delivery",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "infrastructure as code",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "authentication and authorisation",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "dependency security",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "secret management",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "data protection",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "deployment security",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "operational monitoring",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "backup and recovery",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "incident management",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "accessibility",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "documentation",
+        "score": 2,
+        "evidence": "https://github.com/jonesydotexe/nlhe-poker/blob/main/README.md",
+        "notes": "README present; incomplete"
+      }
+    ]
+  },
+  {
+    "project": "arcadia",
+    "date": "2026-12-07",
+    "assessments": [
+      {
+        "category": "source control",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "architecture",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "build reproducibility",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "automated testing",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "continuous integration",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "continuous delivery",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "infrastructure as code",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "authentication and authorisation",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "dependency security",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "secret management",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "data protection",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "deployment security",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "operational monitoring",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "backup and recovery",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "incident management",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "accessibility",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "documentation",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      }
+    ]
+  },
+  {
+    "project": "mythos",
+    "date": "2026-12-07",
+    "assessments": [
+      {
+        "category": "source control",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "architecture",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "build reproducibility",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "automated testing",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "continuous integration",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "continuous delivery",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "infrastructure as code",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "authentication and authorisation",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "dependency security",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "secret management",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "data protection",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "deployment security",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "operational monitoring",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "backup and recovery",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "incident management",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "accessibility",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "documentation",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      }
+    ]
+  },
+  {
+    "project": "aide",
+    "date": "2026-12-07",
+    "assessments": [
+      {
+        "category": "source control",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "architecture",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "build reproducibility",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "automated testing",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "continuous integration",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "continuous delivery",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "infrastructure as code",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "authentication and authorisation",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "dependency security",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "secret management",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "data protection",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "deployment security",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "operational monitoring",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "backup and recovery",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "incident management",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "accessibility",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "documentation",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      }
+    ]
+  },
+  {
+    "project": "labs",
+    "date": "2026-12-07",
+    "assessments": [
+      {
+        "category": "source control",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "architecture",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "build reproducibility",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "automated testing",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "continuous integration",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "continuous delivery",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "infrastructure as code",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "authentication and authorisation",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "dependency security",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "secret management",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "data protection",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "deployment security",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "operational monitoring",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "backup and recovery",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "incident management",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "accessibility",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      },
+      {
+        "category": "documentation",
+        "score": null,
+        "evidence": null,
+        "notes": "Insufficient inspected evidence"
+      }
+    ]
+  },
+  {
+    "project": "praxis",
+    "date": "2026-12-09",
+    "assessments": [
+      {
+        "category": "source control",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "architecture",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "build reproducibility",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "automated testing",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "continuous integration",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "continuous delivery",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "infrastructure as code",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "authentication and authorisation",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "dependency security",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "secret management",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "data protection",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "deployment security",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "operational monitoring",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "backup and recovery",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "incident management",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "accessibility",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "documentation",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      }
+    ]
+  },
+  {
+    "project": "choice",
+    "date": "2026-12-10",
+    "assessments": [
+      {
+        "category": "source control",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "architecture",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "build reproducibility",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "automated testing",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "continuous integration",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "continuous delivery",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "infrastructure as code",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "authentication and authorisation",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "dependency security",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "secret management",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "data protection",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "deployment security",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "operational monitoring",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "backup and recovery",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "incident management",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "accessibility",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      },
+      {
+        "category": "documentation",
+        "score": null,
+        "evidence": null,
+        "notes": "Concept stage; implementation and evidence unverified."
+      }
+    ]
+  }
+]
