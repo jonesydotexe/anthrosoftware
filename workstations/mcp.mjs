@@ -5,7 +5,10 @@
 // controlling terminal. Headless and ordinary simulation stops fail closed.
 // Direct shell/Podman/viewer access remains outside this MCP boundary.
 // Run node workstations/mcp.mjs --test for the offline regression suite.
-import { randomBytes } from 'node:crypto'
+import * as fs from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { randomBytes, randomUUID, createHash } from 'node:crypto'
 import { createInterface } from 'node:readline'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -20,6 +23,36 @@ const scope = Object.freeze({
   uid:fake?'simulation':process.getuid(), role:mode==='--observe'?'observer':'operator',
   slot:fake?null:Number(boundSlot), until:performance.now()+3600000
 })
+// Only allow trusted launcher metadata and server-derived identifiers.
+const tenant=fake?'simulation':process.env.CW_TENANT
+if(!tenant || !/^[a-z0-9-]{1,40}$/.test(tenant)) throw Error('Set CW_TENANT to the dedicated account alias')
+const digest=id=>id?createHash('sha256').update(id).digest('hex'):null
+function journal(dir) {
+  fs.mkdirSync(dir,{recursive:true,mode:0o700})
+  const privatePath=s=>process.platform!=='linux'||(s.uid===process.getuid() && !(s.mode&0o077))
+  const parent=fs.lstatSync(dir)
+  if(!parent.isDirectory()||!privatePath(parent)) throw Error('Unsafe audit directory')
+  const c=fs.constants
+  const path=join(dir,'events.jsonl')
+  return event=>{
+    const fd=fs.openSync(path,c.O_APPEND|c.O_CREAT|c.O_WRONLY|c.O_NOFOLLOW|c.O_NONBLOCK,0o600)
+    try {
+      const stat=fs.fstatSync(fd)
+      if(!stat.isFile()||stat.nlink!==1||!privatePath(stat)) throw Error()
+      const line=Buffer.from(JSON.stringify(event)+'\n')
+      if(fs.writeSync(fd,line)!==line.length) throw Error()
+      fs.fsyncSync(fd)
+    } finally { fs.closeSync(fd) }
+  }
+}
+const records=[]
+let sink=fake?(event=>{if(mode==='--test') records.push(event)}):journal(join(homedir(),'.cw-audit'))
+let fault=false
+function record(ctx,outcome) {
+  if(fault) throw Error()
+  try { sink({...ctx,outcome,time:new Date().toISOString()}) }
+  catch { fault=true; throw Error() }
+}
 function allowed(s,op,slot,now=performance.now()) {
   return now<s.until && (s.slot===null || s.slot===slot) &&
     (s.role==='operator' || (s.role==='observer' && op==='status'))
@@ -77,20 +110,32 @@ function inspect(slot) {
   return {state:c.State.Paused?'paused':c.State.Status,id:c.Id}
 }
 let ask = fake ? ()=>null : terminal
-function action(op,{slot,id}) {
+function action(op,{slot,id},ctx) {
+  function dispatch() {
+    if(!allowed(scope,op,slot)) throw Error()
+    record(ctx,'dispatch')
+    ctx.dispatched=true
+  }
   if(!allowed(scope,op,slot)) throw Error()
+  ctx.reading=true
   const current=inspect(slot)
+  delete ctx.reading
+  ctx.session=digest(current.id)
   const {state}=current
   if(!allowed(scope,op,slot) || (id!==undefined && current.id!==id)) throw Error()
   if(op==='status') return current
   if(op==='start' && state==='absent') {
+    dispatch()
     if(fake) states.set(slot,{state:'running',id:String(++sequence).padStart(64,'0')})
     else run('/bin/sh',[script,'start',String(slot)])
   } else if((op==='pause' && state==='running') || (op==='resume' && state==='paused')) {
+    dispatch()
     if(fake) current.state=op==='pause'?'paused':'running'
     else pod(op==='pause'?'pause':'unpause',current.id)
   } else if(op==='stop' && current.id && current.id===id) {
     confirmStop(scope,slot,id,ask)
+    ctx.approval=randomUUID()
+    dispatch()
     if(fake) states.delete(slot)
     else pod('rm','-f',id)
   } else throw Error()
@@ -116,21 +161,34 @@ function handle(m) {
     if(typeof p?.protocolVersion!=='string'||!object(p.capabilities)||!object(p.clientInfo)) return invalid()
     phase=1
     return ok({protocolVersion:'2025-11-25',capabilities:{tools:{}},
-      serverInfo:{name:'commonworks-desktops',version:'0.2.0'}})
+      serverInfo:{name:'commonworks-desktops',version:'0.3.0'}})
   }
   if(phase!==2) return reply(error(-32002,'Not initialized'))
   if(m.method==='tools/list') return ok({tools})
   if(m.method!=='tools/call') return reply(error(-32601,'Unknown method'))
   const tool=tools.find(t=>t.name===p?.name)
   const a=p?.arguments
-  if(!tool||!object(a)||![1,2,3,4].includes(a.slot)||
-    Object.keys(a).some(k=>!tool.inputSchema.required.includes(k))||
-    (tool.inputSchema.required.includes('id') && (typeof a.id!=='string'||!/^[0-9a-f]{64}$/.test(a.id)))) return invalid()
+  const ctx={request:randomUUID(),tenant,actor:scope.uid,role:scope.role,
+    slot:[1,2,3,4].includes(a?.slot)?a.slot:null,action:tool?.name??'unknown',
+    session:null,approval:null}
+  const failed=()=>ok({isError:true,content:[{type:'text',text:fault?
+    'Audit unavailable. Halt operations and reconcile state before restarting.':
+    'Denied or incomplete. Check current state before retrying.'}]})
   try {
-    const data={mode,slot:a.slot,...action(tool.name.slice(8),a)}
+    if(!tool||!object(a)||!ctx.slot||
+      Object.keys(a).some(k=>!tool.inputSchema.required.includes(k))||
+      (tool.inputSchema.required.includes('id') && (typeof a.id!=='string'||!/^[0-9a-f]{64}$/.test(a.id)))) {
+      record(ctx,'denied')
+      return invalid()
+    }
+    record(ctx,'requested')
+    const data={mode,slot:a.slot,...action(tool.name.slice(8),a,ctx)}
+    ctx.session??=digest(data.id)
+    record(ctx,'completed')
     return ok({content:[{type:'text',text:JSON.stringify(data)}]})
   } catch {
-    return ok({isError:true,content:[{type:'text',text:'Operation failed. Check status, ID and local Podman configuration before retrying.'}]})
+    try { record(ctx,ctx.dispatched||ctx.reading?'uncertain':'denied') } catch {}
+    return failed()
   }
 }
 if(mode==='--test') {
@@ -174,6 +232,34 @@ if(mode==='--test') {
   assert.ok(call('stop',1,{id}).result.isError)
   ask=()=>{throw Error()}
   assert.ok(call('stop',1,{id:read(call('status',1)).id}).result.isError)
+  const secret='synthetic-secret-123'
+  call(secret,2,{password:secret})
+  assert.equal(records.at(-1).outcome,'denied')
+  assert.ok(!JSON.stringify(records).includes(secret))
+  assert.ok(!JSON.stringify(records).includes(id))
+  const removed=records.find(e=>e.action==='desktop_stop' && e.outcome==='completed')
+  assert.ok(removed.approval && removed.session===digest(id))
+  assert.deepEqual(records.filter(e=>e.request===removed.request).map(e=>e.outcome),
+    ['requested','dispatch','completed'])
+  const dir=fs.mkdtempSync(join(tmpdir(),'cw-test-'))
+  const path=join(dir,'events.jsonl')
+  try {
+    const write=journal(dir)
+    write(removed)
+    write(records.at(-1))
+    assert.deepEqual(fs.readFileSync(path,'utf8').trim().split('\n').map(x=>JSON.parse(x)),[removed,records.at(-1)])
+  } finally { if(fs.existsSync(path)) fs.unlinkSync(path); fs.rmdirSync(dir) }
+  sink=e=>{if(e.outcome==='dispatch') throw Error()}
+  assert.ok(call('pause',2,{id:states.get(2).id}).result.isError)
+  assert.equal(states.get(2).state,'running')
+  assert.ok(fault)
+  fault=false
+  sink=e=>{if(e.outcome==='completed') throw Error()}
+  assert.ok(call('pause',2,{id:states.get(2).id}).result.isError)
+  assert.equal(states.get(2).state,'paused')
+  assert.ok(call('resume',2,{id:states.get(2).id}).result.isError)
+  assert.equal(states.get(2).state,'paused')
+  console.log('PASS JSONL round trip, redaction, approval correlation and audit failure handling')
   console.log('PASS scope, expiry, refusal, fresh confirmation and missing terminal')
   console.log('PASS simulated lifecycle, isolation, validation and stale IDs')
 } else {
