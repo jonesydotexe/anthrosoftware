@@ -19,7 +19,7 @@ The [browser app](app.js) renders domains from the [local taxonomy](core/taxonom
 
 ## Adventure
 
-[create](docs/create.md) generates reproducible world descriptions and connected maps from a brief and optional constraints. [explore](docs/explore.md) traverses those maps.
+[create](docs/create.md) generates reproducible world descriptions and connected maps from a brief and optional constraints. [explore](docs/explore.md) traverses those maps. [inhabit](docs/inhabit.md) applies participant actions one turn at a time.
 
 ## Choice integration
 

@@ -184,7 +184,7 @@
             "events"
           ],
           "dependencies": [],
-          "implementation": "unverified"
+          "implementation": "prototype"
         },
         {
           "name": "simulate",
