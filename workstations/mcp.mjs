@@ -110,6 +110,10 @@ function inspect(slot) {
   return {state:c.State.Paused?'paused':c.State.Status,id:c.Id}
 }
 let ask = fake ? ()=>null : terminal
+function checkMemory(info) {
+  const kb=Number(/^MemAvailable:\s+(\d+)\s+kB$/m.exec(info)?.[1])
+  if(!Number.isSafeInteger(kb)||kb*1024<4500000000) throw Error('Insufficient available memory')
+}
 function action(op,{slot,id},ctx) {
   function dispatch() {
     if(!allowed(scope,op,slot)) throw Error()
@@ -125,6 +129,7 @@ function action(op,{slot,id},ctx) {
   if(!allowed(scope,op,slot) || (id!==undefined && current.id!==id)) throw Error()
   if(op==='status') return current
   if(op==='start' && state==='absent') {
+    if(!fake) checkMemory(fs.readFileSync('/proc/meminfo','utf8'))
     dispatch()
     if(fake) states.set(slot,{state:'running',id:String(++sequence).padStart(64,'0')})
     else run('/bin/sh',[script,'start',String(slot)])
@@ -161,7 +166,7 @@ function handle(m) {
     if(typeof p?.protocolVersion!=='string'||!object(p.capabilities)||!object(p.clientInfo)) return invalid()
     phase=1
     return ok({protocolVersion:'2025-11-25',capabilities:{tools:{}},
-      serverInfo:{name:'commonworks-desktops',version:'0.3.0'}})
+      serverInfo:{name:'commonworks-desktops',version:'0.4.0'}})
   }
   if(phase!==2) return reply(error(-32002,'Not initialized'))
   if(m.method==='tools/list') return ok({tools})
@@ -196,6 +201,9 @@ if(mode==='--test') {
   const request=(method,params)=>handle({jsonrpc:'2.0',id:1,method,params})
   const call=(name,slot,extra={})=>request('tools/call',{name:'desktop_'+name,arguments:{slot,...extra}})
   const read=r=>JSON.parse(r.result.content[0].text)
+  assert.throws(()=>checkMemory(''))
+  assert.throws(()=>checkMemory('MemAvailable: 4394531 kB'))
+  checkMemory('MemAvailable: 4394532 kB')
   assert.equal(request('tools/list').error.code,-32002)
   request('initialize',{protocolVersion:'2025-11-25',clientInfo:{name:'test',version:'1'},capabilities:{}})
   handle({jsonrpc:'2.0',method:'notifications/initialized'})
