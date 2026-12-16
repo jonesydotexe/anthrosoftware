@@ -130,3 +130,16 @@ Use one trusted controller with a private local SQLite path shared by all dispat
 Live MCP starts require a Linux MemAvailable snapshot of at least 4.5 GB (2 GB worker plus 2.5 GB spare). This point-in-time check cannot guarantee headroom during simultaneous starts. Direct shell launches bypass it. Existing container limits still require live verification.
 
 Outstanding before paid use: validate provider pricing and cancellation, protect ledger continuity, test concurrent host starts and wire the actual billing path to the ledger. The workstation process and the task scheduler are separate. Pausing a desktop does not cancel a remote API call.
+
+### Phase 05E — Recovery rehearsal
+
+Run `node workstations/recovery-test.mjs` with Node 24+. A child exits after a synthetic receipt but before settlement. Reopening the ledger must preserve the hold, reject duplicate dispatch, block new requests on expiry and allow settlement after review. A separate local exercise rejects damaged exports and existing destinations before restoring known bytes. These tests do not simulate a full host loss.
+
+Use a clean rootless Debian VM for `node workstations/recovery-test.mjs --live` after building the desktop image. It substitutes unique test names into two launcher plans, checks Chromium window titles, private markers, network interfaces, cgroup limits and pause behaviour. It removes only the test IDs it created. If interrupted inspect remaining cw-test containers before cleanup. The live exercise, tunnel revocation and sustained load test are pending.
+
+Recovery procedure for the pilot
+
+1. Stop dispatch and isolate the affected host. Preserve logs and SQLite state including any sidecars. Revoke old sessions and verify the tunnel and previous credentials fail.
+2. Rebuild a clean VM from the recorded revision. Restore a consistent database backup and exported outputs to fresh paths. Compare SHA-256 against a separately trusted manifest. Quarantine mismatches.
+3. Match outstanding job IDs to receipts and provider billing. Treat incomplete dispatches as unknown. Do not replay automatically. Require operator sign-off for each reconciliation.
+4. Run the offline checks against temporary fixtures, then live checks on disposable workers. Record digests, unresolved items and elapsed recovery time before resuming a single synthetic worker. Keep customer operations disabled.
