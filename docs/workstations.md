@@ -91,13 +91,25 @@ Use a darker outline such as #595959 when a boundary identifies a control. Check
 
 Run selection, observation, takeover, pause, resume and confirmation separately with keyboard, mouse and touch. Provide visible buttons, focus indicators and non-drag alternatives. Verify screen-reader announcements for owner, slot and connection state. Keep a host-level release control outside remote keyboard capture. On link loss mark state unknown, show last update and disable stale actions until identity and state are refreshed. Never report a successful pause before the worker acknowledges it.
 
-### Phase 05B — Local MCP pilot, version 0.2.0
+### Phase 05B — Local MCP pilot, version 0.3.0
 
 Use Node 22+ and a dedicated non-root Debian login on a separate VM per tenant. Only the trusted operator may choose launch arguments. Give a client the stdio channel alone. Never share the account, controlling terminal, Podman socket or process environment with an agent.
 
 - Run `node workstations/mcp.mjs --test` for offline tests. Default simulation cannot delete a session.
-- Launch `node workstations/mcp.mjs --observe 1` for status only. Replace 1 with the assigned slot (1–4). The trusted operator may instead launch `--control 1`. Both live modes require an explicit slot. Relaunch after one hour. Expiry blocks new operations and leaves running workers intact.
+- Set `export CW_TENANT=pilot` in the trusted launcher. Launch `node workstations/mcp.mjs --observe 1` for status only. Replace 1 with the assigned slot (1–4). The trusted operator may instead launch `--control 1`. Both live modes require an explicit slot. Relaunch after one hour. Expiry blocks new operations and leaves running workers intact.
 - Read status before pause, resume or stop. Supply both slot and current full container ID. Stop discards all session data. Verify UID, slot and ID in a private controlling terminal, then type the fresh challenge within 30 seconds. Enter cancels. Missing terminal, timeout or refusal denies deletion. Never send the challenge over MCP.
 - Before live use, exercise a disposable worker. Verify observer rejection, wrong slot, stale ID, detached terminal, cancellation, timeout, successful stop and rejection of a repeated request. Confirm state after each attempt from an independent terminal.
 
 Offline checks cover simulated decisions only. The Unix login identifies the service account. No individual customer login, independent tenant registry, viewer enforcement or input handover exists yet. Direct administrative scripts remain privileged. Keep remote customer access disabled.
+
+### Phase 05C — Local audit journal
+
+Use one dedicated Unix login per tenant VM. The trusted launcher must set CW_TENANT to a non-sensitive alias of 1–40 lowercase letters, digits or hyphens. This label cannot authenticate a customer. The actor is the service UID. Individual human attribution remains outstanding.
+
+Live MCP writes newline-delimited JSON to `~/.cw-audit/events.jsonl` outside the worker. Linux requires private account-owned directory and file permissions (0700 and 0600 recommended). Simulation keeps no persistent journal. Run `node workstations/mcp.mjs --test` to exercise the temporary-file and simulated failure tests.
+
+For each tool call after initialisation, group events by server-generated request UUID. Invalid arguments produce a denial. Valid calls begin with requested. Changes require a synchronised dispatch record before execution. Completed records mean the handler returned. Denied means no operation was dispatched. Uncertain means inspection or execution needs verification. Stop confirmation generates a correlation reference separate from the terminal challenge. The journal uses a SHA-256 digest of the inspected session ID and excludes raw arguments, terminal codes and command output.
+
+If logging fails, the process refuses further tool calls. Stop the launcher, inspect storage and permissions, preserve the log and reconcile incomplete requests against actual worker state before restarting. Never automatically replay an incomplete dispatch. A failed completion write cannot undo a change.
+
+This local file is mutable by its owner. Direct Podman, viewer and shell actions bypass it. The fault latch applies to one process and resets on restart. Before customer use, test live disk failure and concurrent writers, define rotation and retention, verify independent collection and reconcile missing outcomes across restarts.
