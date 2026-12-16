@@ -16,7 +16,7 @@ plan() {
     [ "$(system_id)" = debian ] || { echo 'Debian required' >&2; return 1; }
     mode=$1
     shift
-    for pkg in podman uidmap slirp4netns fuse-overlayfs dbus-user-session sqlite3 ca-certificates; do
+    for pkg in podman uidmap slirp4netns fuse-overlayfs dbus-user-session sqlite3 socat ca-certificates; do
         if ! installed "$pkg"; then set -- "$@" "$pkg"; fi
     done
     if [ "$#" -eq 0 ]; then echo 'No changes'; return 0; fi
