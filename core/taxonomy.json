@@ -14,7 +14,18 @@
             "measure",
             "estimate",
             "evaluate"
-          ]
+          ],
+          "purpose": "Measure an observation against a criterion and flag missing evidence.",
+          "inputs": [
+            "observations",
+            "criteria"
+          ],
+          "outputs": [
+            "findings",
+            "evidence_gaps"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         },
         {
           "name": "weigh",
@@ -24,7 +35,18 @@
             "balance",
             "rank",
             "score"
-          ]
+          ],
+          "purpose": "Rank options using explicit weights and show each criterion's contribution.",
+          "inputs": [
+            "option_scores",
+            "weights"
+          ],
+          "outputs": [
+            "ranking",
+            "contributions"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         },
         {
           "name": "compare",
@@ -34,7 +56,18 @@
             "distinguish",
             "test",
             "eliminate"
-          ]
+          ],
+          "purpose": "Align records by a shared key and report differences.",
+          "inputs": [
+            "records",
+            "match_key"
+          ],
+          "outputs": [
+            "matches",
+            "differences"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         },
         {
           "name": "decide",
@@ -44,7 +77,19 @@
             "reject",
             "commit",
             "defer"
-          ]
+          ],
+          "purpose": "Record a choice or deferral with its rationale.",
+          "inputs": [
+            "options",
+            "constraints",
+            "rationale"
+          ],
+          "outputs": [
+            "decision",
+            "unresolved_conditions"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         },
         {
           "name": "review",
@@ -54,7 +99,18 @@
             "revise",
             "confirm",
             "reconsider"
-          ]
+          ],
+          "purpose": "Compare an earlier decision with its outcome and propose revisions.",
+          "inputs": [
+            "decision",
+            "outcome"
+          ],
+          "outputs": [
+            "discrepancies",
+            "recommendations"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         }
       ]
     },
@@ -71,7 +127,17 @@
             "compose",
             "build",
             "generate"
-          ]
+          ],
+          "purpose": "Construct a new world description from a brief and constraints.",
+          "inputs": [
+            "brief",
+            "constraints"
+          ],
+          "outputs": [
+            "world_specification"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         },
         {
           "name": "explore",
@@ -81,7 +147,18 @@
             "search",
             "investigate",
             "wander"
-          ]
+          ],
+          "purpose": "Find reachable places and paths from a starting point.",
+          "inputs": [
+            "world_specification",
+            "starting_point"
+          ],
+          "outputs": [
+            "reachable_places",
+            "paths"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         },
         {
           "name": "inhabit",
@@ -91,7 +168,19 @@
             "experience",
             "adapt",
             "roleplay"
-          ]
+          ],
+          "purpose": "Apply one participant action to a world state and describe its effects.",
+          "inputs": [
+            "world_state",
+            "participant",
+            "action"
+          ],
+          "outputs": [
+            "next_state",
+            "events"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         },
         {
           "name": "simulate",
@@ -101,7 +190,19 @@
             "vary",
             "repeat",
             "experiment"
-          ]
+          ],
+          "purpose": "Run repeatable scenarios under varied parameters.",
+          "inputs": [
+            "model",
+            "parameters",
+            "seed"
+          ],
+          "outputs": [
+            "state_history",
+            "outcome_summary"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         },
         {
           "name": "portray",
@@ -111,7 +212,17 @@
             "animate",
             "depict",
             "narrate"
-          ]
+          ],
+          "purpose": "Translate a scene into a description or drawing instructions.",
+          "inputs": [
+            "scene",
+            "presentation_mode"
+          ],
+          "outputs": [
+            "representation"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         }
       ]
     },
@@ -128,7 +239,18 @@
             "resume",
             "switch",
             "close"
-          ]
+          ],
+          "purpose": "Request a lifecycle change for a registered application.",
+          "inputs": [
+            "application_id",
+            "lifecycle_action"
+          ],
+          "outputs": [
+            "session_id",
+            "session_state"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         },
         {
           "name": "command",
@@ -138,7 +260,19 @@
             "control",
             "automate",
             "stop"
-          ]
+          ],
+          "purpose": "Dispatch a permitted operation to a selected tool and report its result.",
+          "inputs": [
+            "tool_id",
+            "operation",
+            "arguments"
+          ],
+          "outputs": [
+            "result",
+            "exit_status"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         },
         {
           "name": "work",
@@ -148,7 +282,18 @@
             "calculate",
             "process",
             "produce"
-          ]
+          ],
+          "purpose": "Transform a document or calculate values using explicit instructions.",
+          "inputs": [
+            "document",
+            "instructions"
+          ],
+          "outputs": [
+            "revised_document",
+            "diagnostics"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         },
         {
           "name": "arrange",
@@ -158,7 +303,19 @@
             "align",
             "group",
             "tile"
-          ]
+          ],
+          "purpose": "Calculate a layout for a set of surfaces within bounds.",
+          "inputs": [
+            "surfaces",
+            "bounds",
+            "layout_rules"
+          ],
+          "outputs": [
+            "positions",
+            "sizes"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         },
         {
           "name": "store",
@@ -168,7 +325,19 @@
             "copy",
             "archive",
             "delete"
-          ]
+          ],
+          "purpose": "Apply a requested storage operation within an authorised collection.",
+          "inputs": [
+            "collection",
+            "object_id",
+            "storage_request"
+          ],
+          "outputs": [
+            "receipt",
+            "object_state"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         }
       ]
     },
@@ -185,7 +354,19 @@
             "specify",
             "explain",
             "clarify"
-          ]
+          ],
+          "purpose": "Assign a term a scoped meaning and classification.",
+          "inputs": [
+            "term",
+            "context",
+            "examples"
+          ],
+          "outputs": [
+            "definition",
+            "classification"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         },
         {
           "name": "relate",
@@ -195,7 +376,17 @@
             "correlate",
             "trace",
             "contextualise"
-          ]
+          ],
+          "purpose": "Describe links between entities while preserving source records.",
+          "inputs": [
+            "entities",
+            "relationship_rules"
+          ],
+          "outputs": [
+            "relationships"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         },
         {
           "name": "verify",
@@ -205,7 +396,20 @@
             "prove",
             "cite",
             "authenticate"
-          ]
+          ],
+          "purpose": "Check a claim against supplied evidence and identify unresolved points.",
+          "inputs": [
+            "claim",
+            "evidence",
+            "criteria"
+          ],
+          "outputs": [
+            "verdict",
+            "citations",
+            "evidence_gaps"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         },
         {
           "name": "connect",
@@ -215,7 +419,18 @@
             "integrate",
             "merge",
             "synthesise"
-          ]
+          ],
+          "purpose": "Combine datasets under a field mapping and expose conflicting values.",
+          "inputs": [
+            "datasets",
+            "field_mapping"
+          ],
+          "outputs": [
+            "combined_records",
+            "conflicts"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         },
         {
           "name": "infer",
@@ -225,7 +440,18 @@
             "generalise",
             "derive",
             "conclude"
-          ]
+          ],
+          "purpose": "Derive conclusions from stated premises and trace each step.",
+          "inputs": [
+            "premises",
+            "inference_rules"
+          ],
+          "outputs": [
+            "conclusions",
+            "derivation"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         }
       ]
     },
@@ -242,7 +468,18 @@
             "retrieve",
             "reconstruct",
             "recount"
-          ]
+          ],
+          "purpose": "Retrieve stored material by cue and preserve source references.",
+          "inputs": [
+            "cue",
+            "collection"
+          ],
+          "outputs": [
+            "matches",
+            "references"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         },
         {
           "name": "speak",
@@ -252,7 +489,18 @@
             "answer",
             "tell",
             "discuss"
-          ]
+          ],
+          "purpose": "Compose a message for a specified audience and purpose.",
+          "inputs": [
+            "intent",
+            "audience",
+            "context"
+          ],
+          "outputs": [
+            "message"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         },
         {
           "name": "plan",
@@ -262,7 +510,19 @@
             "prepare",
             "sequence",
             "allocate"
-          ]
+          ],
+          "purpose": "Order tasks within time and resource limits and flag conflicts.",
+          "inputs": [
+            "tasks",
+            "resources",
+            "constraints"
+          ],
+          "outputs": [
+            "schedule",
+            "conflicts"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         },
         {
           "name": "learn",
@@ -272,7 +532,19 @@
             "practise",
             "apply",
             "master"
-          ]
+          ],
+          "purpose": "Evaluate a practice attempt against criteria and schedule a review.",
+          "inputs": [
+            "attempt",
+            "criteria",
+            "review_history"
+          ],
+          "outputs": [
+            "feedback",
+            "next_review"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         },
         {
           "name": "think",
@@ -282,9 +554,22 @@
             "question",
             "interpret",
             "understand"
-          ]
+          ],
+          "purpose": "Organise a question into interpretations, assumptions and open issues.",
+          "inputs": [
+            "question",
+            "context"
+          ],
+          "outputs": [
+            "interpretations",
+            "assumptions",
+            "open_questions"
+          ],
+          "dependencies": [],
+          "implementation": "unverified"
         }
       ]
     }
-  ]
+  ],
+  "categories_version": 1
 }
