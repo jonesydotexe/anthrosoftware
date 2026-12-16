@@ -28,6 +28,6 @@ Each [record](cli.md) needs a nonblank brief of up to 512 characters. Optional c
 
 ## Output
 
-The single output field `world_specification` holds version 1 of the draft and its stage. For build and generate, each link is a pair of place IDs. Read each pair in either direction. A one-place world has no links. The starting point is p1. A future explore adapter can copy starting_point alongside world_specification.
+The single output field `world_specification` holds version 1 of the draft and its stage. For build and generate, each link is a pair of place IDs. Read each pair in either direction. A one-place world has no links. The starting point is p1. [explore](explore.md) reads the embedded starting point directly.
 
 This prototype uses the brief as supplied text and a source of deterministic variation. It does not interpret prose constraints, simulate events or render a game. Run `python3 tests/create.py` for focused checks or `python3 tests/taxonomy.py` for the full suite.

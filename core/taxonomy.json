@@ -151,14 +151,18 @@
           "purpose": "Find reachable places and paths from a starting point.",
           "inputs": [
             "world_specification",
-            "starting_point"
+            "starting_point",
+            "target",
+            "query",
+            "steps",
+            "seed"
           ],
           "outputs": [
             "reachable_places",
             "paths"
           ],
           "dependencies": [],
-          "implementation": "unverified"
+          "implementation": "prototype"
         },
         {
           "name": "inhabit",
