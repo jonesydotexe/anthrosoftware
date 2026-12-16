@@ -38,7 +38,7 @@ await aide.waitFor({state:'visible',timeout:5000});
 assert(await aide.isVisible(),'aide section hidden');
 assert.deepEqual(await page.locator('#development .project h2').allTextContents(),['choice','adventure','desk','knowledge','tools']);
 assert.deepEqual(await page.locator('#development .project-subheader').allTextContents(),['decision and uncertainty','interactive worlds','personal computing','relational understanding','personal agency']);
-assert.deepEqual(await page.locator('.tools-subheader span').allTextContents(),['recall','speak','plan','learn','think']);
+assert.deepEqual(await page.locator('.project-p .tools-subheader span').allTextContents(),['recall','speak','plan','learn','think']);
 const definitions=[
  ['logos','reason',['circle:cx=30,cy=30,r=20','path:d=M10 30H50M30 10V50']],
  ['telos','purpose',['path:d=M30 8L8 48H52ZM30 8V48']],
@@ -47,6 +47,7 @@ const definitions=[
  ['aion','continuity',['path:d=M30 30C3-8 3 68 30 30C57-8 57 68 30 30Z']],
  ['ousia','being',['circle:cx=30,cy=30,r=21','circle:cx=30,cy=30,r=10','circle:cx=30,cy=30,r=2,fill=currentColor']]
 ];
+assert.equal(await page.locator('#development .tools-subheader span').count(),25);
 assert.equal(await aide.locator('.cells .cell').count(),6);
 for(let i=0;i<definitions.length;i++){
  const [name,meaning,shapes]=definitions[i],cell=aide.locator('.cell').nth(i),svg=cell.locator('svg');

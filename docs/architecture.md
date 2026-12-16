@@ -1,7 +1,20 @@
 # Architecture
 
-Who: humans seeking computational agency. What: semantic software ecosystem. Where: web first, Linux later. When: incremental releases. Why: reduce distance between intent and capability. How: ROSE, complete, semantic pointers and validated command registry.
+The [provisional taxonomy](../core/taxonomy.json) defines five domains. Each domain has a product name and five categories. Each category represents one proposed application with five operations. The 155 unique labels comprise five domains, 25 categories and 125 operations. Product names are aliases for display. The matrix describes scope, not release status.
 
-The 155-node taxonomy and colour assignments are provisional. No native execution or AI integration is enabled. Recover canonical ROSE assets before integration.
+## Two views of one source
 
-All applications and shared components follow the [engineering standards](engineering-standards.md): POSIX-first system interfaces, Unix composition, suckless dependency discipline, portability, and least-privilege security.
+The root viewer reads the taxonomy at runtime and exposes operations under each category. The [mytho portfolio](../mytho/site/index.html#development) shows all 25 category names as a static preview. After changing the taxonomy, run these commands from the repository root.
+
+```sh
+python3 mytho/matrix.py
+python3 tests/taxonomy.py
+```
+
+The generator replaces only the marked matrix. Edit captions in the generator. The existing validation workflow checks the generated block. Serving the portfolio needs no Python process beyond any HTTP server you choose.
+
+## Boundaries
+
+[mytho](../mytho/readme.md) supplies optional presentation. Its design files and portfolio add no application slots. Headless tools should work without CSS, browser APIs or portfolio data. The poker example links to a separate product. The six heritage symbols remain historical classifications.
+
+The web viewer provides navigation only. Native Linux execution, a validated command registry, semantic pointers and ROSE input for complete remain proposals. Recover and verify the vocabulary before integration. No AI integration is enabled. Follow the [engineering standards](engineering-standards.md) for POSIX interfaces, Unix composition, portability and least privilege.
