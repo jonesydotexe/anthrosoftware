@@ -46,3 +46,5 @@ matrix = runpy.run_path("mytho/matrix.py")
 page = matrix["PAGE"].read_text(encoding="utf-8")
 assert matrix["updated"](page, domains) == page, "Run python3 mytho/matrix.py"
 print("25 portfolio application labels match the taxonomy")
+
+runpy.run_path("tests/cli.py", run_name="__main__")

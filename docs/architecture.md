@@ -22,6 +22,8 @@ To inspect one proposal from the repository root, run
 python3 -c 'import json; print(json.dumps(next(c for d in json.load(open("core/taxonomy.json"))["domains"] for c in d["categories"] if c["name"] == "plan"), indent=2))'
 ```
 
+The [command-line contract](cli.md) defines record framing, exit codes and pipeline boundaries for these proposals.
+
 ## Two views of one source
 
 The root viewer reads the taxonomy at runtime and exposes operations under each category. The [mytho portfolio](../mytho/site/index.html#development) shows all 25 category names as a static preview. After changing the taxonomy, run these commands from the repository root.
