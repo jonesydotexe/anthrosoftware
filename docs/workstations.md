@@ -1,6 +1,6 @@
 # CommonWorks Linux workstation pilot
 
-DEV proposal · 16 December 2026 · Phase 1 · Owner project [anthro.software](../README.md)
+DEV proposal · 16 December 2026 · Phases 01 and 05A · Owner project [anthro.software](../README.md)
 
 Can one Debian host run four concurrent browser tasks within £50 per month? Start with one disposable desktop and measure it before adding workers. No server, MCP connection or paid API access is required for the planning check.
 
@@ -49,3 +49,44 @@ console.log('PASS: four fit, five exceed RAM, price increase triggers review')
 Build an idempotent Debian setup script with a dry run. Test twice on a disposable VM. The second run should require no changes. Start one worker, then two, then four. At each level run a 15-minute local browser exercise with a unique marker per worker. Fill and read back a form, export the marker and repeat once per minute. Pause one worker and confirm the others continue.
 
 Record host RAM available, CPU utilisation, disk space, job latency, failures and marker mismatches at each level. Reject a level if available RAM falls below 2,500 MB, a worker is killed, any marker crosses sessions or pause fails to block input. Use the highest passing level for a limited API trial. Measure cost per completed job before projecting monthly throughput.
+
+## Phase 05A — Threat model and acceptance tests
+
+DEV requirements for the solo operator pilot. Use synthetic jobs only. The operator owns incident response, recovery and release decisions. Record the revision, test environment, expected outcome, actual outcome and redacted evidence for each check. All runtime checks below are pending.
+
+### Boundaries and current evidence
+
+A local client sends requests over stdio to [MCP](../workstations/mcp.mjs). Its process can invoke Podman as the host user. The [viewer](../workstations/desktop.sh) takes a separate SSH path to the worker. A future dashboard, model provider and client data store each introduce another boundary. Treat page content, files, model outputs and tool parameters as untrusted. Protect session data, tokens, billing authority and customer work.
+
+- Default simulation and observe mode reduce the exposed actions. Control mode trusts the calling process. The current stop ID check addresses stale sessions. A caller can retrieve the ID through status, so human consent remains unenforced.
+- Pausing a container freezes the desktop. Manual takeover needs a separate agent input gate. The viewer presently permits input.
+- Workers request offline networking and private profiles. Neither live isolation nor tunnel behaviour has been demonstrated. The £50 plan is arithmetic only.
+
+### Before live agent access
+
+| Risk | Required behaviour and test |
+|---|---|
+| 05B · Impersonation or cross-customer access | Bind identity to tenant, role, action and immutable session on every path, including viewing. Try a different tenant, expired login and reused slot. Deny each without revealing session details. Use separate VMs for unrelated customers. |
+| 05B · Unauthorised side effects | Require a trusted human confirmation bound to action, target, payload and expiry for stop, publication, messages and spending. Reject absent, modified, expired or replayed approval even with a valid session ID. |
+| 05B · Conflicting input | Enforce one writer at the worker. On takeover invalidate queued agent input before acknowledging control. Verify the human can type while automated input is rejected. Disconnect must leave automation suspended until explicit resume. |
+| 05B · Untrusted instructions | Present a synthetic page requesting an export. Verify it cannot grant permissions, read credentials or enable clipboard transfer. Permit only approved destinations and minimise data sent to inference. |
+| 05C · Disputed actions or disclosure | Record actor, tenant, session, action, approval reference, timestamp and outcome outside the worker. Test denied and successful calls. Check for missing records and synthetic secret leakage. Exclude raw screens, clipboard and passwords. Block consequential operations if recording fails. |
+| 05D · Runaway cost or resource exhaustion | Reserve the worst-case charge atomically before dispatch. Race two jobs against the last allowance and verify only one fits. Bound retries, runtime and concurrency. Pause on uncertain billing. |
+| 05E · Loss or interruption | Interrupt a synthetic job, restore a saved output on a fresh host and compare digests. Verify pending external actions require review after restart. Test tunnel closure, session revocation, isolation and the capacity exercise above. |
+
+On suspected exposure, suspend dispatch, isolate affected sessions, revoke credentials and preserve redacted evidence. Establish scope and notification obligations before reopening. Require a documented recovery check and operator sign-off. Keep live customer data out of the pilot until retention, export, deletion and independent review are complete.
+
+### Dashboard acceptance criteria
+
+Light mode defaults to Snow Grey `#F5F5F5`. Use `#FAFAFA` for surfaces and `#FFFFFF` for elevated surfaces. Persist the selected theme. Calculated sRGB contrast against Snow Grey follows.
+
+| Colour | Ratio | Intended use |
+|---|---:|---|
+| #202020 | 14.94 to 1 | Primary text |
+| #595959 | 6.42 to 1 | Secondary text and focus outlines on light surfaces |
+| #808080 | 3.62 to 1 | Inactive controls only |
+| #D4D4D4 | 1.36 to 1 | Decorative dividers only |
+
+Use a darker outline such as #595959 when a boundary identifies a control. Check every accent on its actual background. Pair colour with text and icons. Target [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/). These calculations cover individual colour pairs only.
+
+Run selection, observation, takeover, pause, resume and confirmation separately with keyboard, mouse and touch. Provide visible buttons, focus indicators and non-drag alternatives. Verify screen-reader announcements for owner, slot and connection state. Keep a host-level release control outside remote keyboard capture. On link loss mark state unknown, show last update and disable stale actions until identity and state are refreshed. Never report a successful pause before the worker acknowledges it.
