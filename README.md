@@ -17,6 +17,10 @@ Expected result is `{"differences":{"added":[2],"removed":[],"changed":[]}}`.
 
 The [browser app](app.js) renders domains from the [local taxonomy](core/taxonomy.json). Run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root and open [the local preview](http://127.0.0.1:8000/). Check that the domain list appears.
 
+## Choice integration
+
+Run `python3 tests/choice.py` to exercise all five commands together. The [audit](docs/choice.md) explains how the example handles missing evidence and failed streams.
+
 ## Optional presentation
 
 [mytho](mytho/readme.md) contains reusable CSS and a separate [portfolio preview](http://127.0.0.1:8000/mytho/site/). Both use the same local server as the viewer. The portfolio reads checked-in data snapshots.
