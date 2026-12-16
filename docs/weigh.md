@@ -21,4 +21,4 @@ Use nonempty objects with nonblank IDs. Weights must be nonnegative with a posit
 
 Ties use ascending Unicode code point order of case-sensitive IDs. Numeric results are decimal strings rounded to 28 significant digits. Rankings use exact values before rounding. Displayed shares may not sum exactly to one.
 
-Follow the [stream contract](cli.md). The rank output can be mapped to the proposed decide options field. The tests check that record shape only. Run `python3 tests/weigh.py` for focused checks or `python3 tests/taxonomy.py` for all CLI tests.
+Follow the [stream contract](cli.md). The rank output can be mapped to the [decide](decide.md) options field. The decide tests exercise this handoff through both commands. Run `python3 tests/weigh.py` for focused checks or `python3 tests/taxonomy.py` for all CLI tests.

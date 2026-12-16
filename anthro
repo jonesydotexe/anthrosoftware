@@ -7,14 +7,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from tools.assess import assess
 from tools.compare import compare
+from tools.decide import decide
 from tools.weigh import weigh
 from tools.streams import check
 
 
 def main(args):
-    commands = {"assess": assess, "compare": compare, "weigh": weigh}
+    commands = {"assess": assess, "compare": compare, "weigh": weigh, "decide": decide}
     if len(args) != 2 or args[0] not in commands:
-        print("usage: anthro (assess|compare|weigh) OPERATION", file=sys.stderr)
+        print("usage: anthro (assess|compare|weigh|decide) OPERATION", file=sys.stderr)
         return 2
     return check(["inputs", *args], sys.stdin.buffer, sys.stdout.buffer, sys.stderr, commands[args[0]])
 

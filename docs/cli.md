@@ -1,6 +1,6 @@
 # Command-line contract v1 (DEV)
 
-The proposed invocation is `anthro APP OPERATION`. The names are literal identifiers from [the taxonomy](../core/taxonomy.json). For example, `anthro plan schedule` selects schedule under plan. A single command name avoids collisions with existing utilities and shell built-ins. Extra operands and unknown pairs are usage errors. The [assess](assess.md), [compare](compare.md) and [weigh](weigh.md) prototypes run from a checkout. Other application names, including plan, are available only to the contract checker.
+The proposed invocation is `anthro APP OPERATION`. The names are literal identifiers from [the taxonomy](../core/taxonomy.json). For example, `anthro plan schedule` selects schedule under plan. A single command name avoids collisions with existing utilities and shell built-ins. Extra operands and unknown pairs are usage errors. The [assess](assess.md), [compare](compare.md), [weigh](weigh.md) and [decide](decide.md) prototypes run from a checkout. Other application names, including plan, are available only to the contract checker.
 
 ## Streams
 
