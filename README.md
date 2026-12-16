@@ -1,10 +1,12 @@
 # anthro.software
 
-**DEV · Interactive taxonomy viewer** · [CommonWorks registry](https://github.com/jonesydotexe/commonworks/blob/dev/manifest.toml)
+**DEV · 25 command-line prototypes** · [CommonWorks registry](https://github.com/jonesydotexe/commonworks/blob/dev/manifest.toml)
 
 ## Getting started
 
-Human intent. Computational capability.
+The [command guide](docs/commands.md) covers all 25 applications and 125 operations. Run `python3 tests/portfolio.py --examples` for one JSON example per operation. The prototypes work offline with Python 3.11 or later.
+
+The desk tools model sessions, collections and layouts in memory. They do not control the host desktop. The knowledge tools work only with supplied evidence.
 
 [assess](docs/assess.md) checks numeric observations against limits. [compare](docs/compare.md) compares keyed collections. [weigh](docs/weigh.md) ranks options by explicit criterion weights. [decide](docs/decide.md) records choices and deferrals. [review](docs/review.md) compares those decisions with reported outcomes. With Python 3.11 or later, run this from the repository root in a POSIX shell.
 
@@ -21,6 +23,8 @@ The [browser app](app.js) renders domains from the [local taxonomy](core/taxonom
 
 [create](docs/create.md) generates reproducible world descriptions and connected maps from a brief and optional constraints. [explore](docs/explore.md) traverses those maps. [inhabit](docs/inhabit.md) applies participant actions one turn at a time.
 
+[simulate and portray](docs/commands.md#adventure) add seeded numeric trials and map representations.
+
 ## Choice integration
 
 Run `python3 tests/choice.py` to exercise all five commands together. The [audit](docs/choice.md) explains how the example handles missing evidence and failed streams.
@@ -31,7 +35,7 @@ Run `python3 tests/choice.py` to exercise all five commands together. The [audit
 
 ## Verification
 
-Run `node --check app.js` and `python3 tests/taxonomy.py` from the repository root. These mirror the [validation workflow](.github/workflows/validate.yml). The proposed ROSE vocabulary input is outside the current viewer.
+Run `node --check app.js` and `python3 tests/taxonomy.py` from the repository root. Run `python3 tests/portfolio.py --replay` for an additional subprocess pass. See the [validation workflow](.github/workflows/validate.yml). The proposed ROSE vocabulary input is outside the current viewer.
 
 Keep changes on `dev`. Merging into `main` requires explicit approval.
 

@@ -38,8 +38,9 @@ assert not invoke("compare match", b"").stdout
 for case in (record([], []), record(left, left[::-1]),
              record([{"id": "é", "x": 1}], [{"x": 1.0, "id": "é"}])):
     assert json.loads(invoke("compare test", case).stdout) == {"matches": True}
-for args in ("", "plan schedule", "compare", "compare unknown", "compare match extra"):
+for args in ("", "unknown schedule", "compare", "compare unknown", "compare match extra"):
     assert not invoke(args, data, 2).stdout
+assert not invoke("plan schedule", data, 3).stdout
 for bad in (record([{}], []), record([], [{"id": False}]), record(left, left * 2),
             record([{"id": ""}], []), record([], [None]), record([], {}),
             b'{"match_key":"id"}\n', b'{"records":[[],[]]}\n', b'{"records":[]}\n',

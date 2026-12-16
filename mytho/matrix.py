@@ -24,11 +24,12 @@ def render(domains):
         labels = "".join(f'<span>{escape(c["name"])}</span>' for c in domain["categories"])
         example = ('<p><a href="https://jonesydotexe.github.io/nlhe-poker/">nlhe.poker</a>'
                    ' · specialist hold’em training product</p>') if product == "choice" else ""
+        count = sum(c["implementation"] == "prototype" for c in domain["categories"])
         rows.append(
             f'<article class="project project-{colour}"><small>{i:03} · {escape(domain["name"])}</small>'
             f'<h2>{escape(product)}</h2><p class="project-subheader">{CAPTIONS[product]}</p>'
-            f'{example}<p class="tools-subheader" aria-label="Proposed applications">{labels}</p>'
-            '<small>concept · implementation unverified</small></article>'
+            f'{example}<p class="tools-subheader" aria-label="Applications">{labels}</p>'
+            f'<small>{count} CLI prototypes</small></article>'
         )
     return "\n".join([START, *rows, END])
 

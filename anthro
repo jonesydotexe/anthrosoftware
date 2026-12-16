@@ -1,28 +1,51 @@
 #!/usr/bin/env python3
-"""Dispatch only explicitly implemented applications."""
-import sys
+"""Run registered application functions only. Arguments never become code."""
 from pathlib import Path
+import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from tools.streams import check
+from tools.arrange import arrange
 from tools.assess import assess
+from tools.command import command
 from tools.compare import compare
+from tools.connect import connect
 from tools.create import create
 from tools.decide import decide
+from tools.define import define
 from tools.explore import explore
+from tools.infer import infer
 from tools.inhabit import inhabit
+from tools.launch import launch
+from tools.learn import learn
+from tools.plan import plan
+from tools.portray import portray
+from tools.recall import recall
+from tools.relate import relate
 from tools.review import review
+from tools.simulate import simulate
+from tools.speak import speak
+from tools.store import store
+from tools.think import think
+from tools.verify import verify
 from tools.weigh import weigh
-from tools.streams import check
+from tools.work import work
+
+COMMANDS = {fn.__name__: fn for fn in (
+    assess, weigh, compare, decide, review,
+    create, explore, inhabit, simulate, portray,
+    launch, command, work, arrange, store,
+    define, relate, verify, connect, infer,
+    recall, speak, plan, learn, think,
+)}
 
 
 def main(args):
-    commands = {"assess": assess, "compare": compare, "weigh": weigh, "decide": decide, "review": review,
-                "create": create, "explore": explore, "inhabit": inhabit}
-    if len(args) != 2 or args[0] not in commands:
-        print("usage: anthro (assess|compare|weigh|decide|review|create|explore|inhabit) OPERATION", file=sys.stderr)
+    if len(args) != 2 or args[0] not in COMMANDS:
+        print("usage: anthro APP OPERATION", file=sys.stderr)
         return 2
-    return check(["inputs", *args], sys.stdin.buffer, sys.stdout.buffer, sys.stderr, commands[args[0]])
+    return check(["inputs", *args], sys.stdin.buffer, sys.stdout.buffer, sys.stderr, COMMANDS[args[0]])
 
 
 if __name__ == "__main__":

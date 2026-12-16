@@ -206,7 +206,7 @@
             "outcome_summary"
           ],
           "dependencies": [],
-          "implementation": "unverified"
+          "implementation": "prototype"
         },
         {
           "name": "portray",
@@ -226,7 +226,7 @@
             "representation"
           ],
           "dependencies": [],
-          "implementation": "unverified"
+          "implementation": "prototype"
         }
       ]
     },
@@ -254,7 +254,7 @@
             "session_state"
           ],
           "dependencies": [],
-          "implementation": "unverified"
+          "implementation": "prototype"
         },
         {
           "name": "command",
@@ -275,8 +275,12 @@
             "result",
             "exit_status"
           ],
-          "dependencies": [],
-          "implementation": "unverified"
+          "dependencies": [
+            "assess",
+            "compare",
+            "work"
+          ],
+          "implementation": "prototype"
         },
         {
           "name": "work",
@@ -297,7 +301,7 @@
             "diagnostics"
           ],
           "dependencies": [],
-          "implementation": "unverified"
+          "implementation": "prototype"
         },
         {
           "name": "arrange",
@@ -319,7 +323,7 @@
             "sizes"
           ],
           "dependencies": [],
-          "implementation": "unverified"
+          "implementation": "prototype"
         },
         {
           "name": "store",
@@ -341,7 +345,7 @@
             "object_state"
           ],
           "dependencies": [],
-          "implementation": "unverified"
+          "implementation": "prototype"
         }
       ]
     },
@@ -370,7 +374,7 @@
             "classification"
           ],
           "dependencies": [],
-          "implementation": "unverified"
+          "implementation": "prototype"
         },
         {
           "name": "relate",
@@ -390,7 +394,7 @@
             "relationships"
           ],
           "dependencies": [],
-          "implementation": "unverified"
+          "implementation": "prototype"
         },
         {
           "name": "verify",
@@ -413,7 +417,7 @@
             "evidence_gaps"
           ],
           "dependencies": [],
-          "implementation": "unverified"
+          "implementation": "prototype"
         },
         {
           "name": "connect",
@@ -434,7 +438,7 @@
             "conflicts"
           ],
           "dependencies": [],
-          "implementation": "unverified"
+          "implementation": "prototype"
         },
         {
           "name": "infer",
@@ -455,7 +459,7 @@
             "derivation"
           ],
           "dependencies": [],
-          "implementation": "unverified"
+          "implementation": "prototype"
         }
       ]
     },
@@ -483,7 +487,7 @@
             "references"
           ],
           "dependencies": [],
-          "implementation": "unverified"
+          "implementation": "prototype"
         },
         {
           "name": "speak",
@@ -504,7 +508,7 @@
             "message"
           ],
           "dependencies": [],
-          "implementation": "unverified"
+          "implementation": "prototype"
         },
         {
           "name": "plan",
@@ -526,7 +530,7 @@
             "conflicts"
           ],
           "dependencies": [],
-          "implementation": "unverified"
+          "implementation": "prototype"
         },
         {
           "name": "learn",
@@ -548,7 +552,7 @@
             "next_review"
           ],
           "dependencies": [],
-          "implementation": "unverified"
+          "implementation": "prototype"
         },
         {
           "name": "think",
@@ -570,7 +574,7 @@
             "open_questions"
           ],
           "dependencies": [],
-          "implementation": "unverified"
+          "implementation": "prototype"
         }
       ]
     }
