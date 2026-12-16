@@ -137,7 +137,7 @@
             "world_specification"
           ],
           "dependencies": [],
-          "implementation": "unverified"
+          "implementation": "prototype"
         },
         {
           "name": "explore",
