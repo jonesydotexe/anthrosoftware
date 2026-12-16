@@ -5,15 +5,17 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from tools.assess import assess
 from tools.compare import compare
 from tools.streams import check
 
 
 def main(args):
-    if len(args) != 2 or args[0] != "compare":
-        print("usage: anthro compare OPERATION", file=sys.stderr)
+    commands = {"assess": assess, "compare": compare}
+    if len(args) != 2 or args[0] not in commands:
+        print("usage: anthro (assess|compare) OPERATION", file=sys.stderr)
         return 2
-    return check(["inputs", *args], sys.stdin.buffer, sys.stdout.buffer, sys.stderr, compare)
+    return check(["inputs", *args], sys.stdin.buffer, sys.stdout.buffer, sys.stderr, commands[args[0]])
 
 
 if __name__ == "__main__":

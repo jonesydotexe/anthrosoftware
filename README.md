@@ -6,7 +6,7 @@
 
 Human intent. Computational capability.
 
-[compare](docs/compare.md) is the first CLI prototype. With Python 3.11 or later, run this from the repository root in a POSIX shell.
+[assess](docs/assess.md) checks numeric observations against limits. [compare](docs/compare.md) compares keyed collections. With Python 3.11 or later, run this from the repository root in a POSIX shell.
 
 ```sh
 printf '%s\n' '{"match_key":"id","records":[[{"id":1}],[{"id":1},{"id":2}]]}' |
