@@ -1,6 +1,6 @@
 # Command-line contract v1 (DEV)
 
-The proposed invocation is `anthro APP OPERATION`. The names are literal identifiers from [the taxonomy](../core/taxonomy.json). For example, `anthro plan schedule` selects schedule under plan. A single command name avoids collisions with existing utilities and shell built-ins. Extra operands and unknown pairs are usage errors. No dispatcher or application is installed by this proposal.
+The proposed invocation is `anthro APP OPERATION`. The names are literal identifiers from [the taxonomy](../core/taxonomy.json). For example, `anthro plan schedule` selects schedule under plan. A single command name avoids collisions with existing utilities and shell built-ins. Extra operands and unknown pairs are usage errors. The [compare prototype](compare.md) runs from a checkout. Other application names, including plan, are available only to the contract checker.
 
 ## Streams
 
@@ -39,4 +39,4 @@ for line in sys.stdin:
 
 Expected output is `{"options": ["A", "B"]}`. A shell may report only the final stage's status. For failure-sensitive jobs, write intermediate results to private files and use `&&` to check each stage before consuming its output.
 
-Run `python3 tests/taxonomy.py` to check the matrix and all stream interfaces. Run `python3 tests/cli.py` for the stream checks alone. These are development tools. POSIX portability of future executables remains unverified.
+Run `python3 tests/taxonomy.py` to check the matrix and all stream interfaces. Run `python3 tests/cli.py` for the stream checks alone. These are development tools. Native POSIX portability remains unverified.

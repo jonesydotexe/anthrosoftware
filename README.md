@@ -6,6 +6,15 @@
 
 Human intent. Computational capability.
 
+[compare](docs/compare.md) is the first CLI prototype. With Python 3.11 or later, run this from the repository root in a POSIX shell.
+
+```sh
+printf '%s\n' '{"match_key":"id","records":[[{"id":1}],[{"id":1},{"id":2}]]}' |
+  python3 anthro compare contrast
+```
+
+Expected result is `{"differences":{"added":[2],"removed":[],"changed":[]}}`.
+
 The [browser app](app.js) renders domains from the [local taxonomy](core/taxonomy.json). Run `python3 -m http.server 8000 --bind 127.0.0.1` from the repository root and open [the local preview](http://127.0.0.1:8000/). Check that the domain list appears.
 
 ## Optional presentation
