@@ -58,7 +58,7 @@ DEV requirements for the solo operator pilot. Use synthetic jobs only. The opera
 
 A local client sends requests over stdio to [MCP](../workstations/mcp.mjs). Its process can invoke Podman as the host user. The [viewer](../workstations/desktop.sh) takes a separate SSH path to the worker. A future dashboard, model provider and client data store each introduce another boundary. Treat page content, files, model outputs and tool parameters as untrusted. Protect session data, tokens, billing authority and customer work.
 
-- Default simulation and observe mode reduce the exposed actions. Control mode trusts the calling process. The current stop ID check addresses stale sessions. A caller can retrieve the ID through status, so human consent remains unenforced.
+- Default simulation and observe mode reduce the exposed actions. The trusted host launcher selects one live slot and role per MCP process. Stop requires a fresh terminal confirmation. Direct host access bypasses this interface.
 - Pausing a container freezes the desktop. Manual takeover needs a separate agent input gate. The viewer presently permits input.
 - Workers request offline networking and private profiles. Neither live isolation nor tunnel behaviour has been demonstrated. The £50 plan is arithmetic only.
 
@@ -90,3 +90,14 @@ Light mode defaults to Snow Grey `#F5F5F5`. Use `#FAFAFA` for surfaces and `#FFF
 Use a darker outline such as #595959 when a boundary identifies a control. Check every accent on its actual background. Pair colour with text and icons. Target [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/). These calculations cover individual colour pairs only.
 
 Run selection, observation, takeover, pause, resume and confirmation separately with keyboard, mouse and touch. Provide visible buttons, focus indicators and non-drag alternatives. Verify screen-reader announcements for owner, slot and connection state. Keep a host-level release control outside remote keyboard capture. On link loss mark state unknown, show last update and disable stale actions until identity and state are refreshed. Never report a successful pause before the worker acknowledges it.
+
+### Phase 05B — Local MCP pilot, version 0.2.0
+
+Use Node 22+ and a dedicated non-root Debian login on a separate VM per tenant. Only the trusted operator may choose launch arguments. Give a client the stdio channel alone. Never share the account, controlling terminal, Podman socket or process environment with an agent.
+
+- Run `node workstations/mcp.mjs --test` for offline tests. Default simulation cannot delete a session.
+- Launch `node workstations/mcp.mjs --observe 1` for status only. Replace 1 with the assigned slot (1–4). The trusted operator may instead launch `--control 1`. Both live modes require an explicit slot. Relaunch after one hour. Expiry blocks new operations and leaves running workers intact.
+- Read status before pause, resume or stop. Supply both slot and current full container ID. Stop discards all session data. Verify UID, slot and ID in a private controlling terminal, then type the fresh challenge within 30 seconds. Enter cancels. Missing terminal, timeout or refusal denies deletion. Never send the challenge over MCP.
+- Before live use, exercise a disposable worker. Verify observer rejection, wrong slot, stale ID, detached terminal, cancellation, timeout, successful stop and rejection of a repeated request. Confirm state after each attempt from an independent terminal.
+
+Offline checks cover simulated decisions only. The Unix login identifies the service account. No individual customer login, independent tenant registry, viewer enforcement or input handover exists yet. Direct administrative scripts remain privileged. Keep remote customer access disabled.
