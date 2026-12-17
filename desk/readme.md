@@ -91,3 +91,7 @@ sh desk/session/nested.sh --wm "${XDG_DATA_HOME:-$HOME/.local/share}/desk-build/
 The helper never enables a repository itself, never executes a downloaded arbitrary script, and refuses to overwrite an existing output. The independent light build uses the same commands with light instead of dark. The graphical Effects submenu allows each effect to be turned on or off separately.
 
 Optional desktop applications: `sh desk/deploy/debian/install.sh --apps` installs Firefox ESR, nnn and PCManFM (not started in the background). The menu prefers PCManFM for pointer-based file management and nnn as the terminal alternative. Exit desk is explicit and confirms before ending the managed session.
+
+## Prebuilt trial artifact
+
+The branch's CI publishes `desk-debian13-amd64-alpha.tar.gz` and an accompanying SHA-256 file after building and testing the packaged dark/light binaries. Retrieve it from the latest successful desk fork smoke action's Artifacts section, extract it, and follow readme.txt. The CI artifact is intended for Debian 13 amd64; it is not a stable release. Upstream source and LICENSE are included. Existing distro libraries still need installing; see the archive instructions.

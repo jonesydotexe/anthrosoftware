@@ -31,3 +31,18 @@ jobs:
           xvfb-run -a -s '-screen 0 1280x800x24' python3 desk/tests/smoke.py --wm /tmp/desk-dwm/dwm --custom --effects --panel
           sh desk/deploy/debian/build.sh light /tmp/desk-dwm-light
           xvfb-run -a -s '-screen 0 1280x800x24' python3 desk/tests/smoke.py --wm /tmp/desk-dwm-light/dwm --custom --panel
+      - name: Build and validate portable trial archive
+        run: |
+          python3 desk/deploy/debian/package.py /tmp/desk-dwm /tmp/desk-dwm-light /tmp/desk-debian13-amd64-alpha.tar.gz
+          mkdir /tmp/desk-package
+          tar -xzf /tmp/desk-debian13-amd64-alpha.tar.gz -C /tmp/desk-package
+          cd /tmp/desk-package/desk-alpha
+          xvfb-run -a -s '-screen 0 1280x800x24' python3 desk/tests/smoke.py --wm "$PWD/build/dark/dwm" --custom --panel --effects
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desk-debian13-amd64-alpha
+          path: |
+            /tmp/desk-debian13-amd64-alpha.tar.gz
+            /tmp/desk-debian13-amd64-alpha.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 14
