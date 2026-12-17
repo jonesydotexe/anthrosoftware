@@ -35,7 +35,7 @@ Use profile standard or minimal for no compositor. These two profiles currently 
 
 ## Roadmap / status
 
-- 0.0.2: nested X11, baseline session, dependency installer, automated checks implemented; live validation pending.
+- 0.0.2: nested X11, baseline session, dependency installer, automated checks implemented; packaged baseline passed under Debian 13 Xvfb; custom build validation pending.
 - 0.0.3: custom dwm hybrid geometry and rules.
 - 0.0.4: mouse controls.
 - 0.0.5: theme and optional effects; effects controller implemented ahead of schedule, rendering validation pending.
