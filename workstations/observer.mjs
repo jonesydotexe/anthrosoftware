@@ -8,7 +8,7 @@ import {snapshot} from './telemetry-policy.mjs'
 const token=()=>randomBytes(32).toString('hex')
 const cookie='__Host-cw='
 const ttl=900000
-const page=`<!doctype html><html lang=en><meta charset=utf-8>
+export const page=`<!doctype html><html lang=en><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1">
 <title>CommonWorks · Observer</title>
 <style>body{font:16px system-ui;background:#f5f5f5;color:#202020;margin:8vh auto;width:min(90%,36rem)}
@@ -19,7 +19,7 @@ button{background:#244ce2;color:white;cursor:pointer}small{color:#595959}h1{font
 <form hidden><label>Operator key<br><input type=password required autocomplete=off></label>
 <button>Sign in</button></form><p role=status>Checking session…</p><button hidden id=out>Sign out</button></main>
 <script src="/observer.js"></script></html>`
-function client(){
+export function client(){
   const form=document.querySelector('form'),field=form.querySelector('input')
   const status=document.querySelector('p'),out=document.querySelector('#out')
   let generation=0,next,stale,failures=0
