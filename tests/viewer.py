@@ -59,7 +59,11 @@ def run(view):
             print("PASS", "view only" if view else "positive control")
     finally:
         server.terminate()
-        server.wait(timeout=5)
+        try:
+            server.wait(timeout=5)
+        except sp.TimeoutExpired:
+            server.kill()
+            server.wait(timeout=5)
 
 run(False)
 run(True)

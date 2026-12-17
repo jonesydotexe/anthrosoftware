@@ -29,7 +29,7 @@ try:
         if available() < 3000000000:
             sys.exit("Insufficient available memory for next pilot")
         start = time.monotonic()
-        cid = pod("run", "-d", "--pull=never", "--network=none", "--cap-drop=all",
+        cid = pod("run", "-d", "--init", "--pull=never", "--network=none", "--cap-drop=all",
                   "--security-opt=no-new-privileges", "--memory=2000000000",
                   "--memory-swap=2000000000", "--cpus=1", "--pids-limit=256",
                   "--log-driver=k8s-file", "-e", "CW_BENCH=1", image)
