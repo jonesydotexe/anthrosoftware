@@ -12,4 +12,4 @@ corners = false
 shadows = false
 animations = false
 [validation]
-status = "pending live X11 validation"
+status = "headless CI verified; physical hardware and visual review pending"

@@ -115,7 +115,8 @@ def start(args):
                 if args.terminal:
                     term = subprocess.Popen(["xterm", "-bg", colors[0], "-fg", colors[1]], env=env)
                 clock_minute = time.strftime("%Y%m%d%H%M")
-                while wm.poll() is None:
+                quit_requested = False
+                while wm.poll() is None and not quit_requested:
                     now = time.strftime("%Y%m%d%H%M")
                     if now != clock_minute:
                         subprocess.run(["xsetroot", "-name", time.strftime("%H:%M  |  Apps")],
@@ -129,7 +130,9 @@ def start(args):
                         conn.settimeout(1)
                         try:
                             request = recv_line(conn)
-                            if request != "status":
+                            if request == "exit":
+                                quit_requested = True
+                            elif request != "status":
                                 effects.apply(changed(effects.state, request))
                             pids = {"supervisor": os.getpid(), "window_manager": wm.pid}
                             if effects.proc is not None and effects.proc.poll() is None:
@@ -143,7 +146,7 @@ def start(args):
                             conn.sendall((json.dumps(reply) + "\n").encode())
                         except OSError:
                             pass
-                return wm.returncode
+                return 0 if quit_requested else wm.returncode
             finally:
                 effects.close()
                 stop(panel)
@@ -231,6 +234,7 @@ def parser():
             s.add_argument("--size", default="1280x800")
     sub.add_parser("status")
     sub.add_parser("measure")
+    sub.add_parser("exit")
     s = sub.add_parser("effects")
     s.add_argument("effect", choices=["corners", "shadows", "animations", "all"])
     s.add_argument("value", choices=["on", "off"])

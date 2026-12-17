@@ -84,6 +84,8 @@ def main():
                 assert ctl("effects", "animations", "on")["compositor_running"]
                 print("enhanced measurement:", json.dumps(ctl("measure")["measurement"]))
                 assert not ctl("effects", "all", "off")["compositor_running"]
+            ctl("exit")
+            assert proc.wait(timeout=10) == 0
             print("X11 smoke passed")
         finally:
             if proc.poll() is None:

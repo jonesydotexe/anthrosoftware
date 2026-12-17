@@ -81,3 +81,13 @@ Rebuild custom dwm using the instructions above; its build produces a small Xlib
 Tiling uses 8-pixel gutters with no compositor. Theme tokens use canonical mytho neutral colours and the act/desk accent in core/taxonomy.json. The clock is updated once per minute. Stock dwm remains an independent fallback.
 
 Latest verified panel run: https://github.com/jonesydotexe/anthrosoftware/actions/runs/49948144899. It measured 16,934 KiB PSS for custom dwm + supervisor + panel and 20,156 KiB with all effects enabled (2-second idle snapshot, 0.0% observed CPU of one core). No real hardware or animation quality validation yet.
+
+For Debian 13 with deb-src enabled, the source-build helper removes the manual source-download step:
+```sh
+sh desk/deploy/debian/install.sh --build
+sh desk/deploy/debian/build.sh dark
+sh desk/session/nested.sh --wm "${XDG_DATA_HOME:-$HOME/.local/share}/desk-build/dark/dwm" --panel --terminal
+```
+The helper never enables a repository itself, never executes a downloaded arbitrary script, and refuses to overwrite an existing output. The independent light build uses the same commands with light instead of dark. The graphical Effects submenu allows each effect to be turned on or off separately.
+
+Optional desktop applications: `sh desk/deploy/debian/install.sh --apps` installs Firefox ESR, nnn and PCManFM (not started in the background). The menu prefers PCManFM for pointer-based file management and nnn as the terminal alternative. Exit desk is explicit and confirms before ending the managed session.

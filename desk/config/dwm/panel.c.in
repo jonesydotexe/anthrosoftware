@@ -17,6 +17,7 @@ static const Item items[] = {
     {"Tile", NULL, NULL, 3}, {"Floating", NULL, NULL, 4}, {"Focus", NULL, NULL, 5},
     {"Toggle float", NULL, NULL, 1}, {"Close window", NULL, NULL, 2},
     {"System", "desk-control", NULL, 0}, {"Effects", "desk-menu", "effects", 0},
+    {"Exit desk", "desk-menu", "exit", 0},
 };
 static Display *d;
 static Window root, window;
@@ -27,7 +28,7 @@ static int height, hover = -1;
 static int count = sizeof(items)/sizeof(items[0]);
 
 static int row_y(int i) {
-    if (i >= count-2) return height - (count-i)*ROW - PAD;
+    if (i >= count-3) return height - (count-i)*ROW - PAD;
     return 12 + i*ROW;
 }
 static int at(int y) {
@@ -73,7 +74,7 @@ int main(void) {
     if (!d) {fputs("desk-panel: no display\n",stderr); return 1;}
     int s=DefaultScreen(d);
     root=RootWindow(d,s); height=DisplayHeight(d,s);
-    if (height < 500) {fputs("desk-panel: display too short\n",stderr);return 1;}
+    if (height < 540) {fputs("desk-panel: display too short\n",stderr);return 1;}
     Visual *v=DefaultVisual(d,s); Colormap cm=DefaultColormap(d,s);
     if (!XftColorAllocName(d,v,cm,"@BG@",&bg) || !XftColorAllocName(d,v,cm,"@FG@",&fg)
         || !XftColorAllocName(d,v,cm,"@BORDER@",&border) || !XftColorAllocName(d,v,cm,"@DESK@",&accent))
@@ -97,7 +98,7 @@ int main(void) {
             case LeaveNotify: hover=-1;redraw();break;
             case ButtonPress: if(ev.xbutton.button==Button1) activate(at(ev.xbutton.y));break;
             case ConfigureNotify:
-                if(ev.xconfigure.window==root && ev.xconfigure.height>=500) {
+                if(ev.xconfigure.window==root && ev.xconfigure.height>=540) {
                     height=ev.xconfigure.height;XResizeWindow(d,window,WIDTH,height);redraw();
                 }
                 break;
