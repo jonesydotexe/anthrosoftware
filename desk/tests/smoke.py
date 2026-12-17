@@ -30,12 +30,13 @@ def main():
     p.add_argument("--wm", default="dwm")
     p.add_argument("--custom", action="store_true")
     p.add_argument("--effects", action="store_true")
+    p.add_argument("--panel", action="store_true")
     args = p.parse_args()
     import tempfile
     with tempfile.TemporaryDirectory() as prefs:
         local = os.environ | {"DESK_CONFIG_HOME": prefs}
         proc = subprocess.Popen([sys.executable, str(BASE / "deskctl.py"), "start",
-                                 "--wm", args.wm, "--terminal"], env=local,
+                                 "--wm", args.wm, "--terminal"] + (["--panel"] if args.panel else []), env=local,
                                 stdout=subprocess.PIPE, text=True)
         try:
             assert select.select([proc.stdout], [], [], 15)[0], "no session readiness"
@@ -51,9 +52,14 @@ def main():
             assert baseline["total_pss_kib"] > 0
             print("baseline measurement:", json.dumps(baseline))
             wait_for(lambda: run("xdotool", "search", "--class", "XTerm"))
-            if args.custom:
-                run("xdotool", "key", "super+Return")
+            if args.panel:
+                wait_for(lambda: run("xdotool", "search", "--name", "^desk-panel$"))
+                run("xdotool", "mousemove", "50", "70", "click", "1")
                 wait_for(lambda: len(run("xdotool", "search", "--class", "XTerm").splitlines()) >= 2)
+            if args.custom:
+                before = len(run("xdotool", "search", "--class", "XTerm").splitlines())
+                run("xdotool", "key", "super+Return")
+                wait_for(lambda: len(run("xdotool", "search", "--class", "XTerm").splitlines()) > before)
                 run("xdotool", "key", "super+shift+space")
                 time.sleep(.25)
                 window = run("xdotool", "getactivewindow")

@@ -3,6 +3,7 @@ import argparse
 import re
 import shutil
 import subprocess
+from sidepanel import apply
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -40,7 +41,13 @@ def main():
     header = render(css, (HERE / "config.h.in").read_text(), args.theme)
     shutil.copytree(source, dest, ignore=shutil.ignore_patterns(".git", "*.o", "dwm"))
     (dest / "config.h").write_text(header)
+    dwm = dest / "dwm.c"
+    dwm.write_text(apply(dwm.read_text()))
     subprocess.run(["make", "-C", str(dest)], check=True)
+    panel = dest / "desk-panel.c"
+    panel.write_text(render(css, (HERE / "panel.c.in").read_text(), args.theme))
+    flags = subprocess.check_output(["pkg-config", "--cflags", "--libs", "xft", "x11"], text=True).split()
+    subprocess.run(["cc", "-std=c99", "-O2", "-Wall", "-Wextra", str(panel), "-o", str(dest / "desk-panel"), *flags], check=True)
     print(dest / "dwm")
 
 if __name__ == "__main__":

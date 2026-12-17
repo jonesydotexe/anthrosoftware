@@ -4,6 +4,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 source = ROOT / "desk/config/dwm/build.py"
+import sys
+sys.path.insert(0, str(source.parent))
 spec = importlib.util.spec_from_file_location("deskbuild", source)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)

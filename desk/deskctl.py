@@ -61,6 +61,19 @@ def start(args):
                            capture_output=True, text=True, timeout=3)
     if re.search(r"0x[0-9a-fA-F]+", check.stdout):
         raise RuntimeError("another window manager is already registered; use nested mode")
+    panel_path = None
+    if args.panel:
+        commands("xrandr")
+        candidate = Path(shutil.which(args.wm)).resolve().parent / "desk-panel"
+        if not candidate.is_file() or not os.access(candidate, os.X_OK):
+            raise RuntimeError("--panel requires the custom dwm build")
+        monitors = subprocess.check_output(["xrandr", "--listactivemonitors"], text=True, env=env, timeout=3)
+        if not monitors.startswith("Monitors: 1"):
+            raise RuntimeError("sidebar currently supports one active monitor")
+        panel_path = candidate
+        env["DESK_PANEL"] = "1"
+    else:
+        env.pop("DESK_PANEL", None)
     # A private directory + unix socket confines changes to the launched session.
     with tempfile.TemporaryDirectory(prefix="desk-") as name:
         runtime = Path(name)
@@ -72,7 +85,7 @@ def start(args):
             listener.listen(4)
             listener.settimeout(0.3)
             effects = Effects(config_path(), runtime, env)
-            wm = term = None
+            wm = term = panel = None
             try:
                 wm = subprocess.Popen([args.wm], env=env)
                 time.sleep(0.35)
@@ -80,6 +93,14 @@ def start(args):
                     raise RuntimeError("window manager exited during startup")
                 subprocess.run(["xsetroot", "-solid", "#101010", "-name", "desk | launch"], env=env,
                                check=True, timeout=3)
+                if panel_path:
+                    reserved = subprocess.check_output(["xprop", "-root", "_DESK_PANEL_WIDTH"], env=env, text=True, timeout=3)
+                    if not re.search(r"=\s*104\s*$", reserved):
+                        raise RuntimeError("custom window manager did not reserve panel space")
+                    panel = subprocess.Popen([str(panel_path)], env=env)
+                    time.sleep(0.25)
+                    if panel.poll() is not None:
+                        raise RuntimeError("sidebar exited during startup; retry without --panel")
                 try:
                     effects.apply(effects.state, persist=False)
                 except Exception as exc:
@@ -102,6 +123,8 @@ def start(args):
                             pids = {"supervisor": os.getpid(), "window_manager": wm.pid}
                             if effects.proc is not None and effects.proc.poll() is None:
                                 pids["compositor"] = effects.proc.pid
+                            if panel is not None and panel.poll() is None:
+                                pids["panel"] = panel.pid
                             reply = {"ok": True, **effects.status(), "pids": pids}
                         except Exception as exc:
                             reply = {"ok": False, "error": str(exc), "status": effects.status()}
@@ -112,6 +135,7 @@ def start(args):
                 return wm.returncode
             finally:
                 effects.close()
+                stop(panel)
                 stop(term)
                 stop(wm)
 
@@ -157,6 +181,8 @@ def nested(args):
             launch = [sys.executable, str(Path(__file__).resolve()), "start", "--wm", args.wm]
             if args.terminal:
                 launch.append("--terminal")
+            if args.panel:
+                launch.append("--panel")
             helper = subprocess.Popen(launch, env=env)
             while xserver.poll() is None and helper.poll() is None:
                 time.sleep(0.2)
@@ -188,6 +214,7 @@ def parser():
         s = sub.add_parser(action)
         s.add_argument("--wm", default=os.environ.get("DESK_WM", "dwm"))
         s.add_argument("--terminal", action="store_true")
+        s.add_argument("--panel", action="store_true")
         if action == "nested":
             s.add_argument("--headless", action="store_true")
             s.add_argument("--size", default="1280x800")

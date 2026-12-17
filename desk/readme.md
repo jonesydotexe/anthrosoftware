@@ -39,7 +39,7 @@ Use profile standard or minimal for no compositor. These two profiles currently 
 - 0.0.3: custom dwm hybrid geometry and rules.
 - 0.0.4: mouse controls.
 - 0.0.5: theme and optional effects; effects controller implemented ahead of schedule, rendering validation pending.
-- 0.0.6: sidebar; 0.0.7: system controls; 0.0.8: installation/recovery; 0.0.9: benchmarks; 0.1.0: personal daily-driver MVP after seven days of use.
+- 0.0.6: optional single-monitor sidebar implemented; 0.0.7: basic system menu; 0.0.8: user-local installation/recovery implemented; 0.0.9: benchmarks in progress; 0.1.0: personal daily-driver MVP after seven days of use.
 
 Original code licensing remains unresolved; upstream packages retain their own licences. No merge to main or dev.
 
@@ -54,7 +54,7 @@ sh desk/session/nested.sh --wm /tmp/desk-dwm/dwm --terminal
 
 Build uses canonical mytho CSS tokens and does not overwrite the original source or the packaged window manager. Rebuild with `--theme light` into a different output to switch themes. Runtime theme switching is not yet implemented.
 
-Custom controls: Super+Space apps, Super+Enter terminal, Super+P native menu, Super+1–9 tags, Super+T/F/M layouts, Super+Shift+Space toggle floating, Super+arrows move, Super+Shift+arrows resize, Super+Q close, Super+Shift+Q exit. Click a tag or layout label, click the right-hand status label for the menu, middle-click the window title to toggle float, Super+left/right drag to move/resize. Floating geometry is stored on the client window during explicit tile/float switches and restored with monitor bounds; closing the window naturally removes the property. Native dialogs/picture-in-picture may float. True sidebar, title bars, gaps, per-workspace layouts, scratchpad and complete pointer-only window controls remain outstanding.
+Custom controls: Super+Space apps, Super+Enter terminal, Super+P native menu, Super+1–9 tags, Super+T/F/M layouts, Super+Shift+Space toggle floating, Super+arrows move, Super+Shift+arrows resize, Super+Q close, Super+Shift+Q exit. Click a tag or layout label, click the right-hand status label for the menu, middle-click the window title to toggle float, Super+left/right drag to move/resize. Floating geometry is stored on the client window during explicit tile/float switches and restored with monitor bounds; closing the window naturally removes the property. Native dialogs/picture-in-picture may float. Title bars, gaps, per-workspace layouts, scratchpad and complete pointer-only window controls remain outstanding.
 
 The custom header compiled and passed the hybrid/geometry and picom lifecycle smoke checks on Debian 13 (GitHub Actions run 49947275149). Test on your own hardware in a nested session before replacing your desktop.
 
@@ -73,3 +73,7 @@ python3 desk/install.py rollback
 python3 desk/install.py uninstall
 ```
 The installer copies the runtime into a content-addressed release under ~/.local/share/desk. An atomic symlink sets the active release, and launchers are written only if absent or identical. Rollback needs two installed revisions. Uninstall removes desk launchers and active pointers but preserves release files, packages and effect preferences. No desktop login/default is changed. The custom dwm build remains separate; pass --wm /path/to/custom/dwm when launching.
+
+## Native sidebar (opt-in experimental)
+
+Rebuild custom dwm using the instructions above; its build produces a small Xlib/Xft panel alongside dwm. Launch with `sh desk/session/nested.sh --wm /tmp/desk-dwm/dwm --panel --terminal`. No compositor required. The custom WM reserves a 104-pixel left region on one monitor, and the panel exposes app launch, layout selection, explicit close and float controls, system menu and effects. Stock dwm is unchanged. Single-monitor only; test at 1280×800 or larger. The panel is supervised and measured, but if it crashes the reserved region persists until desk is relaunched without --panel. Actual responsive layout and titlebar mouse-only drag/resize remain pending.
