@@ -36,8 +36,8 @@ echo 'PASS XFCE session, window manager, panel, desktop and keyboard interaction
 if [ "${CW_BENCH:-}" = 1 ]; then
     if [ "${CW_ACTIVE:-0}" = 1 ]; then
         chromium --version
-        unshare --user --map-root-user --pid --net --fork true || echo "Nested namespaces unavailable"
-        (timeout -k 1 15 strace -f -e trace=chroot,capset,unshare,seccomp,prctl,clone,clone3,write,sendmsg -s 80 -o /tmp/start.log chromium --enable-logging=stderr --disable-crash-reporter --no-first-run --no-default-browser-check --disable-background-networking --user-data-dir=/tmp/cw-profile file:///opt/task.html || :; grep -E "EPERM|EACCES|SIGSYS|SIGABRT|SIGTRAP|chroot|unshare|FATAL" /tmp/start.log | head -25; tail -10 /tmp/start.log) &
+        grep -E "CapEff|CapBnd|NoNewPrivs|Seccomp:" /proc/self/status
+        setpriv --inh-caps=-all --ambient-caps=-all chromium --enable-logging=stderr --no-first-run --no-default-browser-check --disable-background-networking --user-data-dir=/tmp/cw-profile file:///opt/task.html &
         browser=$!
         x11vnc -norc -viewonly -noremote -nosel -localhost -nopw -forever -noxdamage -quiet &
         viewer=$!

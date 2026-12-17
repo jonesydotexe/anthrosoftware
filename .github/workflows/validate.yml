@@ -62,4 +62,4 @@ jobs:
         run: |
           command -v podman || (sudo apt-get update -qq && sudo apt-get install -y podman)
           docker save cw-xfce-test | podman load
-          python3 workstations/bench.py docker.io/library/cw-xfce-test:latest 1 active
+          python3 workstations/bench.py docker.io/library/cw-xfce-test:latest 4 active
