@@ -143,3 +143,36 @@ Recovery procedure for the pilot
 2. Rebuild a clean VM from the recorded revision. Restore a consistent database backup and exported outputs to fresh paths. Compare SHA-256 against a separately trusted manifest. Quarantine mismatches.
 3. Match outstanding job IDs to receipts and provider billing. Treat incomplete dispatches as unknown. Do not replay automatically. Require operator sign-off for each reconciliation.
 4. Run the offline checks against temporary fixtures, then live checks on disposable workers. Record digests, unresolved items and elapsed recovery time before resuming a single synthetic worker. Keep customer operations disabled.
+
+## Phase 06A — Dashboard threat model v0.2
+
+17 December 2026 · DEV · Review owner: pilot operator. Scope covers dashboard prototype v0.3, MCP 0.4.0 and the proposed read-only adapter. No network service was enabled. Ratings below express potential harm after connection, not verified exploits.
+
+### Decision for 06B
+
+Start with one authenticated operator, one tenant per VM and a single authorised slot per observer process. Serve an isolated read-only page and its API on the same private origin. Keep the simulator separate. Begin with a snapshot every five seconds. Defer streaming until revocation and reconnect tests pass. Never let the browser choose launcher flags, environment variables, Podman arguments or the trusted clock.
+
+A server-owned session supplies the subject, tenant, observer role, active flag, slot and expiry. An independent trusted collector assigns tenant, observation time and slot to the actual status response. Check both at every delivery. The collector must discard raw IDs and reject unexpected response shapes. Do not infer customer identity from CW_TENANT alone.
+
+[telemetry-policy.mjs](../workstations/telemetry-policy.mjs) models the final projection. Run `node workstations/telemetry-policy.mjs`. It accepts server-resolved inputs only. It does not authenticate clients. Return only slot, approved state and observation time. A 15-second age limit is a proposed pilot default. A stale, future or malformed reading becomes unknown. A missing response also needs a browser-side timer. No inference that a task stopped.
+
+### Evidence and acceptance tests
+
+| Priority | Boundary and failure | Required check before enabling the feature |
+|---|---|---|
+| Critical | Browser to host. Current MCP control can destroy a session. The simulated reconnect button locally assigns paused. | Give the web service no shell, Podman socket, viewer password or control launcher. Only permit status through a fixed observer. Reject write methods and arbitrary tools. Verify reconnect waits for a fresh observation. |
+| Critical | Browser identity. Account sharing, revoked access or another tenant's slot. | Require authenticated HTTPS with server-side sessions, Secure HttpOnly SameSite cookies, rotation on login and revocation on logout. Reject unexpected Host and Origin, disable cross-origin reads and test direct access after logout and slot reassignment. Denials disclose no workstation metadata. |
+| High | Search, notifications and export. The current fuzzy index and JSON export consume the browser event array. | Exclude events, exports, task names and private alerts from 06B. Later authorise each record before delivery. Seed two tenants with unique markers. Check response bytes, suggestions, counts, history and downloads for foreign markers. Clear views and indexes on identity change. |
+| High | Worker text reaches templates. The prototype uses inline handlers and HTML strings. | Render new external text with textContent, bind event listeners in code and restrict scripts and connections to approved sources. Forbid framing. Verify synthetic markup displays literally. Keep only theme preferences in local storage. Send private data with Cache-Control no-store. |
+| High | Stream expiry, lost connectivity and replay. | Disable WebSockets initially. For later SSE, recheck grants per event, close revoked streams and scope replay cursors to the session. Ignore out-of-order responses. Disconnect during a running task and confirm unknown appears by the deadline. |
+| Critical | Viewer bypass, clipboard disclosure or simultaneous writers. Container pause freezes viewing too. | Keep viewer access separate, disable file and clipboard transfers, require a single input owner and invalidate queued input on takeover. Verify disconnect leaves automation suspended. Test emergency suspension independently of the UI before any write access. |
+| High | Capacity loss and privacy. Poll loops can multiply audit writes. | Bound concurrent requests, back off on failure and cap log growth. Exclude search text, credentials and raw payloads. Define retention and deletion before handling customer records. Test audit storage failure without a retry storm. |
+| High | Dependency changes alter the trusted build. | Record artifact hashes, image digest and installed versions. Review changes and rerun denial and recovery tests before rollout. Current image tag and package installation are not pinned. |
+
+### Release and response
+
+Only the local projection checks have run. HTTP, authentication, browser isolation, host recovery and live Podman evidence remain outstanding. Use synthetic fixtures for 06B. Before opening a live feed require evidence for scope enforcement, freshness, resource limits, safe rendering and logout. Before controls rerun this review and require independent human approval for consequential actions.
+
+On suspected disclosure stop serving the feed, revoke sessions, preserve redacted evidence and identify affected tenants. Restore from a reviewed build and repeat the failed test before reconnecting. Record owner, revision, outcome and remaining risk. Revisit at each change of authority, data source, transport or tenant boundary, after incidents and quarterly.
+
+Reference: [OWASP Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html).
