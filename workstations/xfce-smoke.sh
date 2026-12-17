@@ -14,9 +14,19 @@ until wmctrl -m | grep -qi '^Name: xfwm4' && pgrep -x xfce4-panel >/dev/null && 
     [ "$i" -lt 40 ] || { wmctrl -m; ps -eo comm; exit 1; }
     sleep 1
 done
-xmessage -title CommonWorks-XFCE -buttons OK:0 -default OK 'Desktop smoke test' &
+echo 'Desktop ready'
+log="$XDG_RUNTIME_DIR/events"
+stdbuf -oL xev -name CommonWorks-XFCE -event keyboard > "$log" &
 app=$!
-timeout 10 xdotool search --sync --onlyvisible --name '^CommonWorks-XFCE$' windowactivate --sync key Return
-wait "$app"
+win=$(timeout 10 xdotool search --sync --onlyvisible --name '^CommonWorks-XFCE
+kill -0 "$session"
+echo 'PASS XFCE session, window manager, panel, desktop and keyboard interaction'
+ | head -n 1)
+[ -n "$win" ]
+timeout 5 xdotool windowactivate --sync "$win"
+xdotool key a
+sleep 1
+grep -q 'keysym 0x61, a)' "$log" || { cat "$log"; exit 1; }
+kill "$app"
 kill -0 "$session"
 echo 'PASS XFCE session, window manager, panel, desktop and keyboard interaction'

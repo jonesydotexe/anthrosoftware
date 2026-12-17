@@ -307,9 +307,9 @@ CI uses a synthetic Xvfb display with loopback RFB and no password on a disposab
 
 CommonWorks targets Debian stable with XFCE for interactive customer desktops. Automated browser workers retain Openbox. The independent desk project has its own releases and roadmap. CommonWorks requires no desk components and has no planned migration to desk.
 
-The XFCE image is a disposable compatibility test, separate from worker slots and the public simulation. It starts a private X display and D-Bus session, checks Xfwm, the panel and desktop, then activates and dismisses a sample window. No display socket, customer data or network access is needed at runtime.
+The XFCE image is a disposable compatibility test, separate from worker slots and the public simulation. It starts a private X display and D-Bus session, checks Xfwm, the panel and desktop, then verifies a keystroke in a sample window. No display socket, customer data or network access is needed at runtime.
 
     podman build -f workstations/xfce.containerfile -t localhost/cw-xfce-test workstations
-    timeout 90 podman run --rm --network none --cap-drop ALL --security-opt no-new-privileges localhost/cw-xfce-test
+    timeout -k 5 90 podman run --rm --network none --cap-drop ALL --security-opt no-new-privileges localhost/cw-xfce-test
 
 CI uses Docker. Before customer access, repeat under rootless Podman on Debian, measure resource use and test authenticated input and disconnect handling. The view-only worker tunnel remains separate.

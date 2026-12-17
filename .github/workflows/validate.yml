@@ -56,4 +56,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -f workstations/xfce.containerfile -t cw-xfce-test workstations
-      - run: timeout 90 docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges cw-xfce-test
+      - run: timeout -k 5 90 docker run --init --rm --network none --cap-drop ALL --security-opt no-new-privileges cw-xfce-test
