@@ -279,3 +279,11 @@ node workstations/observer.mjs cert.pem key.pem /run/cw-demo/ws1.json
 The producer writes a fresh temporary file then renames it. Repeat every five seconds without overlapping runs during the trial. No scheduler is installed. Only an explicit missing-container result from container exists maps to absent. Failed inspection, wrong image or unexpected fields produce unknown. Missing, oversized, invalid and expired snapshots clear the reading. A wrong slot or tenant is denied. A stopped collector should show unknown after the 15-second freshness window. Container state does not certify browser readiness.
 
 Fixture and HTTPS tests passed locally. Actual Podman template output, group permissions after rotation, scheduler behaviour, browser timing and live guest isolation require validation. No live feed or operational dashboard controls enabled.
+
+### Phase 07D — Read-only dashboard
+
+The observer root page uses the dashboard palette with Snow Grey, Dark and System choices. Its filter searches the currently authorised reading only. Expiry clears the filter and the reading. Slot 1 is the only supported source. Follow 06B and 07C to run the service. Never serve the interactive simulator on the authenticated origin.
+
+The standalone dashboard v0.4 includes a sandboxed sample panel under Simulation or the search term observer. Interrupt the sample feed, wait until 15 seconds after the last reading and check for Unknown. Restore the sample feed and check the next poll. Return to simulation closes the panel. This example uses browser-local fixtures without access to the service.
+
+Run node workstations/observer-client-test.mjs for simulated timers, expiry, recovery and access loss, plus both HTTPS suites from 07C. These passed locally. Browser preview and feed interruption observed. Browser warning and recovery, authenticated browser testing and live Podman remain unverified.
