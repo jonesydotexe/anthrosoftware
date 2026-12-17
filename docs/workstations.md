@@ -313,3 +313,9 @@ The XFCE image is a disposable compatibility test, separate from worker slots an
     timeout -k 5 90 podman run --rm --network none --cap-drop ALL --security-opt no-new-privileges localhost/cw-xfce-test
 
 CI uses Docker. Before customer access, repeat under rootless Podman on Debian, measure resource use and test authenticated input and disconnect handling. The view-only worker tunnel remains separate.
+
+## Phase 14 — Rootless idle benchmark
+
+After building the pilot above, run `python3 workstations/bench.py localhost/cw-xfce-test 1` on a disposable cgroup v2 host. Increase the final count up to 4 only with spare RAM. Each session gets one CPU and 2 GB. The script checks interactive startup, samples aggregate cgroup memory once per second for 15 seconds and measures mean CPU use over that interval. It removes its own containers. The 3 GB available-memory launch guard covers one additional limit and 1 GB spare. It does not reserve memory for other sessions.
+
+CI imports the Docker-built image into rootless Podman on Ubuntu. The sample excludes browser work, VNC, model calls and competing customer tasks. Repeat with representative workload and latency targets on the proposed Debian server before setting admission limits.

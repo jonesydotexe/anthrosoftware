@@ -1,0 +1,66 @@
+"""Bounded idle XFCE test. Run with a local pilot image and 1..4 sessions."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+def pod(*args):
+    return subprocess.check_output(["podman", *args], text=True, timeout=60).strip()
+
+def available():
+    return int(next(l.split()[1] for l in Path("/proc/meminfo").read_text().splitlines()
+                    if l.startswith("MemAvailable:"))) * 1024
+
+def sample(group):
+    cpu = dict(line.split() for line in (group / "cpu.stat").read_text().splitlines())
+    return int(cpu["usage_usec"]), int((group / "memory.current").read_text())
+
+if os.getuid() == 0 or pod("info", "--format", "{{.Host.Security.Rootless}}:{{.Host.CgroupsVersion}}") != "true:v2":
+    sys.exit("Requires rootless Podman and cgroup v2")
+image, count = sys.argv[1:]
+if count not in ("1", "2", "3", "4") or image.startswith("-"):
+    sys.exit("Expected local image and session count 1..4")
+ids, groups, startup = [], [], []
+print("Available MB before launch", available() // 1000000, flush=True)
+try:
+    for _ in range(int(count)):
+        if available() < 3000000000:
+            sys.exit("Insufficient available memory for next pilot")
+        start = time.monotonic()
+        cid = pod("run", "-d", "--pull=never", "--network=none", "--cap-drop=all",
+                  "--security-opt=no-new-privileges", "--memory=2000000000",
+                  "--memory-swap=2000000000", "--cpus=1", "--pids-limit=256",
+                  "-e", "CW_BENCH=1", image)
+        ids.append(cid)
+        while "PASS XFCE" not in subprocess.check_output(["podman","logs",cid], text=True, stderr=subprocess.STDOUT, timeout=10):
+            if time.monotonic()-start > 50 or pod("inspect", "-f", "{{.State.Running}}", cid) != "true":
+                raise RuntimeError("XFCE readiness failed")
+            time.sleep(1)
+        startup.append(round(time.monotonic()-start, 2))
+        pid = int(pod("inspect", "-f", "{{.State.Pid}}", cid))
+        path = Path(f"/proc/{pid}/cgroup").read_text().strip().split("0::")[-1]
+        if cid not in path:
+            raise RuntimeError("Unverified container cgroup")
+        group = Path("/sys/fs/cgroup") / path.lstrip("/")
+        if int((group/"memory.max").read_text()) > 2000000000:
+            raise RuntimeError("Memory limit absent")
+        groups.append(group)
+    start = time.monotonic()
+    initial = [sample(g)[0] for g in groups]
+    totals = []
+    for _ in range(15):
+        time.sleep(1)
+        readings = [sample(g) for g in groups]
+        totals.append(sum(mem for cpu, mem in readings))
+    elapsed = time.monotonic()-start
+    for cid in ids:
+        pod("exec", cid, "test", "-f", "/tmp/cw-ready")
+    print("CW_RESULT", json.dumps(dict(sessions=len(ids), startup_seconds=startup,
+        sample_seconds=round(elapsed,2), max_sampled_total_MB=round(max(totals)/1e6,1),
+        avg_total_cores=round(sum(r[0]-a for r,a in zip(readings,initial))/1e6/elapsed,3),
+        available_after_MB=available()//1000000)))
+finally:
+    if ids:
+        pod("rm", "-f", *ids)

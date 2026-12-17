@@ -27,3 +27,13 @@ grep -q 'keysym 0x61, a)' "$log" || { cat "$log"; exit 1; }
 kill "$app"
 kill -0 "$session"
 echo 'PASS XFCE session, window manager, panel, desktop and keyboard interaction'
+
+if [ "${CW_BENCH:-}" = 1 ]; then
+    touch /tmp/cw-ready
+    for n in $(seq 1 120); do
+        kill -0 "$session"
+        pgrep -x xfce4-panel >/dev/null
+        pgrep -x xfdesktop >/dev/null
+        sleep 1
+    done
+fi
