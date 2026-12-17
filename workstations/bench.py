@@ -32,10 +32,12 @@ try:
         cid = pod("run", "-d", "--pull=never", "--network=none", "--cap-drop=all",
                   "--security-opt=no-new-privileges", "--memory=2000000000",
                   "--memory-swap=2000000000", "--cpus=1", "--pids-limit=256",
-                  "-e", "CW_BENCH=1", image)
+                  "--log-driver=k8s-file", "-e", "CW_BENCH=1", image)
         ids.append(cid)
-        while "PASS XFCE" not in subprocess.check_output(["podman","logs",cid], text=True, stderr=subprocess.STDOUT, timeout=10):
+        while subprocess.run(["podman", "exec", cid, "test", "-f", "/tmp/cw-ready"], timeout=10).returncode:
             if time.monotonic()-start > 50 or pod("inspect", "-f", "{{.State.Running}}", cid) != "true":
+                subprocess.run(["podman","logs","--tail","40",cid])
+                subprocess.run(["podman","top",cid])
                 raise RuntimeError("XFCE readiness failed")
             time.sleep(1)
         startup.append(round(time.monotonic()-start, 2))
@@ -63,4 +65,4 @@ try:
         available_after_MB=available()//1000000)))
 finally:
     if ids:
-        pod("rm", "-f", *ids)
+        pod("rm", "-f", "-t", "1", *ids)
