@@ -51,7 +51,7 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y x11vnc xvfb xauth xdotool x11-utils
       - run: xvfb-run -a python3 tests/viewer.py
   xfce:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -63,9 +63,4 @@ jobs:
           command -v podman || (sudo apt-get update -qq && sudo apt-get install -y podman)
           docker save cw-xfce-test | podman load
           python3 workstations/bench.py docker.io/library/cw-xfce-test:latest 4
-      - name: Separate browser workload on runner Xvfb
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y xvfb xauth x11-utils
-          google-chrome --version
-          xvfb-run -a python3 workstations/browser-bench.py
+          python3 workstations/bench.py docker.io/library/cw-xfce-test:latest 4 active

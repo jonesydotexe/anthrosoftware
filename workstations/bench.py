@@ -42,7 +42,7 @@ try:
         ids.append(cid)
         while subprocess.run(["podman", "exec", cid, "test", "-f", "/tmp/cw-ready"], timeout=10).returncode:
             if time.monotonic()-start > 50 or pod("inspect", "-f", "{{.State.Running}}", cid) != "true":
-                subprocess.run(["podman","logs","--tail","40",cid])
+                subprocess.run(["podman","logs","--tail","100",cid])
                 subprocess.run(["podman","top",cid])
                 raise RuntimeError("XFCE readiness failed")
             time.sleep(1)
@@ -55,6 +55,9 @@ try:
         if int((group/"memory.max").read_text()) > 2000000000:
             raise RuntimeError("Memory limit absent")
         groups.append(group)
+    def frames():
+        return [int(pod("exec", cid, "cat", "/tmp/cw-frames")) for cid in ids] if active else []
+    first_frames = frames()
     start = time.monotonic()
     baseline = last = progress() if active else []
     initial = [sample(g)[0] for g in groups]
@@ -69,9 +72,12 @@ try:
                 raise RuntimeError(f"Browser stalled: {last} -> {current}")
             last = current
     elapsed = time.monotonic()-start
+    delivered = [end-begin for end,begin in zip(frames(),first_frames)]
+    if active and min(delivered) < 30:
+        raise RuntimeError(f"Insufficient frame updates: {delivered}")
     for cid in ids:
         pod("exec", cid, "test", "-f", "/tmp/cw-ready")
-    print("CW_RESULT", json.dumps(dict(mode="active" if active else "idle",
+    print("CW_RESULT", json.dumps(dict(changed_frames=delivered, mode="active" if active else "idle",
         batches=[a-b for a,b in zip(last,baseline)], sessions=len(ids), startup_seconds=startup,
         sample_seconds=round(elapsed,2), max_sampled_total_MB=round(max(totals)/1e6,1),
         avg_total_cores=round(sum(r[0]-a for r,a in zip(readings,initial))/1e6/elapsed,3),
