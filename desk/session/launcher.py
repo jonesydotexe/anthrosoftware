@@ -59,7 +59,7 @@ def main():
     choices = {f"{name}  [{ident}]": ident for rank,name,ident in rows if rank >= 0}
     if not choices:
         return 0
-    result = subprocess.run(["dmenu","-i","-l","12","-p","desk"], input="\n".join(choices)+"\n", text=True, stdout=subprocess.PIPE)
+    result = subprocess.run([shutil.which("desk-dmenu") or "dmenu","-i","-l","12","-p","desk"], input="\n".join(choices)+"\n", text=True, stdout=subprocess.PIPE)
     if result.returncode:
         return 0
     ident = choices.get(result.stdout.rstrip("\n"))
