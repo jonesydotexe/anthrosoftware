@@ -1,4 +1,5 @@
 import json
+import os
 import runpy
 import re
 from pathlib import Path
@@ -60,3 +61,7 @@ runpy.run_path("tests/inhabit.py", run_name="__main__")
 runpy.run_path("tests/portfolio.py", run_name="__main__")
 
 runpy.run_path("tests/package_cli.py", run_name="__main__")
+
+if os.name == "posix":
+    import subprocess
+    subprocess.run(["sh", "tests/posix.sh"], check=True, timeout=30)
