@@ -218,3 +218,16 @@ Preview is the default. Apply expects a fresh profile. If another VirtualBox ser
 Verified powered-off on VirtualBox 7.2.24 with 3072 MiB RAM, two virtual CPUs, NAT without port forwarding, a 32 GiB dynamic VDI and an attached installer. This is a provisioning and single-worker smoke-test machine only. NAT permits outbound traffic. The MCP start gate requires 4.5 GB available inside the guest and will reject this small profile. Keep that gate intact. Use a larger host for MCP and concurrent isolation work.
 
 Before boot, verify the ISO against authenticated Debian checksums and confirm host memory headroom. Install a minimal Debian guest without a graphical desktop, detach installation media after shutdown and snapshot the clean guest. Subsequent starts may use VBoxManage startvm cw-observer-dev --type headless with the lab profile selected. No guest OS installation, SSH listener, browser worker or live telemetry has been verified here.
+
+### Phase 07A — Windows installation preflight
+
+[preflight.mjs](../workstations/preflight.mjs) inspects the powered-off lab guest and hashes the actual attached installer. It never boots a guest. Use Node 24, VirtualBox 7.2, a trusted gpgv.exe on PATH and a proof directory containing the exact release's SHA256SUMS, SHA256SUMS.sign and an independently trusted debian-role-keys.pgp. See [Debian image verification](https://www.debian.org/CD/verify). The check requires a successful detached signature verification and one explicitly recognised signing fingerprint. Review any signing key change independently.
+
+```powershell
+node workstations/preflight.mjs --test
+node workstations/preflight.mjs C:\lab\cw-lab C:\lab\proof
+```
+
+Exit zero indicates these checks passed. Any failure means hold. The pilot reserves an additional 1024 MiB for host headroom above the 3072 MiB guest. This local planning choice is separate from the MCP memory gate. Recheck before allocating memory. No host processes should be terminated automatically.
+
+17 December 2026: synthetic parser and boundary tests passed. The lab run returned HOLD with 757 MiB available and missing proof files. The observed ISO digest repeated identically. Authenticity remains unverified. The positive real-signature path and guest boot have not been tested.
