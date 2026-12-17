@@ -63,12 +63,17 @@ try:
             if active:
                 subprocess.run(["podman","exec",cid,"python3","/opt/check.py"],check=True,timeout=10)
     verify()
-    first_frames = frames()
+    if active:
+        subprocess.run([sys.executable, str(Path(__file__).with_name("viewer-test.py")), ids[0]], check=True, timeout=50)
+    first_frames = previous_frames = frames()
+    duration = int(os.environ.get("CW_SAMPLES","60"))
+    if duration not in (60, 180, 300):
+        raise ValueError("Expected 60, 180 or 300 samples")
     start = time.monotonic()
     baseline = last = progress() if active else []
     initial = [sample(g)[0] for g in groups]
     totals = []
-    for tick in range(60 if active else 15):
+    for tick in range(duration if active else 15):
         time.sleep(1)
         readings = [sample(g) for g in groups]
         totals.append(sum(mem for cpu, mem in readings))
@@ -76,11 +81,15 @@ try:
             current = progress()
             if any(a <= b for a,b in zip(current,last)):
                 raise RuntimeError(f"Browser stalled: {last} -> {current}")
+            updates = frames()
+            if any(a <= b for a,b in zip(updates,previous_frames)):
+                raise RuntimeError("Display stalled")
+            previous_frames = updates
             last = current
     elapsed = time.monotonic()-start
     verify()
     delivered = [end-begin for end,begin in zip(frames(),first_frames)]
-    if active and min(delivered) < 30:
+    if active and min(delivered) < duration//2:
         raise RuntimeError(f"Insufficient frame updates: {delivered}")
     for cid in ids:
         pod("exec", cid, "test", "-f", "/tmp/cw-ready")
