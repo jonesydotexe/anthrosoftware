@@ -1,0 +1,34 @@
+name: desk launcher validation
+on:
+  workflow_dispatch:
+  push:
+    branches: [fork/desk]
+    paths:
+      - 'desk/launcher/**'
+      - '.github/workflows/desk-launcher.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends build-essential libx11-dev libxft-dev libxinerama-dev xvfb xauth
+      - name: Retrieve and verify source
+        run: |
+          python3 - <<'PY'
+          import hashlib, pathlib, tomllib, urllib.request
+          manifest = tomllib.loads(pathlib.Path("desk/launcher/sources.toml").read_text())
+          with urllib.request.urlopen(manifest["url"], timeout=30) as response:
+              data = response.read(1048576)
+          assert len(data) == manifest["size"], "Archive size mismatch"
+          assert hashlib.sha256(data).hexdigest() == manifest["sha256"], "Archive checksum mismatch"
+          pathlib.Path("dmenu.tar.gz").write_bytes(data)
+          PY
+      - name: Compile
+        run: |
+          export DMENU_SHA256=$(python3 -c 'import tomllib; print(tomllib.load(open("desk/launcher/sources.toml","rb"))["sha256"])')
+          sh desk/launcher/build.sh dmenu.tar.gz
+      - name: Check executable
+        run: desk/launcher/build/desk-dmenu -v
