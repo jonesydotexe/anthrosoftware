@@ -143,3 +143,147 @@ Recovery procedure for the pilot
 2. Rebuild a clean VM from the recorded revision. Restore a consistent database backup and exported outputs to fresh paths. Compare SHA-256 against a separately trusted manifest. Quarantine mismatches.
 3. Match outstanding job IDs to receipts and provider billing. Treat incomplete dispatches as unknown. Do not replay automatically. Require operator sign-off for each reconciliation.
 4. Run the offline checks against temporary fixtures, then live checks on disposable workers. Record digests, unresolved items and elapsed recovery time before resuming a single synthetic worker. Keep customer operations disabled.
+
+## Phase 06A — Dashboard threat model v0.2
+
+17 December 2026 · DEV · Review owner: pilot operator. Scope covers dashboard prototype v0.3, MCP 0.4.0 and the proposed read-only adapter. No network service was enabled. Ratings below express potential harm after connection, not verified exploits.
+
+### Decision for 06B
+
+Start with one authenticated operator, one tenant per VM and a single authorised slot per observer process. Serve an isolated read-only page and its API on the same private origin. Keep the simulator separate. Begin with a snapshot every five seconds. Defer streaming until revocation and reconnect tests pass. Never let the browser choose launcher flags, environment variables, Podman arguments or the trusted clock.
+
+A server-owned session supplies the subject, tenant, observer role, active flag, slot and expiry. An independent trusted collector assigns tenant, observation time and slot to the actual status response. Check both at every delivery. The collector must discard raw IDs and reject unexpected response shapes. Do not infer customer identity from CW_TENANT alone.
+
+[telemetry-policy.mjs](../workstations/telemetry-policy.mjs) models the final projection. Run `node workstations/telemetry-policy.mjs`. It accepts server-resolved inputs only. It does not authenticate clients. Return only slot, approved state and observation time. A 15-second age limit is a proposed pilot default. A stale, future or malformed reading becomes unknown. A missing response also needs a browser-side timer. No inference that a task stopped.
+
+### Evidence and acceptance tests
+
+| Priority | Boundary and failure | Required check before enabling the feature |
+|---|---|---|
+| Critical | Browser to host. Current MCP control can destroy a session. The simulated reconnect button locally assigns paused. | Give the web service no shell, Podman socket, viewer password or control launcher. Only permit status through a fixed observer. Reject write methods and arbitrary tools. Verify reconnect waits for a fresh observation. |
+| Critical | Browser identity. Account sharing, revoked access or another tenant's slot. | Require authenticated HTTPS with server-side sessions, Secure HttpOnly SameSite cookies, rotation on login and revocation on logout. Reject unexpected Host and Origin, disable cross-origin reads and test direct access after logout and slot reassignment. Denials disclose no workstation metadata. |
+| High | Search, notifications and export. The current fuzzy index and JSON export consume the browser event array. | Exclude events, exports, task names and private alerts from 06B. Later authorise each record before delivery. Seed two tenants with unique markers. Check response bytes, suggestions, counts, history and downloads for foreign markers. Clear views and indexes on identity change. |
+| High | Worker text reaches templates. The prototype uses inline handlers and HTML strings. | Render new external text with textContent, bind event listeners in code and restrict scripts and connections to approved sources. Forbid framing. Verify synthetic markup displays literally. Keep only theme preferences in local storage. Send private data with Cache-Control no-store. |
+| High | Stream expiry, lost connectivity and replay. | Disable WebSockets initially. For later SSE, recheck grants per event, close revoked streams and scope replay cursors to the session. Ignore out-of-order responses. Disconnect during a running task and confirm unknown appears by the deadline. |
+| Critical | Viewer bypass, clipboard disclosure or simultaneous writers. Container pause freezes viewing too. | Keep viewer access separate, disable file and clipboard transfers, require a single input owner and invalidate queued input on takeover. Verify disconnect leaves automation suspended. Test emergency suspension independently of the UI before any write access. |
+| High | Capacity loss and privacy. Poll loops can multiply audit writes. | Bound concurrent requests, back off on failure and cap log growth. Exclude search text, credentials and raw payloads. Define retention and deletion before handling customer records. Test audit storage failure without a retry storm. |
+| High | Dependency changes alter the trusted build. | Record artifact hashes, image digest and installed versions. Review changes and rerun denial and recovery tests before rollout. Current image tag and package installation are not pinned. |
+
+### Release and response
+
+The original review covered the projection only. See 06B for synthetic HTTPS and session checks. Browser isolation, individual identity, host recovery and live Podman evidence remain outstanding. Use synthetic fixtures for 06B. Before opening a live feed require evidence for scope enforcement, freshness, resource limits, safe rendering and logout. Before controls rerun this review and require independent human approval for consequential actions.
+
+On suspected disclosure stop serving the feed, revoke sessions, preserve redacted evidence and identify affected tenants. Restore from a reviewed build and repeat the failed test before reconnecting. Record owner, revision, outcome and remaining risk. Revisit at each change of authority, data source, transport or tenant boundary, after incidents and quarterly.
+
+Reference: [OWASP Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html).
+
+## Phase 06B — Synthetic HTTPS observer
+
+17 December 2026 · DEV · Node 24 · One local operator. [Server](../workstations/observer.mjs) and [integration suite](../workstations/observer-test.mjs). This separate test page never connects to the dashboard simulator, MCP, Podman, the ledger or a provider.
+
+Run from the repository root with a dedicated test certificate valid for IP address 127.0.0.1 and its private PEM key. Keep both outside the repository. The integration suite trusts only the supplied test certificate. For browser use choose a certificate already trusted on the test machine. Do not bypass certificate warnings.
+
+```sh
+node workstations/telemetry-policy.mjs
+node workstations/observer-test.mjs /path/to/test-cert.pem /path/to/test-key.pem
+node workstations/observer.mjs /path/to/test-cert.pem /path/to/test-key.pem
+```
+
+Open https://127.0.0.1:8443/ locally. The private terminal displays a random operator key once per launch. Do not share it or capture terminal output. Sign in with the key to see a synthetic running state for slot 1. The key remains usable until process exit. Restart to revoke it. A successful new login replaces the previous session. Sign-out invalidates the cookie on the server. Sessions expire after 15 minutes. Stop the foreground server with Ctrl+C.
+
+The browser polls GET /snapshot every five seconds and backs off after transport failures. The response allows slot, state and observation time only. Unknown readings omit the timestamp. The browser uses the remaining freshness interval to clear old readings. POST /session and POST /logout change local authentication state only. There are no worker control routes.
+
+The automated suite runs HTTPS over ephemeral loopback with synthetic scope changes and an injected clock. It checks cookie attributes, rotation, expiry, logout, origin, host, disallowed methods, stale readings and field filtering. Still pending: browser interaction and offline timers, independent user identity, access audit integration, certificate operations, real collector and live isolation checks. Do not expose this prototype through a proxy or use customer records.
+
+### Observer browser rehearsal
+
+Run `node workstations/observer-browser-test.mjs` from the checkout and open the printed loopback URL in a permitted test browser. The page exercises the exported observer client with synthetic responses and manually advanced timers. It supplies its own dummy inputs. Never enter an operator credential. Stop the local server with Ctrl+C after the test.
+
+Expected evidence is eleven passing checks and a PASS page title. Record the browser, revision and any failing step. This covers initial denial, invalid and successful sign-in, stale data, disconnection, recovery, logout, delayed responses after logout, expiry and offline logout with retry. It does not exercise real cookies, certificate trust or elapsed wall time. Run the separate HTTPS integration suite as well.
+
+17 December 2026: Node 24 policy and loopback HTTPS tests passed. Browser execution and disposable Debian guest validation remain pending. Use a separate guest with adequate available host memory. Do not reuse an existing personal desktop VM.
+
+## Phase 07 — Disposable VirtualBox host
+
+[virtualbox.ps1](../workstations/virtualbox.ps1) prepares a powered-off Debian 64-bit guest in a dedicated local VirtualBox profile. Use PowerShell 7 on Windows and VirtualBox 7.2. Run as a separate process from a private lab directory outside the repository. Keep the same working directory for verification. The VM profile, disk and mounted ISO are local assets. Never commit them.
+
+```powershell
+pwsh -File C:\src\anthrosoftware\workstations\virtualbox.ps1 -Iso C:\media\debian.iso
+pwsh -File C:\src\anthrosoftware\workstations\virtualbox.ps1 -Iso C:\media\debian.iso -Apply
+pwsh -File C:\src\anthrosoftware\workstations\virtualbox.ps1 -Iso C:\media\debian.iso -Verify
+```
+
+Preview is the default. Apply expects a fresh profile. If another VirtualBox service is already using the default profile, close its UI normally when convenient and check the lab profile before proceeding. Do not force-stop running guests. The guest is visible through VBoxManage when VBOX_USER_HOME points to the absolute cw-lab/profile directory for that process.
+
+Verified powered-off on VirtualBox 7.2.24 with 3072 MiB RAM, two virtual CPUs, NAT without port forwarding, a 32 GiB dynamic VDI and an attached installer. This is a provisioning and single-worker smoke-test machine only. NAT permits outbound traffic. The MCP start gate requires 4.5 GB available inside the guest and will reject this small profile. Keep that gate intact. Use a larger host for MCP and concurrent isolation work.
+
+Before boot, verify the ISO against authenticated Debian checksums and confirm host memory headroom. Install a minimal Debian guest without a graphical desktop, detach installation media after shutdown and snapshot the clean guest. Subsequent starts may use VBoxManage startvm cw-observer-dev --type headless with the lab profile selected. No guest OS installation, SSH listener, browser worker or live telemetry has been verified here.
+
+### Phase 07A — Windows installation preflight
+
+[preflight.mjs](../workstations/preflight.mjs) inspects the powered-off lab guest and hashes the actual attached installer. It never boots a guest. Use Node 24, VirtualBox 7.2, a trusted gpgv.exe on PATH and a proof directory containing the exact release's SHA256SUMS, SHA256SUMS.sign and an independently trusted debian-role-keys.pgp. See [Debian image verification](https://www.debian.org/CD/verify). The check requires a successful detached signature verification and one explicitly recognised signing fingerprint. Review any signing key change independently.
+
+```powershell
+node workstations/preflight.mjs --test
+node workstations/preflight.mjs C:\lab\cw-lab C:\lab\proof
+```
+
+Exit zero indicates these checks passed. Any failure means hold. The pilot reserves an additional 1024 MiB for host headroom above the 3072 MiB guest. This local planning choice is separate from the MCP memory gate. Recheck before allocating memory. No host processes should be terminated automatically.
+
+17 December 2026: synthetic parser and boundary tests passed. The lab run returned HOLD with 757 MiB available and missing proof files. The observed ISO digest repeated identically. Authenticity remains unverified. The positive real-signature path and guest boot have not been tested.
+
+### Phase 07B — Assisted Debian 13 installation
+
+The [generator](../workstations/preseed.mjs) reads the package loop in debian.sh. The generated preseed.cfg is disposable. Debian's [example preseed](https://www.debian.org/releases/trixie/example-preseed.txt) is the reference. Defaults are UK keyboard, en_GB.UTF-8, Europe/London, no desktop task selection, no requested SSH server, local administrator and separate cwuser login. Set distinct strong passwords at the guest console. A blank root password may grant administrative access to the first user. Do not proceed with a privileged worker.
+
+1. Run the 07A preflight first and retain the exact authenticated ISO digest. Do not start on HOLD. From the repository root run the offline tests and create the file in an empty staging directory outside Git.
+
+```sh
+node workstations/preseed.mjs --test
+sh workstations/guest-check.sh --test
+sh workstations/debian.sh --self-test
+# Run from the staging directory with the actual absolute path to the generator
+node /path/to/workstations/preseed.mjs --write
+```
+
+2. Use removable media or an isolated installer provisioning service under operator control. For network preseeding, serve only preseed.cfg on the isolated lab network and supply the installer boot parameters auto=true priority=high url=http://LAB_HOST/preseed.cfg preseed/url/checksum=MD5_OF_FILE with actual values. The installer checksum guards transfer mistakes. Verify the trusted source separately with the generator's SHA-256. Never expose the lab directory, credentials or VM disks. Stop the service after loading. This delivery path is untested. No service starts automatically.
+3. Use the VirtualBox console for the interactive installer. Confirm the guest identity and sole blank 32 GiB virtual disk before any partitioning. Stop for unexpected disks, credentials or package errors. Do not use desk. After power-off detach installation media. With the dedicated VirtualBox profile selected, take a cold snapshot named base-debian13. Boot the installed disk.
+4. From a reviewed copy of the scripts run sh debian.sh --dry-run. If packages are missing, install from the local administrator console using sh debian.sh --apply and repeat the dry run. Expect No changes. Log in directly as cwuser and run sh guest-check.sh. Inspect the UTC timestamp, available memory, load and free disk. The check reports a separate memory warning on the 3 GiB profile. It cannot grant MCP admission. Check effective permissions independently before using real data.
+5. Shut down cleanly and take a second cold snapshot named rootless-ready only after successful checks. Rehearse restoration on a separate disposable copy, repeat the guest checks and compare package versions. Keep backups outside the guest. Never roll back live billing or approval state with a lab snapshot.
+
+17 December 2026: local generator checks, duplicate output refusal, synthetic memory boundary and simulated provisioning checks passed. No installer execution, account creation, guest checks on Debian, snapshots or restore rehearsal have occurred.
+
+### Phase 07C — One-slot status collector
+
+[collector.mjs](../workstations/collector.mjs) reads local rootless Podman status for cw-desktop-1. Only the dedicated synthetic demo account is supported. The fixed label and image tag cannot establish tenant identity. No customer data or control operations belong in this pilot.
+
+Run the three Node 24 checks with a disposable loopback certificate as described in 06B.
+
+```sh
+node workstations/telemetry-policy.mjs
+node workstations/observer-test.mjs cert.pem key.pem
+node workstations/collector-test.mjs cert.pem key.pem
+```
+
+The last suite substitutes Podman responses but uses a real temporary file and authenticated loopback HTTPS. The observer imports [snapshot-file.mjs](../workstations/snapshot-file.mjs) and never calls the collector. Without the optional final path the original synthetic default remains.
+
+For a future isolated Debian trial, use a protected local directory writable only by the producer, with a dedicated read group inherited by new files. Ensure the producer umask permits group read and verify effective access after replacement. Use a separate observer account with read-only access to the directory, its own TLS key and no access to Podman or the worker account. Never serve the directory itself.
+
+```sh
+# Worker login, one sample per invocation
+node workstations/collector.mjs /run/cw-demo/ws1.json
+# Separate observer login
+node workstations/observer.mjs cert.pem key.pem /run/cw-demo/ws1.json
+```
+
+The producer writes a fresh temporary file then renames it. Repeat every five seconds without overlapping runs during the trial. No scheduler is installed. Only an explicit missing-container result from container exists maps to absent. Failed inspection, wrong image or unexpected fields produce unknown. Missing, oversized, invalid and expired snapshots clear the reading. A wrong slot or tenant is denied. A stopped collector should show unknown after the 15-second freshness window. Container state does not certify browser readiness.
+
+Fixture and HTTPS tests passed locally. Actual Podman template output, group permissions after rotation, scheduler behaviour, browser timing and live guest isolation require validation. No live feed or operational dashboard controls enabled.
+
+### Phase 07D — Read-only dashboard
+
+The observer root page uses the dashboard palette with Snow Grey, Dark and System choices. Its filter searches the currently authorised reading only. Expiry clears the filter and the reading. Slot 1 is the only supported source. Follow 06B and 07C to run the service. Never serve the interactive simulator on the authenticated origin.
+
+The standalone dashboard v0.4 includes a sandboxed sample panel under Simulation or the search term observer. Interrupt the sample feed, wait until 15 seconds after the last reading and check for Unknown. Restore the sample feed and check the next poll. Return to simulation closes the panel. This example uses browser-local fixtures without access to the service.
+
+Run node workstations/observer-client-test.mjs for simulated timers, expiry, recovery and access loss, plus both HTTPS suites from 07C. These passed locally. Browser preview and feed interruption observed. Browser warning and recovery, authenticated browser testing and live Podman remain unverified.
