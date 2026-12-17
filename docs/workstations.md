@@ -231,3 +231,24 @@ node workstations/preflight.mjs C:\lab\cw-lab C:\lab\proof
 Exit zero indicates these checks passed. Any failure means hold. The pilot reserves an additional 1024 MiB for host headroom above the 3072 MiB guest. This local planning choice is separate from the MCP memory gate. Recheck before allocating memory. No host processes should be terminated automatically.
 
 17 December 2026: synthetic parser and boundary tests passed. The lab run returned HOLD with 757 MiB available and missing proof files. The observed ISO digest repeated identically. Authenticity remains unverified. The positive real-signature path and guest boot have not been tested.
+
+### Phase 07B — Assisted Debian 13 installation
+
+The [generator](../workstations/preseed.mjs) reads the package loop in debian.sh. The generated preseed.cfg is disposable. Debian's [example preseed](https://www.debian.org/releases/trixie/example-preseed.txt) is the reference. Defaults are UK keyboard, en_GB.UTF-8, Europe/London, no desktop task selection, no requested SSH server, local administrator and separate cwuser login. Set distinct strong passwords at the guest console. A blank root password may grant administrative access to the first user. Do not proceed with a privileged worker.
+
+1. Run the 07A preflight first and retain the exact authenticated ISO digest. Do not start on HOLD. From the repository root run the offline tests and create the file in an empty staging directory outside Git.
+
+```sh
+node workstations/preseed.mjs --test
+sh workstations/guest-check.sh --test
+sh workstations/debian.sh --self-test
+# Run from the staging directory with the actual absolute path to the generator
+node /path/to/workstations/preseed.mjs --write
+```
+
+2. Use removable media or an isolated installer provisioning service under operator control. For network preseeding, serve only preseed.cfg on the isolated lab network and supply the installer boot parameters auto=true priority=high url=http://LAB_HOST/preseed.cfg preseed/url/checksum=MD5_OF_FILE with actual values. The installer checksum guards transfer mistakes. Verify the trusted source separately with the generator's SHA-256. Never expose the lab directory, credentials or VM disks. Stop the service after loading. This delivery path is untested. No service starts automatically.
+3. Use the VirtualBox console for the interactive installer. Confirm the guest identity and sole blank 32 GiB virtual disk before any partitioning. Stop for unexpected disks, credentials or package errors. Do not use desk. After power-off detach installation media. With the dedicated VirtualBox profile selected, take a cold snapshot named base-debian13. Boot the installed disk.
+4. From a reviewed copy of the scripts run sh debian.sh --dry-run. If packages are missing, install from the local administrator console using sh debian.sh --apply and repeat the dry run. Expect No changes. Log in directly as cwuser and run sh guest-check.sh. Inspect the UTC timestamp, available memory, load and free disk. The check reports a separate memory warning on the 3 GiB profile. It cannot grant MCP admission. Check effective permissions independently before using real data.
+5. Shut down cleanly and take a second cold snapshot named rootless-ready only after successful checks. Rehearse restoration on a separate disposable copy, repeat the guest checks and compare package versions. Keep backups outside the guest. Never roll back live billing or approval state with a lab snapshot.
+
+17 December 2026: local generator checks, duplicate output refusal, synthetic memory boundary and simulated provisioning checks passed. No installer execution, account creation, guest checks on Debian, snapshots or restore rehearsal have occurred.
