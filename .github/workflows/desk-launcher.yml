@@ -70,3 +70,16 @@ jobs:
           if wait "$pid"; then exit 1; fi
           test ! -s cancelled.txt
           SH
+      - name: Package validated candidate
+        run: |
+          mkdir -p launcher-artifact
+          install -m 755 desk/launcher/candidate/desk-dmenu launcher-artifact/desk-dmenu
+          cp desk/launcher/sources.toml launcher-artifact/
+          cd launcher-artifact
+          sha256sum desk-dmenu sources.toml > SHA256SUMS
+          tar -czf ../desk-launcher-linux-candidate.tar.gz desk-dmenu sources.toml SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desk-launcher-linux-candidate
+          path: desk-launcher-linux-candidate.tar.gz
+          if-no-files-found: error
