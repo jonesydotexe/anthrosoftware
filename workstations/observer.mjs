@@ -1,3 +1,4 @@
+import {fileReader} from './snapshot-file.mjs'
 // Node 24, single operator, synthetic telemetry only.
 import {createServer} from 'node:https'
 import {randomBytes,timingSafeEqual} from 'node:crypto'
@@ -74,9 +75,11 @@ export function client(){
   window.addEventListener('pagehide',clear)
   window.addEventListener('pageshow',()=>{clear();poll()})
 }
-export function observer(tls,key,{clock=Date.now,read=at=>({tenant:'demo',slot:1,state:'running',at})}={}){
+export function observer(tls,key,{clock=Date.now,sourceFile,read=at=>({tenant:'demo',slot:1,state:'running',at})}={}){
   if(!/^[a-f0-9]{64}$/.test(key))throw Error('Invalid operator key')
   let session=null
+  if(sourceFile)read=fileReader(sourceFile)
+  const view=sourceFile?page.replace('Synthetic data','Lab file · WS-01'):page
   const server=createServer(tls,(req,res)=>{
     const host='127.0.0.1:'+server.address().port,origin='https://'+host
     const h=req.headers
@@ -91,7 +94,7 @@ export function observer(tls,key,{clock=Date.now,read=at=>({tenant:'demo',slot:1
     if(h.host!==host||(h.origin!==undefined&&h.origin!==origin)||
       (req.method==='POST'&&h.origin!==origin)||h['sec-fetch-site']==='cross-site')return reply(403)
     const route=req.method+' '+req.url
-    if(route==='GET /')return reply(200,page,'text/html')
+    if(route==='GET /')return reply(200,view,'text/html')
     if(route==='GET /observer.js')return reply(200,'('+client.toString()+')()','text/javascript')
     const now=clock()
     if(route==='POST /session'){
@@ -122,7 +125,8 @@ export function observer(tls,key,{clock=Date.now,read=at=>({tenant:'demo',slot:1
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   if(!process.stderr.isTTY)throw Error('Private terminal required')
+  if(![4,5].includes(process.argv.length))throw Error('Expected certificate, key and optional snapshot path')
   const secret=token()
-  const server=observer({cert:readFileSync(process.argv[2]),key:readFileSync(process.argv[3])},secret)
+  const server=observer({cert:readFileSync(process.argv[2]),key:readFileSync(process.argv[3])},secret,{sourceFile:process.argv[4]})
   server.listen(8443,'127.0.0.1',()=>console.error('https://127.0.0.1:8443/  Operator key: '+secret))
 }
