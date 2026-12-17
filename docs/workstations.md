@@ -59,7 +59,7 @@ DEV requirements for the solo operator pilot. Use synthetic jobs only. The opera
 A local client sends requests over stdio to [MCP](../workstations/mcp.mjs). Its process can invoke Podman as the host user. The [viewer](../workstations/desktop.sh) takes a separate SSH path to the worker. A future dashboard, model provider and client data store each introduce another boundary. Treat page content, files, model outputs and tool parameters as untrusted. Protect session data, tokens, billing authority and customer work.
 
 - Default simulation and observe mode reduce the exposed actions. The trusted host launcher selects one live slot and role per MCP process. Stop requires a fresh terminal confirmation. Direct host access bypasses this interface.
-- Pausing a container freezes the desktop. Manual takeover needs a separate agent input gate. The viewer presently permits input.
+- Pausing a container freezes the desktop. Manual takeover needs a separate agent input gate. Phase 12 restricts the rebuilt viewer to observation.
 - Workers request offline networking and private profiles. Neither live isolation nor tunnel behaviour has been demonstrated. The £50 plan is arithmetic only.
 
 ### Before live agent access
@@ -287,3 +287,18 @@ The observer root page uses the dashboard palette with Snow Grey, Dark and Syste
 The standalone dashboard v0.4 includes a sandboxed sample panel under Simulation or the search term observer. Interrupt the sample feed, wait until 15 seconds after the last reading and check for Unknown. Restore the sample feed and check the next poll. Return to simulation closes the panel. This example uses browser-local fixtures without access to the service.
 
 Run node workstations/observer-client-test.mjs for simulated timers, expiry, recovery and access loss, plus both HTTPS suites from 07C. These passed locally. Browser preview and feed interruption observed. Browser warning and recovery, authenticated browser testing and live Podman remain unverified.
+
+## Phase 12 — View-only pilot
+
+Rebuild the image and launch a fresh disposable slot. Older servers are refused before the tunnel or password is offered. Existing tunnels remain active until closed. Retire old workers separately after saving needed work.
+
+Run as the unprivileged pilot user in an isolated Debian VM with slot 1 unused.
+
+    sh workstations/desktop.sh build
+    sh workstations/desktop.sh start 1
+    sh workstations/desktop.sh check 1
+    sh workstations/desktop.sh view 1
+
+Follow the tunnel instructions. Confirm the slot marker. With the browser viewer's local view-only toggle off, try Ctrl+L, typing sample text, clicking and dragging. Any desktop response fails the test. From a second host terminal run `podman exec cw-desktop-1 xdotool key ctrl+l` and verify the address bar focuses to demonstrate a live display. Close the tunnel and viewer. Only for this disposable slot, run `sh workstations/desktop.sh stop 1`.
+
+CI uses a synthetic Xvfb display with loopback RFB and no password on a disposable runner. It compares input enabled and disabled. It does not cover Podman, SSH, websockify or the browser. Host shell, Podman and direct display access remain trusted. Keep automated control disconnected.
