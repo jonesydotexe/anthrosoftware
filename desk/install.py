@@ -12,12 +12,17 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parent
 FILES = ("deskctl.py", "effects.py", "measure.py", "manifest.toml", "readme.md",
          "session/start.sh", "session/nested.sh", "bin/deskctl", "bin/desk-menu", "bin/desk-control")
+OPTIONAL_FILES = ("session/launch.sh", "session/launcher.py", "bin/desk-launch")
+
+def runtime_files(base):
+    return FILES + tuple(name for name in OPTIONAL_FILES if (base / name).is_file())
+
 WRAPPERS = {"desk-preview": "session/nested.sh", "desk-session": "session/start.sh"}
 MARKER = "commonworks-desk-v1\n"
 
 def digest(base):
     h = hashlib.sha256()
-    for name in FILES:
+    for name in runtime_files(base):
         h.update(name.encode() + b"\0" + (base / name).read_bytes() + b"\0")
     return h.hexdigest()[:20]
 
@@ -81,7 +86,7 @@ class Deployment:
             with tempfile.TemporaryDirectory(dir=self.releases) as temp:
                 stage = Path(temp) / "release"
                 stage.mkdir()
-                for name in FILES:
+                for name in runtime_files(base):
                     target = stage / name
                     target.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(base / name, target)

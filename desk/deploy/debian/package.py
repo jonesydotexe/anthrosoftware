@@ -27,7 +27,11 @@ Super+Shift+Space floats the focused window, Super+Q closes it. The sidebar has
 mouse controls. Use deskctl profile enhanced or deskctl effects all off to toggle
 the compositor. Exit desk via the sidebar, or close the nested window.
 
-This is a headless-tested alpha. Do not make it your default login desktop yet.
+This is a headless-tested alpha. To register a separate X11 login choice alongside XFCE:
+  python3 desk/deploy/debian/login.py install --build build/dark
+  sudo python3 desk/deploy/debian/login.py register
+Select Desk (experimental) at the login screen; keep XFCE installed.
+Do not make it your default login desktop yet.
 See desk/validation.md for limitations and physical-device acceptance tests.
 Original CommonWorks code licensing is unresolved; upstream LICENSE is preserved.
 """

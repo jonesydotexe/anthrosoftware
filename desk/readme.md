@@ -95,3 +95,24 @@ Optional desktop applications: `sh desk/deploy/debian/install.sh --apps` install
 ## Prebuilt trial artifact
 
 The branch's CI publishes `desk-debian13-amd64-alpha.tar.gz` and an accompanying SHA-256 file after building and testing the packaged dark/light binaries. Retrieve it from the latest successful desk fork smoke action's Artifacts section, extract it, and follow readme.txt. The CI artifact is intended for Debian 13 amd64; it is not a stable release. Upstream source and LICENSE are included. Existing distro libraries still need installing; see the archive instructions.
+
+## Native login alongside XFCE (experimental)
+
+From the unpacked Debian 13 trial archive, or an equivalent checkout with a custom build:
+
+```sh
+sh desk/deploy/debian/install.sh --install
+python3 desk/deploy/debian/login.py install --build build/dark
+sudo python3 desk/deploy/debian/login.py register
+```
+
+For a source build use `--build "$HOME/.local/share/desk-build/dark"` instead. Log out of XFCE only after saving work. At an X11 display manager such as LightDM, select **Desk (experimental)** from the session chooser and sign in. XFCE is still available in the same chooser. The installer copies files and compiled binaries to a user-owned content-addressed release, and registration creates only /usr/local/bin/commonworks-desk-login and /usr/share/xsessions/commonworks-desk.desktop. It refuses to overwrite unrelated files and does not restart or reconfigure the display manager. No default session is set by the script; a greeter may remember a user's last selection. Desk needs the display manager's X11 session and authentication environment. The sidebar is enabled on a single sufficiently large display; other screens use dwm without the sidebar. CI exercises the registered native wrapper as an ordinary user on Xvfb; real LightDM login still requires VM validation.
+
+To return, log out of desk using Super+Shift+Q or the confirmed sidebar exit, then select XFCE. To remove the test entry:
+```sh
+sudo python3 desk/deploy/debian/login.py unregister
+python3 desk/deploy/debian/login.py uninstall
+```
+Unregister is system-wide; uninstall only clears this user's active native release pointers and retains the release files. `python3 desk/deploy/debian/login.py rollback` restores a previous native install when available. Do not remove XFCE during alpha testing.
+
+The Apps sidebar, Super+Space and native application menu now share desk-launch. It discovers desktop entries when gtk-launch is available, otherwise lists executable names through dmenu, without shell evaluation. The separately tested fuzzy dmenu binary can optionally be installed as desk-dmenu on PATH (not bundled by this registration change). XFCE key grabs and shared application services can still complicate nested sessions; the new login option avoids relying on Xephyr for daily testing.

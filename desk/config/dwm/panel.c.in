@@ -12,7 +12,7 @@
 
 typedef struct {const char *label; const char *cmd; const char *arg; int action;} Item;
 static const Item items[] = {
-    {"Apps", "dmenu_run", NULL, 0}, {"Terminal", "desk-menu", "terminal", 0},
+    {"Apps", "desk-launch", NULL, 0}, {"Terminal", "desk-menu", "terminal", 0},
     {"Files", "desk-menu", "files", 0}, {"Browser", "desk-menu", "browser", 0},
     {"Tile", NULL, NULL, 3}, {"Floating", NULL, NULL, 4}, {"Focus", NULL, NULL, 5},
     {"Toggle float", NULL, NULL, 1}, {"Close window", NULL, NULL, 2},

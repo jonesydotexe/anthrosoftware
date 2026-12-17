@@ -134,8 +134,7 @@ deskmove(const Arg *arg)
     { MODKEY, KEY, view, {.ui = 1 << TAG} }, \
     { MODKEY|ShiftMask, KEY, tag, {.ui = 1 << TAG} },
 static char dmenumon[2] = "0";
-static const char *dmenucmd[] = { "dmenu_run", "-m", dmenumon, "-fn", dmenufont,
-    "-nb", bg, "-nf", fg, "-sb", fg, "-sf", bg, NULL };
+static const char *dmenucmd[] = { "desk-launch", NULL };
 static const char *termcmd[] = { "xterm", "-bg", bg, "-fg", fg, NULL };
 static const char *menucmd[] = { "desk-menu", NULL };
 static const Key keys[] = {

@@ -9,7 +9,7 @@ case "${1:-menu}" in
 esac
 case "$rc" in
   10) exec xterm -bg "${DESK_BG:-#101010}" -fg "${DESK_FG:-#dedede}" ;;
-  11) exec dmenu_run ;;
+  11) exec desk-launch ;;
   12)
     if command -v pcmanfm >/dev/null 2>&1; then exec pcmanfm; fi
     if command -v nnn >/dev/null 2>&1; then exec xterm -bg "${DESK_BG:-#101010}" -fg "${DESK_FG:-#dedede}" -e nnn; fi

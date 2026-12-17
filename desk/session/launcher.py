@@ -26,7 +26,7 @@ def discover():
                 entry = cfg["Desktop Entry"]
                 if entry.get("Type") != "Application" or any(entry.getboolean(k, False) for k in ("Hidden","NoDisplay")):
                     continue
-                if entry.get("OnlyShowIn") or "desk" in entry.get("NotShowIn","").split(";"):
+                if (entry.get("OnlyShowIn") and "desk" not in entry["OnlyShowIn"].split(";")) or "desk" in entry.get("NotShowIn","").split(";"):
                     continue
                 if entry.get("TryExec") and not shutil.which(entry["TryExec"]):
                     continue
@@ -59,7 +59,7 @@ def main():
     choices = {f"{name}  [{ident}]": ident for rank,name,ident in rows if rank >= 0}
     if not choices:
         return 0
-    result = subprocess.run([shutil.which("desk-dmenu") or "dmenu","-i","-l","12","-p","desk"], input="\n".join(choices)+"\n", text=True, stdout=subprocess.PIPE)
+    result = subprocess.run([shutil.which("desk-dmenu") or "dmenu","-i","-l","12","-p","desk","-nb",os.environ.get("DESK_BG","#101010"),"-nf",os.environ.get("DESK_FG","#dedede"),"-sb",os.environ.get("DESK_FG","#dedede"),"-sf",os.environ.get("DESK_BG","#101010")], input="\n".join(choices)+"\n", text=True, stdout=subprocess.PIPE)
     if result.returncode:
         return 0
     ident = choices.get(result.stdout.rstrip("\n"))

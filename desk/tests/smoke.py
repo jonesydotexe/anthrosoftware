@@ -31,12 +31,27 @@ def main():
     p.add_argument("--custom", action="store_true")
     p.add_argument("--effects", action="store_true")
     p.add_argument("--panel", action="store_true")
+    p.add_argument("--login", action="store_true")
     args = p.parse_args()
     import tempfile
     with tempfile.TemporaryDirectory() as prefs:
         local = os.environ | {"DESK_CONFIG_HOME": prefs}
-        proc = subprocess.Popen([sys.executable, str(BASE / "deskctl.py"), "start",
-                                 "--wm", args.wm, "--terminal"] + (["--panel"] if args.panel else []), env=local,
+        if args.custom:
+            # Test both routes with a deterministic menu selection, not synthetic key-only assertions.
+            probe_dir = Path(prefs) / "probe-bin"
+            probe_dir.mkdir()
+            selection = probe_dir / "desk-dmenu"
+            selection.write_text("#!/bin/sh\ncat >/dev/null\nprintf 'desk-probe\\n'\n")
+            executable = probe_dir / "desk-probe"
+            executable.write_text('#!/bin/sh\nprintf "%s\\n" "$DISPLAY" >> "$DESK_PROBE_FILE"\n')
+            for path in (selection, executable):
+                path.chmod(0o755)
+            probe_file = Path(prefs) / "launches"
+            local |= {"PATH": str(probe_dir) + os.pathsep + os.environ["PATH"],
+                      "DESK_PROFILE": "minimal", "DESK_PROBE_FILE": str(probe_file)}
+
+        command = ["/usr/local/bin/commonworks-desk-login"] if args.login else [sys.executable, str(BASE / "deskctl.py"), "start", "--wm", args.wm, "--terminal"] + (["--panel"] if args.panel else [])
+        proc = subprocess.Popen(command, env=local,
                                 stdout=subprocess.PIPE, text=True)
         try:
             assert select.select([proc.stdout], [], [], 15)[0], "no session readiness"
@@ -57,6 +72,13 @@ def main():
                 run("xdotool", "mousemove", "50", "70", "click", "1")
                 wait_for(lambda: len(run("xdotool", "search", "--class", "XTerm").splitlines()) >= 2)
             if args.custom:
+                run("xdotool", "key", "super+space")
+                wait_for(lambda: probe_file.exists() and len(probe_file.read_text().splitlines()) == 1)
+                assert probe_file.read_text().strip() == local["DISPLAY"]
+                if args.panel:
+                    run("xdotool", "mousemove", "50", "30", "click", "1")
+                    wait_for(lambda: len(probe_file.read_text().splitlines()) == 2)
+                    assert all(line == local["DISPLAY"] for line in probe_file.read_text().splitlines())
                 before = len(run("xdotool", "search", "--class", "XTerm").splitlines())
                 run("xdotool", "key", "super+Return")
                 wait_for(lambda: len(run("xdotool", "search", "--class", "XTerm").splitlines()) > before)

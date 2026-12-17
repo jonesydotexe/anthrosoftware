@@ -31,6 +31,15 @@ jobs:
           xvfb-run -a -s '-screen 0 1280x800x24' python3 desk/tests/smoke.py --wm /tmp/desk-dwm/dwm --custom --effects --panel
           sh desk/deploy/debian/build.sh light /tmp/desk-dwm-light
           xvfb-run -a -s '-screen 0 1280x800x24' python3 desk/tests/smoke.py --wm /tmp/desk-dwm-light/dwm --custom --panel
+      - name: Native X11 session entry (non-root user)
+        run: |
+          python3 desk/deploy/debian/login.py register
+          useradd -m deskci
+          runuser -u deskci -- python3 desk/deploy/debian/login.py install --build /tmp/desk-dwm
+          test -f /usr/share/xsessions/commonworks-desk.desktop
+          runuser -u deskci -- xvfb-run -a -s '-screen 0 1280x800x24' python3 desk/tests/smoke.py --login --custom --panel
+          python3 desk/deploy/debian/login.py unregister
+          test ! -e /usr/share/xsessions/commonworks-desk.desktop
       - name: Build and validate portable trial archive
         run: |
           python3 desk/deploy/debian/package.py /tmp/desk-dwm /tmp/desk-dwm-light /tmp/desk-debian13-amd64-alpha.tar.gz
