@@ -1,5 +1,5 @@
 id = "desk"
-version = "0.0.5-dev.1"
+version = "0.0.8-dev.1"
 status = "experimental"
 branch = "fork/desk"
 platform = "linux-x86_64"

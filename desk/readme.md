@@ -56,6 +56,20 @@ Build uses canonical mytho CSS tokens and does not overwrite the original source
 
 Custom controls: Super+Space apps, Super+Enter terminal, Super+P native menu, Super+1–9 tags, Super+T/F/M layouts, Super+Shift+Space toggle floating, Super+arrows move, Super+Shift+arrows resize, Super+Q close, Super+Shift+Q exit. Click a tag or layout label, click the right-hand status label for the menu, middle-click the window title to toggle float, Super+left/right drag to move/resize. Floating geometry is stored on the client window during explicit tile/float switches and restored with monitor bounds; closing the window naturally removes the property. Native dialogs/picture-in-picture may float. True sidebar, title bars, gaps, per-workspace layouts, scratchpad and complete pointer-only window controls remain outstanding.
 
-This custom header has not yet been compiled against dwm 6.5. Do not replace a working desktop with it before nested validation.
+The custom header compiled and passed the hybrid/geometry and picom lifecycle smoke checks on Debian 13 (GitHub Actions run 49947275149). Test on your own hardware in a nested session before replacing your desktop.
 
 The branch-only CI workflow attempts a Debian 13 packaged session, a source build of dwm 6.5-1 from Debian's signed package indexes, keyboard/geometry smoke checks, and picom startup/stop tests under Xvfb. It does not establish visual fidelity, hardware performance or daily-driver readiness.
+
+Within a session, `deskctl measure` samples aggregate PSS and CPU of the supervisor, window manager and any managed compositor. CPU percentage refers to one logical core. X server, applications and OS are excluded. This is a short sample, not a performance guarantee. The native application menu also offers system controls; PipeWire volume requires wpctl, NetworkManager configuration requires nmtui, display view uses xrandr. No system-control utility is automatically installed or elevated.
+
+## User-local installation and rollback
+
+From the repository root (as an ordinary desktop user, not sudo):
+```sh
+python3 desk/install.py install
+~/.local/bin/desk-preview --terminal
+python3 desk/install.py status
+python3 desk/install.py rollback
+python3 desk/install.py uninstall
+```
+The installer copies the runtime into a content-addressed release under ~/.local/share/desk. An atomic symlink sets the active release, and launchers are written only if absent or identical. Rollback needs two installed revisions. Uninstall removes desk launchers and active pointers but preserves release files, packages and effect preferences. No desktop login/default is changed. The custom dwm build remains separate; pass --wm /path/to/custom/dwm when launching.

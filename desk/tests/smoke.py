@@ -47,6 +47,9 @@ def main():
                 assert reply["ok"], reply
                 return reply
             assert not ctl("status")["compositor_running"]
+            baseline = ctl("measure")["measurement"]
+            assert baseline["total_pss_kib"] > 0
+            print("baseline measurement:", json.dumps(baseline))
             wait_for(lambda: run("xdotool", "search", "--class", "XTerm"))
             if args.custom:
                 run("xdotool", "key", "super+Return")
@@ -66,6 +69,7 @@ def main():
                 assert ctl("effects", "corners", "on")["compositor_running"]
                 assert ctl("effects", "shadows", "on")["compositor_running"]
                 assert ctl("effects", "animations", "on")["compositor_running"]
+                print("enhanced measurement:", json.dumps(ctl("measure")["measurement"]))
                 assert not ctl("effects", "all", "off")["compositor_running"]
             print("X11 smoke passed")
         finally:

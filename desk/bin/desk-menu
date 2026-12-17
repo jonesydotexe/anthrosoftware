@@ -2,7 +2,7 @@
 # Mouse-accessible native X11 launcher. No shell evaluation of menu strings.
 set -eu
 rc=0
-xmessage -center -buttons 'Terminal:10,Applications:11,Files:12,Browser:13,Effects on:14,Effects off:15,Cancel:0' 'desk' || rc=$?
+xmessage -center -buttons 'Terminal:10,Applications:11,Files:12,Browser:13,Effects on:14,Effects off:15,System:16,Cancel:0' 'desk' || rc=$?
 case "$rc" in
   10) exec xterm ;;
   11) exec dmenu_run ;;
@@ -10,6 +10,7 @@ case "$rc" in
   13) if command -v firefox-esr >/dev/null 2>&1; then exec firefox-esr; else exec xdg-open about:blank; fi ;;
   14) deskctl profile enhanced || xmessage -center 'Effects unavailable; see deskctl status.' ;;
   15) deskctl effects all off || xmessage -center 'Could not change effects.' ;;
+  16) exec desk-control ;;
   0|1) exit 0 ;;
   *) exit "$rc" ;;
 esac

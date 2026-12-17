@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 
 from effects import Effects, changed, stop
+from measure import measure
 
 BASE = Path(__file__).resolve().parent
 
@@ -98,7 +99,10 @@ def start(args):
                             request = recv_line(conn)
                             if request != "status":
                                 effects.apply(changed(effects.state, request))
-                            reply = {"ok": True, **effects.status()}
+                            pids = {"supervisor": os.getpid(), "window_manager": wm.pid}
+                            if effects.proc is not None and effects.proc.poll() is None:
+                                pids["compositor"] = effects.proc.pid
+                            reply = {"ok": True, **effects.status(), "pids": pids}
                         except Exception as exc:
                             reply = {"ok": False, "error": str(exc), "status": effects.status()}
                         try:
@@ -169,8 +173,10 @@ def request(parts):
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
         conn.settimeout(10)
         conn.connect(address)
-        conn.sendall((" ".join(parts) + "\n").encode())
+        conn.sendall(("status" if parts == ["measure"] else " ".join(parts)).encode() + b"\n")
         result = json.load(conn.makefile("r"))
+    if parts == ["measure"] and result.get("ok"):
+        result["measurement"] = measure(result["pids"])
     print(json.dumps(result, indent=2))
     return 0 if result.get("ok") else 1
 
@@ -186,6 +192,7 @@ def parser():
             s.add_argument("--headless", action="store_true")
             s.add_argument("--size", default="1280x800")
     sub.add_parser("status")
+    sub.add_parser("measure")
     s = sub.add_parser("effects")
     s.add_argument("effect", choices=["corners", "shadows", "animations", "all"])
     s.add_argument("value", choices=["on", "off"])
