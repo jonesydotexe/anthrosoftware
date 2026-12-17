@@ -18,12 +18,17 @@ echo 'Desktop ready'
 log="$XDG_RUNTIME_DIR/events"
 stdbuf -oL xev -name CommonWorks-XFCE -event keyboard > "$log" &
 app=$!
-win=$(timeout 10 xdotool search --sync --onlyvisible --name '^CommonWorks-XFCE$' | head -n 1)
-[ -n "$win" ]
-timeout 5 xdotool windowactivate --sync "$win"
-xdotool key a
-sleep 1
-grep -q 'keysym 0x61, a)' "$log" || { cat "$log"; exit 1; }
+i=0
+until grep -q 'keysym 0x61, a)' "$log"; do
+    kill -0 "$app"
+    i=$((i+1))
+    [ "$i" -le 10 ] || { cat "$log"; exit 1; }
+    sleep 1
+    win=$(wmctrl -l | awk '$NF=="CommonWorks-XFCE" {print $1; exit}')
+    [ -n "$win" ] || continue
+    timeout 2 xdotool windowactivate --sync "$win" && xdotool key a || continue
+    sleep 1
+done
 kill "$app"
 kill -0 "$session"
 echo 'PASS XFCE session, window manager, panel, desktop and keyboard interaction'
