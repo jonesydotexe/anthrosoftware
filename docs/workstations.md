@@ -302,3 +302,14 @@ Run as the unprivileged pilot user in an isolated Debian VM with slot 1 unused.
 Follow the tunnel instructions. Confirm the slot marker. With the browser viewer's local view-only toggle off, try Ctrl+L, typing sample text, clicking and dragging. Any desktop response fails the test. From a second host terminal run `podman exec cw-desktop-1 xdotool key ctrl+l` and verify the address bar focuses to demonstrate a live display. Close the tunnel and viewer. Only for this disposable slot, run `sh workstations/desktop.sh stop 1`.
 
 CI uses a synthetic Xvfb display with loopback RFB and no password on a disposable runner. It compares input enabled and disabled. It does not cover Podman, SSH, websockify or the browser. Host shell, Podman and direct display access remain trusted. Keep automated control disconnected.
+
+## Phase 13 — Desktop selection
+
+CommonWorks targets Debian stable with XFCE for interactive customer desktops. Automated browser workers retain Openbox. The independent desk project has its own releases and roadmap. CommonWorks requires no desk components and has no planned migration to desk.
+
+The XFCE image is a disposable compatibility test, separate from worker slots and the public simulation. It starts a private X display and D-Bus session, checks Xfwm, the panel and desktop, then activates and dismisses a sample window. No display socket, customer data or network access is needed at runtime.
+
+    podman build -f workstations/xfce.containerfile -t localhost/cw-xfce-test workstations
+    timeout 90 podman run --rm --network none --cap-drop ALL --security-opt no-new-privileges localhost/cw-xfce-test
+
+CI uses Docker. Before customer access, repeat under rootless Podman on Debian, measure resource use and test authenticated input and disconnect handling. The view-only worker tunnel remains separate.
