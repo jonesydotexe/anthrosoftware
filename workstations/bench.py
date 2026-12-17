@@ -37,12 +37,13 @@ try:
         start = time.monotonic()
         cid = pod("run", "-d", "--init", "--pull=never", "--network=none", "--cap-drop=all",
                   "--security-opt=no-new-privileges", "--memory=2000000000",
-                  "--memory-swap=2000000000", "--cpus=1", "--pids-limit=256",
+                  "--memory-swap=2000000000", "--ulimit=nofile=8192:8192", "--cpus=1", "--pids-limit=256",
                   "--log-driver=k8s-file", "-e", "CW_BENCH=1", "-e", f"CW_ACTIVE={int(active)}", "--shm-size=256m", image)
         ids.append(cid)
         while subprocess.run(["podman", "exec", cid, "test", "-f", "/tmp/cw-ready"], timeout=10).returncode:
             if time.monotonic()-start > 50 or pod("inspect", "-f", "{{.State.Running}}", cid) != "true":
                 subprocess.run(["podman","logs","--tail","100",cid])
+                subprocess.run(["podman","exec",cid,"sh","-c","wmctrl -l; ls /tmp/cw-* | head; tail -15 /tmp/start.log"])
                 subprocess.run(["podman","top",cid])
                 raise RuntimeError("XFCE readiness failed")
             time.sleep(1)

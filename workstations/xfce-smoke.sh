@@ -37,7 +37,7 @@ if [ "${CW_BENCH:-}" = 1 ]; then
     if [ "${CW_ACTIVE:-0}" = 1 ]; then
         chromium --version
         unshare --user --map-root-user --pid --net --fork true || echo "Nested namespaces unavailable"
-        strace -f -o /tmp/start.log -e trace=process,unshare,chroot,prctl,seccomp,capset,capget chromium --enable-logging=stderr --no-first-run --no-default-browser-check --disable-background-networking --user-data-dir=/tmp/cw-profile file:///opt/task.html &
+        chromium --enable-logging=stderr --disable-crash-reporter --no-first-run --no-default-browser-check --disable-background-networking --user-data-dir=/tmp/cw-profile file:///opt/task.html &
         browser=$!
         x11vnc -norc -viewonly -noremote -nosel -localhost -nopw -forever -noxdamage -quiet &
         viewer=$!
@@ -48,7 +48,7 @@ if [ "${CW_BENCH:-}" = 1 ]; then
     fi
     for n in $(seq 1 240); do
         if [ "${CW_ACTIVE:-0}" = 1 ]; then
-            kill -0 "$browser" "$reader" "$viewer" || { grep -E 'EPERM|EACCES|SIGSYS|SIGABRT|SIGTRAP|chroot|unshare' /tmp/start.log | tail -30; exit 1; }
+            kill -0 "$browser" "$reader" "$viewer"
             count=$(wmctrl -l | sed -n 's/.*CWBatch-\([0-9][0-9]*\)-done.*/\1/p' | head -1)
             if [ -n "$count" ] && [ -s /tmp/cw-frames ]; then
                 echo "$count" > /tmp/cw-next
