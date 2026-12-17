@@ -171,8 +171,26 @@ A server-owned session supplies the subject, tenant, observer role, active flag,
 
 ### Release and response
 
-Only the local projection checks have run. HTTP, authentication, browser isolation, host recovery and live Podman evidence remain outstanding. Use synthetic fixtures for 06B. Before opening a live feed require evidence for scope enforcement, freshness, resource limits, safe rendering and logout. Before controls rerun this review and require independent human approval for consequential actions.
+The original review covered the projection only. See 06B for synthetic HTTPS and session checks. Browser isolation, individual identity, host recovery and live Podman evidence remain outstanding. Use synthetic fixtures for 06B. Before opening a live feed require evidence for scope enforcement, freshness, resource limits, safe rendering and logout. Before controls rerun this review and require independent human approval for consequential actions.
 
 On suspected disclosure stop serving the feed, revoke sessions, preserve redacted evidence and identify affected tenants. Restore from a reviewed build and repeat the failed test before reconnecting. Record owner, revision, outcome and remaining risk. Revisit at each change of authority, data source, transport or tenant boundary, after incidents and quarterly.
 
 Reference: [OWASP Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html).
+
+## Phase 06B — Synthetic HTTPS observer
+
+17 December 2026 · DEV · Node 24 · One local operator. [Server](../workstations/observer.mjs) and [integration suite](../workstations/observer-test.mjs). This separate test page never connects to the dashboard simulator, MCP, Podman, the ledger or a provider.
+
+Run from the repository root with a dedicated test certificate valid for IP address 127.0.0.1 and its private PEM key. Keep both outside the repository. The integration suite trusts only the supplied test certificate. For browser use choose a certificate already trusted on the test machine. Do not bypass certificate warnings.
+
+```sh
+node workstations/telemetry-policy.mjs
+node workstations/observer-test.mjs /path/to/test-cert.pem /path/to/test-key.pem
+node workstations/observer.mjs /path/to/test-cert.pem /path/to/test-key.pem
+```
+
+Open https://127.0.0.1:8443/ locally. The private terminal displays a random operator key once per launch. Do not share it or capture terminal output. Sign in with the key to see a synthetic running state for slot 1. The key remains usable until process exit. Restart to revoke it. A successful new login replaces the previous session. Sign-out invalidates the cookie on the server. Sessions expire after 15 minutes. Stop the foreground server with Ctrl+C.
+
+The browser polls GET /snapshot every five seconds and backs off after transport failures. The response allows slot, state and observation time only. Unknown readings omit the timestamp. The browser uses the remaining freshness interval to clear old readings. POST /session and POST /logout change local authentication state only. There are no worker control routes.
+
+The automated suite runs HTTPS over ephemeral loopback with synthetic scope changes and an injected clock. It checks cookie attributes, rotation, expiry, logout, origin, host, disallowed methods, stale readings and field filtering. Still pending: browser interaction and offline timers, independent user identity, access audit integration, certificate operations, real collector and live isolation checks. Do not expose this prototype through a proxy or use customer records.
