@@ -194,3 +194,11 @@ Open https://127.0.0.1:8443/ locally. The private terminal displays a random ope
 The browser polls GET /snapshot every five seconds and backs off after transport failures. The response allows slot, state and observation time only. Unknown readings omit the timestamp. The browser uses the remaining freshness interval to clear old readings. POST /session and POST /logout change local authentication state only. There are no worker control routes.
 
 The automated suite runs HTTPS over ephemeral loopback with synthetic scope changes and an injected clock. It checks cookie attributes, rotation, expiry, logout, origin, host, disallowed methods, stale readings and field filtering. Still pending: browser interaction and offline timers, independent user identity, access audit integration, certificate operations, real collector and live isolation checks. Do not expose this prototype through a proxy or use customer records.
+
+### Observer browser rehearsal
+
+Run `node workstations/observer-browser-test.mjs` from the checkout and open the printed loopback URL in a permitted test browser. The page exercises the exported observer client with synthetic responses and manually advanced timers. It supplies its own dummy inputs. Never enter an operator credential. Stop the local server with Ctrl+C after the test.
+
+Expected evidence is eleven passing checks and a PASS page title. Record the browser, revision and any failing step. This covers initial denial, invalid and successful sign-in, stale data, disconnection, recovery, logout, delayed responses after logout, expiry and offline logout with retry. It does not exercise real cookies, certificate trust or elapsed wall time. Run the separate HTTPS integration suite as well.
+
+17 December 2026: Node 24 policy and loopback HTTPS tests passed. Browser execution and disposable Debian guest validation remain pending. Use a separate guest with adequate available host memory. Do not reuse an existing personal desktop VM.
