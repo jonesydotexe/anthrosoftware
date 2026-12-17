@@ -4,3 +4,4 @@ sha256 = "1a8f53e6fd2d749839ec870c5e27b3e14da5c3eeacbfcb945d159e1d5433795f"
 size = 16274
 checksum_source = "https://www.mail-archive.com/ports%40openbsd.org/msg125577.html"
 fuzzy_patch_url = "https://tools.suckless.org/dmenu/patches/fuzzymatch/dmenu-fuzzymatch-5.3.diff"
+fuzzy_patch_sha256 = "751bc52602cf3696a8f5593c948e7272791de4de14df3743391e3f769d1e8a38"
