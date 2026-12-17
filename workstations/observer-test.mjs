@@ -29,7 +29,13 @@ async function login(){
   cookie=raw.split(';')[0]
 }
 try{
-  assert.match((await call('/')).body,/Synthetic data/)
+  const view=await call('/')
+  assert.match(view.body,/Synthetic data/)
+  assert.match(view.body,/Filter telemetry/)
+  assert.match(view.body,/Snow Grey/)
+  assert.doesNotMatch(view.body,/onclick=|Pause all|Assign task|Take control|<script>/)
+  assert.match(view.headers['content-security-policy'],/frame-ancestors 'none'/)
+  assert.doesNotMatch(view.body,/WS-02|WS-03|WS-04/)
   new Function((await call('/observer.js')).body)
   assert.equal((await call('/snapshot')).status,401)
   assert.equal((await call('/session','POST')).status,401)
