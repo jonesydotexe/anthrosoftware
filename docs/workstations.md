@@ -202,3 +202,19 @@ Run `node workstations/observer-browser-test.mjs` from the checkout and open the
 Expected evidence is eleven passing checks and a PASS page title. Record the browser, revision and any failing step. This covers initial denial, invalid and successful sign-in, stale data, disconnection, recovery, logout, delayed responses after logout, expiry and offline logout with retry. It does not exercise real cookies, certificate trust or elapsed wall time. Run the separate HTTPS integration suite as well.
 
 17 December 2026: Node 24 policy and loopback HTTPS tests passed. Browser execution and disposable Debian guest validation remain pending. Use a separate guest with adequate available host memory. Do not reuse an existing personal desktop VM.
+
+## Phase 07 — Disposable VirtualBox host
+
+[virtualbox.ps1](../workstations/virtualbox.ps1) prepares a powered-off Debian 64-bit guest in a dedicated local VirtualBox profile. Use PowerShell 7 on Windows and VirtualBox 7.2. Run as a separate process from a private lab directory outside the repository. Keep the same working directory for verification. The VM profile, disk and mounted ISO are local assets. Never commit them.
+
+```powershell
+pwsh -File C:\src\anthrosoftware\workstations\virtualbox.ps1 -Iso C:\media\debian.iso
+pwsh -File C:\src\anthrosoftware\workstations\virtualbox.ps1 -Iso C:\media\debian.iso -Apply
+pwsh -File C:\src\anthrosoftware\workstations\virtualbox.ps1 -Iso C:\media\debian.iso -Verify
+```
+
+Preview is the default. Apply expects a fresh profile. If another VirtualBox service is already using the default profile, close its UI normally when convenient and check the lab profile before proceeding. Do not force-stop running guests. The guest is visible through VBoxManage when VBOX_USER_HOME points to the absolute cw-lab/profile directory for that process.
+
+Verified powered-off on VirtualBox 7.2.24 with 3072 MiB RAM, two virtual CPUs, NAT without port forwarding, a 32 GiB dynamic VDI and an attached installer. This is a provisioning and single-worker smoke-test machine only. NAT permits outbound traffic. The MCP start gate requires 4.5 GB available inside the guest and will reject this small profile. Keep that gate intact. Use a larger host for MCP and concurrent isolation work.
+
+Before boot, verify the ISO against authenticated Debian checksums and confirm host memory headroom. Install a minimal Debian guest without a graphical desktop, detach installation media after shutdown and snapshot the clean guest. Subsequent starts may use VBoxManage startvm cw-observer-dev --type headless with the lab profile selected. No guest OS installation, SSH listener, browser worker or live telemetry has been verified here.
