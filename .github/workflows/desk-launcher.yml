@@ -39,7 +39,7 @@ jobs:
           manifest = tomllib.loads(pathlib.Path("desk/launcher/sources.toml").read_text())
           with urllib.request.urlopen(manifest["fuzzy_patch_url"], timeout=30) as response:
               data = response.read(262144)
-          print("Candidate patch SHA256:", hashlib.sha256(data).hexdigest())
+          assert hashlib.sha256(data).hexdigest() == manifest["fuzzy_patch_sha256"], "Patch checksum mismatch"
           path = pathlib.Path("desk/launcher/patches/001-fuzzy.patch")
           path.parent.mkdir(exist_ok=True)
           path.write_bytes(data)
