@@ -71,6 +71,13 @@ def main():
                 run("xdotool", "key", "super+shift+space")
                 time.sleep(.25)
                 assert run("xdotool", "getwindowgeometry", "--shell", window) == geometry
+                if args.panel:
+                    run("xdotool", "mousemove", "50", "312", "click", "1")
+                    time.sleep(.25)
+                    assert run("xdotool", "getwindowgeometry", "--shell", window) != geometry
+                    run("xdotool", "mousemove", "50", "312", "click", "1")
+                    time.sleep(.25)
+                    assert run("xdotool", "getwindowgeometry", "--shell", window) == geometry
             if args.effects:
                 assert ctl("effects", "corners", "on")["compositor_running"]
                 assert ctl("effects", "shadows", "on")["compositor_running"]

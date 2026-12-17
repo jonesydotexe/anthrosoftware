@@ -62,6 +62,11 @@ def start(args):
     if re.search(r"0x[0-9a-fA-F]+", check.stdout):
         raise RuntimeError("another window manager is already registered; use nested mode")
     panel_path = None
+    companion = Path(shutil.which(args.wm)).resolve().parent / "desk-colors"
+    colors = companion.read_text().strip().split() if companion.is_file() else []
+    if len(colors) != 2 or any(not re.fullmatch(r"#[0-9a-fA-F]{6}", c) for c in colors):
+        colors = ["#101010", "#dedede"]
+    env["DESK_BG"], env["DESK_FG"] = colors
     if args.panel:
         commands("xrandr")
         candidate = Path(shutil.which(args.wm)).resolve().parent / "desk-panel"
@@ -91,7 +96,7 @@ def start(args):
                 time.sleep(0.35)
                 if wm.poll() is not None:
                     raise RuntimeError("window manager exited during startup")
-                subprocess.run(["xsetroot", "-solid", "#101010", "-name", "desk | launch"], env=env,
+                subprocess.run(["xsetroot", "-solid", colors[0], "-name", time.strftime("%H:%M  |  Apps")], env=env,
                                check=True, timeout=3)
                 if panel_path:
                     reserved = subprocess.check_output(["xprop", "-root", "_DESK_PANEL_WIDTH"], env=env, text=True, timeout=3)
@@ -108,8 +113,14 @@ def start(args):
                     print("effects disabled:", exc, file=sys.stderr)
                 print("desk ready; control socket:", address, flush=True)
                 if args.terminal:
-                    term = subprocess.Popen(["xterm"], env=env)
+                    term = subprocess.Popen(["xterm", "-bg", colors[0], "-fg", colors[1]], env=env)
+                clock_minute = time.strftime("%Y%m%d%H%M")
                 while wm.poll() is None:
+                    now = time.strftime("%Y%m%d%H%M")
+                    if now != clock_minute:
+                        subprocess.run(["xsetroot", "-name", time.strftime("%H:%M  |  Apps")],
+                                       env=env, timeout=3, check=False)
+                        clock_minute = now
                     try:
                         conn, _ = listener.accept()
                     except socket.timeout:

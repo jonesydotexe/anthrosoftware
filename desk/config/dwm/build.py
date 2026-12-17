@@ -1,5 +1,6 @@
 """Build a custom dwm 6.5 from an independently obtained upstream source tree."""
 import argparse
+import json
 import re
 import shutil
 import subprocess
@@ -38,14 +39,19 @@ def main():
     if not (source / "LICENSE").is_file():
         parser.error("upstream licence is missing")
     css = (ROOT / "mytho/design/core/parameters.css").read_text()
-    header = render(css, (HERE / "config.h.in").read_text(), args.theme)
+    domains = json.loads((ROOT / "core/taxonomy.json").read_text())["domains"]
+    accent = next(d["color"] for d in domains if d["product"] == "desk")
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", accent):
+        raise ValueError("invalid canonical desk accent")
+    header = render(css, (HERE / "config.h.in").read_text(), args.theme).replace("@DESK@", accent)
     shutil.copytree(source, dest, ignore=shutil.ignore_patterns(".git", "*.o", "dwm"))
     (dest / "config.h").write_text(header)
     dwm = dest / "dwm.c"
     dwm.write_text(apply(dwm.read_text()))
     subprocess.run(["make", "-C", str(dest)], check=True)
     panel = dest / "desk-panel.c"
-    panel.write_text(render(css, (HERE / "panel.c.in").read_text(), args.theme))
+    panel.write_text(render(css, (HERE / "panel.c.in").read_text(), args.theme).replace("@DESK@", accent))
+    (dest / "desk-colors").write_text(render(css, "@BG@ @FG@", args.theme) + "\n")
     flags = subprocess.check_output(["pkg-config", "--cflags", "--libs", "xft", "x11"], text=True).split()
     subprocess.run(["cc", "-std=c99", "-O2", "-Wall", "-Wextra", str(panel), "-o", str(dest / "desk-panel"), *flags], check=True)
     print(dest / "dwm")

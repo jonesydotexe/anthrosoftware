@@ -23,6 +23,8 @@ jobs:
         run: make -C desk test
       - name: Packaged baseline
         run: xvfb-run -a -s '-screen 0 1280x800x24' python3 desk/tests/smoke.py
+      - name: Private nested Xvfb launch
+        run: python3 desk/tests/nested_smoke.py
       - name: Custom build and hybrid smoke
         run: |
           cd /tmp
@@ -30,3 +32,5 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           python3 desk/config/dwm/build.py /tmp/dwm-6.5 /tmp/desk-dwm
           xvfb-run -a -s '-screen 0 1280x800x24' python3 desk/tests/smoke.py --wm /tmp/desk-dwm/dwm --custom --effects --panel
+          python3 desk/config/dwm/build.py /tmp/dwm-6.5 /tmp/desk-dwm-light --theme light
+          xvfb-run -a -s '-screen 0 1280x800x24' python3 desk/tests/smoke.py --wm /tmp/desk-dwm-light/dwm --custom --panel

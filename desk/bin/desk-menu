@@ -8,9 +8,9 @@ case "${1:-menu}" in
   *) exit 2 ;;
 esac
 case "$rc" in
-  10) exec xterm ;;
+  10) exec xterm -bg "${DESK_BG:-#101010}" -fg "${DESK_FG:-#dedede}" ;;
   11) exec dmenu_run ;;
-  12) exec xterm -e sh -c 'if command -v nnn >/dev/null 2>&1; then exec nnn; else exec sh; fi' ;;
+  12) exec xterm -bg "${DESK_BG:-#101010}" -fg "${DESK_FG:-#dedede}" -e sh -c 'if command -v nnn >/dev/null 2>&1; then exec nnn; else exec sh; fi' ;;
   13) if command -v firefox-esr >/dev/null 2>&1; then exec firefox-esr; else exec xdg-open about:blank; fi ;;
   14) deskctl profile enhanced || xmessage -center 'Effects unavailable; see deskctl status.' ;;
   15) deskctl effects all off || xmessage -center 'Could not change effects.' ;;

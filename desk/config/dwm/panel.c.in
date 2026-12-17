@@ -40,9 +40,9 @@ static void redraw(void) {
     XftDrawRect(draw, &border, WIDTH-1, 0, 1, height);
     for (int i=0; i<count; ++i) {
         int y=row_y(i);
-        if (i==hover) XftDrawRect(draw, &border, PAD/2, y+3, WIDTH-PAD-1, ROW-6);
+        if (i==hover) { XftDrawRect(draw, &border, PAD/2, y+3, WIDTH-PAD-1, ROW-6); XftDrawRect(draw, &accent, 0, y+3, 2, ROW-6); }
         const Item *it=&items[i];
-        XftDrawStringUtf8(draw, i==hover ? &fg : &accent, font, PAD, y+25,
+        XftDrawStringUtf8(draw, &fg, font, PAD, y+25,
                           (const FcChar8 *)it->label, (int)strlen(it->label));
     }
     XFlush(d);
@@ -76,7 +76,7 @@ int main(void) {
     if (height < 500) {fputs("desk-panel: display too short\n",stderr);return 1;}
     Visual *v=DefaultVisual(d,s); Colormap cm=DefaultColormap(d,s);
     if (!XftColorAllocName(d,v,cm,"@BG@",&bg) || !XftColorAllocName(d,v,cm,"@FG@",&fg)
-        || !XftColorAllocName(d,v,cm,"@BORDER@",&border) || !XftColorAllocName(d,v,cm,"@ACCENT@",&accent))
+        || !XftColorAllocName(d,v,cm,"@BORDER@",&border) || !XftColorAllocName(d,v,cm,"@DESK@",&accent))
         return 1;
     font=XftFontOpenName(d,s,"sans:size=9");
     if (!font) return 1;
