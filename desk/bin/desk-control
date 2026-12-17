@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+case "${1:-menu}" in
+  menu)
+    rc=0
+    xmessage -center -buttons 'Volume +:10,Volume -:11,Mute:12,Displays:13,Network:14,Cancel:0' 'System controls' || rc=$?
+    case "$rc" in
+      10) exec "$0" volume up ;; 11) exec "$0" volume down ;; 12) exec "$0" volume mute ;;
+      13) exec "$0" display ;; 14) exec "$0" network ;; *) exit 0 ;;
+    esac ;;
+  volume)
+    command -v wpctl >/dev/null 2>&1 || { xmessage -center 'PipeWire wpctl unavailable'; exit 1; }
+    case "${2:-}" in
+      up) exec wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+ ;;
+      down) exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;
+      mute) exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
+      *) exit 2 ;;
+    esac ;;
+  display) exec xterm -e sh -c 'xrandr --query; printf "\nPress enter to close "; read -r _' ;;
+  network)
+    if command -v nmtui >/dev/null 2>&1; then exec xterm -e nmtui; fi
+    exec xterm -e sh -c 'ip -brief address; printf "\nPress enter to close "; read -r _' ;;
+  *) printf '%s\n' 'usage: desk-control [menu|volume up|volume down|volume mute|display|network]' >&2; exit 2 ;;
+esac
