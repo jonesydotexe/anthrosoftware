@@ -18,10 +18,7 @@ echo 'Desktop ready'
 log="$XDG_RUNTIME_DIR/events"
 stdbuf -oL xev -name CommonWorks-XFCE -event keyboard > "$log" &
 app=$!
-win=$(timeout 10 xdotool search --sync --onlyvisible --name '^CommonWorks-XFCE
-kill -0 "$session"
-echo 'PASS XFCE session, window manager, panel, desktop and keyboard interaction'
- | head -n 1)
+win=$(timeout 10 xdotool search --sync --onlyvisible --name '^CommonWorks-XFCE$' | head -n 1)
 [ -n "$win" ]
 timeout 5 xdotool windowactivate --sync "$win"
 xdotool key a
