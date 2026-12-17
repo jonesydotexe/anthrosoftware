@@ -58,6 +58,11 @@ try:
         groups.append(group)
     def frames():
         return [int(pod("exec", cid, "cat", "/tmp/cw-frames")) for cid in ids] if active else []
+    def verify():
+        for cid in ids:
+            if active:
+                pod("exec", cid, "python3", "/opt/check.py")
+    verify()
     first_frames = frames()
     start = time.monotonic()
     baseline = last = progress() if active else []
@@ -73,6 +78,7 @@ try:
                 raise RuntimeError(f"Browser stalled: {last} -> {current}")
             last = current
     elapsed = time.monotonic()-start
+    verify()
     delivered = [end-begin for end,begin in zip(frames(),first_frames)]
     if active and min(delivered) < 30:
         raise RuntimeError(f"Insufficient frame updates: {delivered}")

@@ -36,7 +36,34 @@ echo 'PASS XFCE session, window manager, panel, desktop and keyboard interaction
 if [ "${CW_BENCH:-}" = 1 ]; then
     if [ "${CW_ACTIVE:-0}" = 1 ]; then
         chromium --version
-        grep -E "CapEff|CapBnd|NoNewPrivs|Seccomp:" /proc/self/status
+        test "$(ls /sys/class/net)" = lo
+        grep -Eq '^CapEff:[[:space:]]+0+
+        setpriv --inh-caps=-all --ambient-caps=-all chromium --enable-logging=stderr --no-first-run --no-default-browser-check --disable-background-networking --user-data-dir=/tmp/cw-profile file:///opt/task.html &
+        browser=$!
+        x11vnc -norc -viewonly -noremote -nosel -localhost -nopw -forever -noxdamage -quiet &
+        viewer=$!
+        python3 /opt/frames.py &
+        reader=$!
+    else
+        touch /tmp/cw-ready
+    fi
+    for n in $(seq 1 240); do
+        if [ "${CW_ACTIVE:-0}" = 1 ]; then
+            kill -0 "$browser" "$reader" "$viewer"
+            count=$(wmctrl -l | sed -n 's/.*CWBatch-\([0-9][0-9]*\)-done.*/\1/p' | head -1)
+            if [ -n "$count" ] && [ -s /tmp/cw-frames ]; then
+                echo "$count" > /tmp/cw-next
+                mv /tmp/cw-next /tmp/cw-count
+                touch /tmp/cw-ready
+            fi
+        fi
+        kill -0 "$session"
+        pgrep -x xfce4-panel >/dev/null
+        pgrep -x xfdesktop >/dev/null
+        sleep 1
+    done
+fi
+ /proc/self/status
         setpriv --inh-caps=-all --ambient-caps=-all chromium --enable-logging=stderr --no-first-run --no-default-browser-check --disable-background-networking --user-data-dir=/tmp/cw-profile file:///opt/task.html &
         browser=$!
         x11vnc -norc -viewonly -noremote -nosel -localhost -nopw -forever -noxdamage -quiet &
