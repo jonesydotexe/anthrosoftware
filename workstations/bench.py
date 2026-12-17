@@ -1,4 +1,4 @@
-"""Bounded idle XFCE test. Run with a local pilot image and 1..4 sessions."""
+"""Bounded idle or active XFCE test. Run with a local pilot image and 1..4 sessions."""
 import json
 import os
 from pathlib import Path
@@ -19,7 +19,13 @@ def sample(group):
 
 if os.getuid() == 0 or pod("info", "--format", "{{.Host.Security.Rootless}}:{{.Host.CgroupsVersion}}") != "true:v2":
     sys.exit("Requires rootless Podman and cgroup v2")
-image, count = sys.argv[1:]
+active = sys.argv[3:] == ["active"]
+if not active and len(sys.argv) != 3:
+    sys.exit("Usage: bench.py IMAGE COUNT [active]")
+image, count = sys.argv[1:3]
+
+def progress():
+    return [int(pod("exec", cid, "cat", "/tmp/cw-count")) for cid in ids]
 if count not in ("1", "2", "3", "4") or image.startswith("-"):
     sys.exit("Expected local image and session count 1..4")
 ids, groups, startup = [], [], []
@@ -32,7 +38,7 @@ try:
         cid = pod("run", "-d", "--init", "--pull=never", "--network=none", "--cap-drop=all",
                   "--security-opt=no-new-privileges", "--memory=2000000000",
                   "--memory-swap=2000000000", "--cpus=1", "--pids-limit=256",
-                  "--log-driver=k8s-file", "-e", "CW_BENCH=1", image)
+                  "--log-driver=k8s-file", "-e", "CW_BENCH=1", "-e", f"CW_ACTIVE={int(active)}", "--shm-size=256m", image)
         ids.append(cid)
         while subprocess.run(["podman", "exec", cid, "test", "-f", "/tmp/cw-ready"], timeout=10).returncode:
             if time.monotonic()-start > 50 or pod("inspect", "-f", "{{.State.Running}}", cid) != "true":
@@ -50,16 +56,23 @@ try:
             raise RuntimeError("Memory limit absent")
         groups.append(group)
     start = time.monotonic()
+    baseline = last = progress() if active else []
     initial = [sample(g)[0] for g in groups]
     totals = []
-    for _ in range(15):
+    for tick in range(60 if active else 15):
         time.sleep(1)
         readings = [sample(g) for g in groups]
         totals.append(sum(mem for cpu, mem in readings))
+        if active and tick % 10 == 9:
+            current = progress()
+            if any(a <= b for a,b in zip(current,last)):
+                raise RuntimeError(f"Browser stalled: {last} -> {current}")
+            last = current
     elapsed = time.monotonic()-start
     for cid in ids:
         pod("exec", cid, "test", "-f", "/tmp/cw-ready")
-    print("CW_RESULT", json.dumps(dict(sessions=len(ids), startup_seconds=startup,
+    print("CW_RESULT", json.dumps(dict(mode="active" if active else "idle",
+        batches=[a-b for a,b in zip(last,baseline)], sessions=len(ids), startup_seconds=startup,
         sample_seconds=round(elapsed,2), max_sampled_total_MB=round(max(totals)/1e6,1),
         avg_total_cores=round(sum(r[0]-a for r,a in zip(readings,initial))/1e6/elapsed,3),
         available_after_MB=available()//1000000)))

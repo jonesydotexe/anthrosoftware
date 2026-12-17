@@ -34,8 +34,22 @@ kill -0 "$session"
 echo 'PASS XFCE session, window manager, panel, desktop and keyboard interaction'
 
 if [ "${CW_BENCH:-}" = 1 ]; then
-    touch /tmp/cw-ready
-    for n in $(seq 1 120); do
+    if [ "${CW_ACTIVE:-0}" = 1 ]; then
+        chromium --no-first-run --no-default-browser-check --disable-background-networking --user-data-dir=/tmp/cw-profile file:///opt/task.html &
+        browser=$!
+    else
+        touch /tmp/cw-ready
+    fi
+    for n in $(seq 1 240); do
+        if [ "${CW_ACTIVE:-0}" = 1 ]; then
+            kill -0 "$browser"
+            count=$(wmctrl -l | sed -n 's/.*CWBatch-\([0-9][0-9]*\)-done.*/\1/p' | head -1)
+            if [ -n "$count" ]; then
+                echo "$count" > /tmp/cw-next
+                mv /tmp/cw-next /tmp/cw-count
+                touch /tmp/cw-ready
+            fi
+        fi
         kill -0 "$session"
         pgrep -x xfce4-panel >/dev/null
         pgrep -x xfdesktop >/dev/null

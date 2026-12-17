@@ -319,3 +319,9 @@ CI uses Docker. Before customer access, repeat under rootless Podman on Debian, 
 After building the pilot above, run `python3 workstations/bench.py localhost/cw-xfce-test 1` on a disposable cgroup v2 host. Increase the final count up to 4 only with spare RAM. Each session gets one CPU and 2 GB. The script checks interactive startup, samples aggregate cgroup memory once per second for 15 seconds and measures mean CPU use over that interval. It removes its own containers. The 3 GB available-memory launch guard covers one additional limit and 1 GB spare. It does not reserve memory for other sessions.
 
 CI imports the Docker-built image into rootless Podman on Ubuntu. The sample excludes browser work, VNC, model calls and competing customer tasks. Repeat with representative workload and latency targets on the proposed Debian server before setting admission limits.
+
+## Phase 15 — Synthetic active Chromium pilot
+
+Rebuild the XFCE pilot image. Append active to the Phase 14 command for 60 samples with 256 MiB shared memory per session. Chromium opens a local file, filters 10,000 generated orders, sorts and serialises 1,000 matches and redraws 100 rows per batch. The window title advances after two animation frames. The test requires each title counter to advance every ten samples. Timing includes polling overhead. Containers have no external network. Leave Chromium sandboxing enabled.
+
+Compare the idle and active CW_RESULT lines from the same job. These are short synthetic runs without VNC streaming, remote sites, AI or customer data. They do not establish production capacity.
