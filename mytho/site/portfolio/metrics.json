@@ -1,0 +1,27 @@
+{
+  "generatedAt": "2026-12-07",
+  "records": [
+    {
+      "repo": "mythosoftware",
+      "sourceBranch": "main",
+      "sourceBytes": 16060,
+      "testScripts": 0,
+      "successfulRuns": 7,
+      "successfulPagesRuns": 3,
+      "publishedReleases": 0,
+      "scope": "First 100 workflow runs and releases; source tree on main; test scripts not test cases",
+      "reference": "https://github.com/jonesydotexe/mythosoftware"
+    },
+    {
+      "repo": "nlhe-poker",
+      "sourceBranch": "main",
+      "sourceBytes": 548969,
+      "testScripts": 37,
+      "successfulRuns": 1,
+      "successfulPagesRuns": 1,
+      "publishedReleases": 0,
+      "scope": "First 100 workflow runs and releases; source tree on main; test scripts not test cases",
+      "reference": "https://github.com/jonesydotexe/nlhe-poker"
+    }
+  ]
+}

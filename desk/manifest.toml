@@ -1,0 +1,14 @@
+id = "desk"
+version = "0.0.1"
+status = "experimental"
+branch = "fork/desk"
+platform = "linux-x86_64"
+[dependencies]
+required = ["xorg", "dwm", "dmenu", "xterm"]
+optional = ["picom", "nix", "dunst", "slstatus"]
+[effects]
+corners = false
+shadows = false
+animations = false
+[validation]
+status = "untested"

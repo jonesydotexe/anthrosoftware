@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "project",
+      "date",
+      "assessments"
+    ],
+    "properties": {
+      "project": {
+        "type": "string"
+      },
+      "date": {
+        "type": "string",
+        "format": "date"
+      },
+      "assessments": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "category",
+            "score",
+            "evidence",
+            "notes"
+          ],
+          "properties": {
+            "category": {
+              "enum": [
+                "source control",
+                "architecture",
+                "build reproducibility",
+                "automated testing",
+                "continuous integration",
+                "continuous delivery",
+                "infrastructure as code",
+                "authentication and authorisation",
+                "dependency security",
+                "secret management",
+                "data protection",
+                "deployment security",
+                "operational monitoring",
+                "backup and recovery",
+                "incident management",
+                "accessibility",
+                "documentation"
+              ]
+            },
+            "score": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 5
+            },
+            "evidence": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "notes": {
+              "type": "string"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "score": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "evidence": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

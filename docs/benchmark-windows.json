@@ -1,0 +1,123 @@
+{
+  "platform": "win32",
+  "python": "3.12.1",
+  "fixture_sha256": "d76d9383917f9b702c2b3fb22c759042ba772a0ea19f31a83ede7cbb48e4c698",
+  "imports": {
+    "files": 31,
+    "stdlib": [
+      "collections",
+      "datetime",
+      "decimal",
+      "fractions",
+      "hashlib",
+      "itertools",
+      "json",
+      "math",
+      "pathlib",
+      "random",
+      "runpy",
+      "sys"
+    ],
+    "other": []
+  },
+  "median_ms": {
+    "python": 55.323,
+    "launcher": 210.034,
+    "assess evaluate/1": 188.414,
+    "assess evaluate/1000": 246.366,
+    "explore navigate/1": 212.866,
+    "explore navigate/1000": 271.091,
+    "plan schedule/1": 176.373,
+    "plan schedule/1000": 251.501,
+    "infer derive/1": 188.02,
+    "infer derive/1000": 189.371,
+    "work calculate/1": 154.084,
+    "work calculate/1000": 189.403
+  },
+  "samples_ms": {
+    "python": [
+      71.198,
+      53.609,
+      51.635,
+      91.794,
+      55.323
+    ],
+    "launcher": [
+      202.369,
+      212.684,
+      210.034,
+      225.022,
+      150.008
+    ],
+    "assess evaluate/1": [
+      195.749,
+      198.864,
+      153.423,
+      188.414,
+      154.999
+    ],
+    "assess evaluate/1000": [
+      320.896,
+      246.366,
+      191.178,
+      302.252,
+      181.414
+    ],
+    "explore navigate/1": [
+      324.758,
+      212.866,
+      145.192,
+      266.449,
+      145.885
+    ],
+    "explore navigate/1000": [
+      349.929,
+      271.091,
+      209.331,
+      333.84,
+      211.291
+    ],
+    "plan schedule/1": [
+      319.65,
+      150.041,
+      176.373,
+      363.4,
+      165.775
+    ],
+    "plan schedule/1000": [
+      330.743,
+      251.501,
+      211.886,
+      497.345,
+      196.328
+    ],
+    "infer derive/1": [
+      412.96,
+      188.02,
+      141.032,
+      297.584,
+      146.987
+    ],
+    "infer derive/1000": [
+      380.081,
+      184.309,
+      189.371,
+      280.87,
+      171.309
+    ],
+    "work calculate/1": [
+      466.079,
+      154.084,
+      135.535,
+      511.723,
+      149.7
+    ],
+    "work calculate/1000": [
+      630.196,
+      164.41,
+      163.318,
+      802.943,
+      189.403
+    ]
+  }
+}
