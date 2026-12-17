@@ -1,15 +1,61 @@
 # desk
 
-Experimental Linux desktop session, independent of the existing in-memory desk command models. No changes to main or dev.
+Experimental native Linux/X11 desktop session on fork/desk. Existing anthro.software desk models remain separate.
 
-Target: Debian, X11, dwm; keyboard-first and mouse-complete. Tile by default, float by choice. Optional compositor and Nix deployment. Preserve upstream licences; original code licensing remains unresolved.
+## Try the baseline
 
-## Initial session
+On Debian 13, preview the package commands with `sh desk/deploy/debian/install.sh`. Install only if desired using `sh desk/deploy/debian/install.sh --install`. From an existing X11 desktop:
 
-Install the required packages listed in manifest.toml using the distribution package manager. From an existing X session or nested test display with no other window manager, run `sh desk/session/start.sh`. Do not run inside an existing managed desktop. This is a baseline, not the finished visual design.
+```sh
+sh desk/session/nested.sh --terminal
+```
 
-## Roadmap
+Close the Xephyr window or interrupt the command to clean up the nested X server. The nested display uses its own Xauthority cookie and effect preferences. This is display isolation, **not a security sandbox**: applications still run with your account permissions. No host desktop files are changed. For a standalone session, use `sh desk/session/start.sh --terminal` on an unused, authenticated X display. The launcher refuses a registered WM; dwm also enforces exclusive WM ownership. It does not change your login screen.
 
-0.0.2 session validation; 0.0.3 hybrid rules and geometry; 0.0.4 mouse controls; 0.0.5 theme and optional effects; 0.0.6 panel; 0.0.7 system controls; 0.0.8 deployment and recovery; 0.0.9 benchmarks; 0.1.0 daily-driver MVP.
+Stock dwm provides tiled, floating and monocle layouts, workspaces, mouse moving and resizing. Its distribution-specific default shortcuts apply until the custom build is installed. See `man dwm`. The baseline uses xterm, dmenu and the dark mytho background; it is not yet the approved mockup.
 
-No runtime or hardware validation yet. No upstream versions pinned yet.
+## Optional visual effects
+
+Install picom separately with `sh desk/deploy/debian/install.sh --effects`. Picom 12+ is required for these profiles. Within a desk terminal:
+
+```sh
+deskctl status
+deskctl effects corners on
+deskctl effects shadows on
+deskctl effects animations on
+deskctl profile enhanced
+deskctl effects all off
+```
+
+Use profile standard or minimal for no compositor. These two profiles currently differ only in intended future panel settings. The compositor starts only when an effect is enabled, runs under session supervision, and stops when all are disabled. It is restarted on a configuration change, so brief visual flicker is possible. Effects apply only to normal/dialog windows; fullscreen and geometry animation are excluded. No blur. No GPU requirement. A failed compositor leaves the WM running. Status separates requested settings from observed compositor liveness; it cannot prove visual rendering. Preferences are saved under `$XDG_CONFIG_HOME/desk/effects.json` (default ~/.config/desk); nested preferences are temporary.
+
+## Development
+
+`make -C desk test` runs offline unit and syntax checks. `sh desk/session/nested.sh --headless` uses Xvfb. Package versions are distribution-managed, not locked; reproducible Nix packaging is deferred. Reference: Debian trixie dwm package, picom 12.5 manpage: https://manpages.debian.org/trixie/picom/picom.1.en.html
+
+## Roadmap / status
+
+- 0.0.2: nested X11, baseline session, dependency installer, automated checks implemented; live validation pending.
+- 0.0.3: custom dwm hybrid geometry and rules.
+- 0.0.4: mouse controls.
+- 0.0.5: theme and optional effects; effects controller implemented ahead of schedule, rendering validation pending.
+- 0.0.6: sidebar; 0.0.7: system controls; 0.0.8: installation/recovery; 0.0.9: benchmarks; 0.1.0: personal daily-driver MVP after seven days of use.
+
+Original code licensing remains unresolved; upstream packages retain their own licences. No merge to main or dev.
+
+## Custom dwm build (experimental)
+
+Obtain the 6.5 upstream or Debian source (retain its LICENSE). Install build dependencies `build-essential libx11-dev libxft-dev libxinerama-dev`. Then from the anthrosoftware root:
+
+```sh
+python3 desk/config/dwm/build.py /path/to/dwm-6.5 /tmp/desk-dwm --theme dark
+sh desk/session/nested.sh --wm /tmp/desk-dwm/dwm --terminal
+```
+
+Build uses canonical mytho CSS tokens and does not overwrite the original source or the packaged window manager. Rebuild with `--theme light` into a different output to switch themes. Runtime theme switching is not yet implemented.
+
+Custom controls: Super+Space apps, Super+Enter terminal, Super+P native menu, Super+1–9 tags, Super+T/F/M layouts, Super+Shift+Space toggle floating, Super+arrows move, Super+Shift+arrows resize, Super+Q close, Super+Shift+Q exit. Click a tag or layout label, click the right-hand status label for the menu, middle-click the window title to toggle float, Super+left/right drag to move/resize. Floating geometry is stored on the client window during explicit tile/float switches and restored with monitor bounds; closing the window naturally removes the property. Native dialogs/picture-in-picture may float. True sidebar, title bars, gaps, per-workspace layouts, scratchpad and complete pointer-only window controls remain outstanding.
+
+This custom header has not yet been compiled against dwm 6.5. Do not replace a working desktop with it before nested validation.
+
+The branch-only CI workflow attempts a Debian 13 packaged session, a source build of dwm 6.5-1 from Debian's signed package indexes, keyboard/geometry smoke checks, and picom startup/stop tests under Xvfb. It does not establish visual fidelity, hardware performance or daily-driver readiness.

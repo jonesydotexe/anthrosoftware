@@ -1,0 +1,47 @@
+"""Build a custom dwm 6.5 from an independently obtained upstream source tree."""
+import argparse
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+
+def render(css, template, theme):
+    blocks = re.findall(r":root(\.light)?\s*\{([^}]+)\}", css)
+    values = {}
+    for selector, body in blocks:
+        if not selector or theme == "light":
+            values.update(dict(re.findall(r"--([\w-]+)\s*:\s*(#[0-9a-fA-F]{6})(?:;|$)", body)))
+    for token, key in {"BG": "bg", "FG": "fg", "BORDER": "border", "ACCENT": "purpose"}.items():
+        if key not in values:
+            raise ValueError(f"missing canonical mytho token: {key}")
+        template = template.replace("@" + token + "@", values[key])
+    return template
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("source", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--theme", choices=["dark", "light"], default="dark")
+    args = parser.parse_args()
+    source = args.source.resolve()
+    dest = args.output.resolve()
+    if dest == source or source in dest.parents:
+        parser.error("output must be outside the source tree")
+    if dest.exists():
+        parser.error("output must not exist")
+    if not re.search(r"^VERSION\s*=\s*6\.5\s*$", (source / "config.mk").read_text(), re.M):
+        parser.error("source must be dwm 6.5")
+    if not (source / "LICENSE").is_file():
+        parser.error("upstream licence is missing")
+    css = (ROOT / "mytho/design/core/parameters.css").read_text()
+    header = render(css, (HERE / "config.h.in").read_text(), args.theme)
+    shutil.copytree(source, dest, ignore=shutil.ignore_patterns(".git", "*.o", "dwm"))
+    (dest / "config.h").write_text(header)
+    subprocess.run(["make", "-C", str(dest)], check=True)
+    print(dest / "dwm")
+
+if __name__ == "__main__":
+    main()
