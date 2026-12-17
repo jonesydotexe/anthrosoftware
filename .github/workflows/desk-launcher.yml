@@ -47,3 +47,26 @@ jobs:
           export DMENU_SHA256=$(python3 -c 'import tomllib; print(tomllib.load(open("desk/launcher/sources.toml","rb"))["sha256"])')
           DESTDIR="$PWD/desk/launcher/candidate" sh desk/launcher/build.sh dmenu.tar.gz
           desk/launcher/candidate/desk-dmenu -v
+      - name: Install interaction test tools
+        run: sudo apt-get install -y --no-install-recommends xdotool
+      - name: Test interactive fuzzy selection
+        run: |
+          xvfb-run -a sh -eu <<'SH'
+          printf 'Firefox\nTerminal\nThunar\n' > choices.txt
+          desk/launcher/candidate/desk-dmenu -i < choices.txt > selected.txt &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          sleep 1
+          xdotool type --delay 100 trm
+          xdotool key Return
+          timeout 5 tail --pid="$pid" -f /dev/null
+          wait "$pid"
+          test "$(cat selected.txt)" = Terminal
+          desk/launcher/candidate/desk-dmenu < choices.txt > cancelled.txt &
+          pid=$!
+          sleep 1
+          xdotool key Escape
+          timeout 5 tail --pid="$pid" -f /dev/null
+          if wait "$pid"; then exit 1; fi
+          test ! -s cancelled.txt
+          SH
