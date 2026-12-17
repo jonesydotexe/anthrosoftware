@@ -63,4 +63,9 @@ jobs:
           command -v podman || (sudo apt-get update -qq && sudo apt-get install -y podman)
           docker save cw-xfce-test | podman load
           python3 workstations/bench.py docker.io/library/cw-xfce-test:latest 4
-          python3 workstations/bench.py docker.io/library/cw-xfce-test:latest 4 active
+      - name: Separate browser workload on runner Xvfb
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth x11-utils
+          google-chrome --version
+          xvfb-run -a python3 workstations/browser-bench.py
