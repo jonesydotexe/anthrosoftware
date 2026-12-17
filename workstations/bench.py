@@ -61,7 +61,7 @@ try:
     def verify():
         for cid in ids:
             if active:
-                pod("exec", cid, "python3", "/opt/check.py")
+                subprocess.run(["podman","exec",cid,"python3","/opt/check.py"],check=True,timeout=10)
     verify()
     first_frames = frames()
     start = time.monotonic()
