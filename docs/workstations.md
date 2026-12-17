@@ -252,3 +252,30 @@ node /path/to/workstations/preseed.mjs --write
 5. Shut down cleanly and take a second cold snapshot named rootless-ready only after successful checks. Rehearse restoration on a separate disposable copy, repeat the guest checks and compare package versions. Keep backups outside the guest. Never roll back live billing or approval state with a lab snapshot.
 
 17 December 2026: local generator checks, duplicate output refusal, synthetic memory boundary and simulated provisioning checks passed. No installer execution, account creation, guest checks on Debian, snapshots or restore rehearsal have occurred.
+
+### Phase 07C — One-slot status collector
+
+[collector.mjs](../workstations/collector.mjs) reads local rootless Podman status for cw-desktop-1. Only the dedicated synthetic demo account is supported. The fixed label and image tag cannot establish tenant identity. No customer data or control operations belong in this pilot.
+
+Run the three Node 24 checks with a disposable loopback certificate as described in 06B.
+
+```sh
+node workstations/telemetry-policy.mjs
+node workstations/observer-test.mjs cert.pem key.pem
+node workstations/collector-test.mjs cert.pem key.pem
+```
+
+The last suite substitutes Podman responses but uses a real temporary file and authenticated loopback HTTPS. The observer imports [snapshot-file.mjs](../workstations/snapshot-file.mjs) and never calls the collector. Without the optional final path the original synthetic default remains.
+
+For a future isolated Debian trial, use a protected local directory writable only by the producer, with a dedicated read group inherited by new files. Ensure the producer umask permits group read and verify effective access after replacement. Use a separate observer account with read-only access to the directory, its own TLS key and no access to Podman or the worker account. Never serve the directory itself.
+
+```sh
+# Worker login, one sample per invocation
+node workstations/collector.mjs /run/cw-demo/ws1.json
+# Separate observer login
+node workstations/observer.mjs cert.pem key.pem /run/cw-demo/ws1.json
+```
+
+The producer writes a fresh temporary file then renames it. Repeat every five seconds without overlapping runs during the trial. No scheduler is installed. Only an explicit missing-container result from container exists maps to absent. Failed inspection, wrong image or unexpected fields produce unknown. Missing, oversized, invalid and expired snapshots clear the reading. A wrong slot or tenant is denied. A stopped collector should show unknown after the 15-second freshness window. Container state does not certify browser readiness.
+
+Fixture and HTTPS tests passed locally. Actual Podman template output, group permissions after rotation, scheduler behaviour, browser timing and live guest isolation require validation. No live feed or operational dashboard controls enabled.
