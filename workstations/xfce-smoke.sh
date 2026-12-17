@@ -37,7 +37,7 @@ if [ "${CW_BENCH:-}" = 1 ]; then
     if [ "${CW_ACTIVE:-0}" = 1 ]; then
         chromium --version
         unshare --user --map-root-user --pid --net --fork true || echo "Nested namespaces unavailable"
-        chromium --enable-logging=stderr --disable-crash-reporter --no-first-run --no-default-browser-check --disable-background-networking --user-data-dir=/tmp/cw-profile file:///opt/task.html &
+        (timeout -k 1 15 strace -f -e trace=chroot,capset,unshare,seccomp,prctl,clone,clone3,write,sendmsg -s 80 -o /tmp/start.log chromium --enable-logging=stderr --disable-crash-reporter --no-first-run --no-default-browser-check --disable-background-networking --user-data-dir=/tmp/cw-profile file:///opt/task.html || :; grep -E "EPERM|EACCES|SIGSYS|SIGABRT|SIGTRAP|chroot|unshare|FATAL" /tmp/start.log | head -25; tail -10 /tmp/start.log) &
         browser=$!
         x11vnc -norc -viewonly -noremote -nosel -localhost -nopw -forever -noxdamage -quiet &
         viewer=$!
