@@ -116,3 +116,7 @@ python3 desk/deploy/debian/login.py uninstall
 Unregister is system-wide; uninstall only clears this user's active native release pointers and retains the release files. `python3 desk/deploy/debian/login.py rollback` restores a previous native install when available. Do not remove XFCE during alpha testing.
 
 The Apps sidebar, Super+Space and native application menu now share desk-launch. It discovers desktop entries when gtk-launch is available, otherwise lists executable names through dmenu, without shell evaluation. The separately tested fuzzy dmenu binary can optionally be installed as desk-dmenu on PATH (not bundled by this registration change). XFCE key grabs and shared application services can still complicate nested sessions; the new login option avoids relying on Xephyr for daily testing.
+
+## Native readiness and VirtualBox acceptance
+
+Run `python3 desk/deploy/debian/doctor.py --build build/dark` before native installation and `python3 desk/deploy/debian/doctor.py` after registration, as the normal user. It checks the reference OS, executable format, dependencies, active-release checksum, registration contents/modes and fallback session; it does not change the machine. `--json` provides a structured report. Follow [the VirtualBox acceptance gate](validation/virtualbox.md) for actual login and usability testing. A passing doctor report is not an MVP release.

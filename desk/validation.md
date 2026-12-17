@@ -24,3 +24,7 @@ Two-second samples of window manager, Python session supervisor, optional panel 
 7. Confirm install, rollback and uninstall; test at least seven days without relying on another desktop.
 
 No Nix deployment, multi-monitor sidebar, titlebar controls, lock/power integration or real-device tests yet. MAIN and DEV remain unchanged. Alpha is usable for nested testing, not a completed daily-driver MVP.
+
+## Native login test (CI)
+
+[Run 50090949313](https://github.com/jonesydotexe/anthrosoftware/actions/runs/50090949313) passed the registered wrapper as an ordinary user on Xvfb, including keyboard and sidebar launcher routing. It did not launch LightDM or VirtualBox. [VirtualBox acceptance gate](validation/virtualbox.md) records the remaining manual tests, not observed results.

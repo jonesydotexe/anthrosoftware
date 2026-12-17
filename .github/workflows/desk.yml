@@ -37,6 +37,8 @@ jobs:
           useradd -m deskci
           runuser -u deskci -- python3 desk/deploy/debian/login.py install --build /tmp/desk-dwm
           test -f /usr/share/xsessions/commonworks-desk.desktop
+          runuser -u deskci -- python3 desk/deploy/debian/doctor.py --build /tmp/desk-dwm --offline
+          runuser -u deskci -- python3 desk/deploy/debian/doctor.py --offline
           runuser -u deskci -- xvfb-run -a -s '-screen 0 1280x800x24' python3 desk/tests/smoke.py --login --custom --panel
           python3 desk/deploy/debian/login.py unregister
           test ! -e /usr/share/xsessions/commonworks-desk.desktop
