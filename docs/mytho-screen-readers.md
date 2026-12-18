@@ -48,6 +48,10 @@ The emulator used injected keys with audio disabled. The evidence concerns speec
 
 A [WebKit check](https://github.com/jonesydotexe/anthrosoftware/actions/runs/50344706895/job/155306142115) found keyboard focus on Continuous at y=268–315 in a viewport only 239 CSS pixels high. The regression now forces a late scroll to Options after two animation frames. With the previous app.js this reproduced the same coordinates locally. The fix checks the focused control again after 250 ms and cancels the delayed check on further input. The new case passed 12 consecutive WebKit trials in separate pages and a Chromium check. The reader workflows also run when app.js changes.
 
+## Repeat after the focus fix
+
+The [Android repeat](https://github.com/jonesydotexe/anthrosoftware/actions/runs/50345276769/job/155313608993) on 00441db captured all four control names with Chrome in front. The preceding attempt captured an Android launcher error dialog and was excluded. The [Windows reader](https://github.com/jonesydotexe/anthrosoftware/actions/runs/50345276775/job/155308118589) passed. A [Mac repeat](https://github.com/jonesydotexe/anthrosoftware/actions/runs/50345276775/job/155328511747) captured a startup hint without the theme name on first focus. The desktop test now establishes focus on the Options link before tabbing to Light mode. It checks both focus positions and still requires the name in the reader output.
+
 ## Physical handset coverage
 
 No iPhone, iPad, Android handset or authenticated physical-device lab was available. iOS Safari with VoiceOver, Android Chrome on hardware, touch exploration, rotation and real audio output are unverified. The desktop and emulator records apply only to their named platforms. This is a focused regression test, not an accessibility certification.

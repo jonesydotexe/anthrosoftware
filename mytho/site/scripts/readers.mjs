@@ -31,7 +31,12 @@ try{
   await page.bringToFront();
   const focus=selector=>()=>page.locator(selector).focus();
   const press=key=>()=>page.keyboard.press(key);
-  await hear('theme',focus('#theme'),/light mode/i);
+  // Establish a known position after reader startup, then test a real Tab.
+  const options=page.locator('nav a[href="#options"]');
+  await reader.capture(()=>options.focus(),{capture:true,timeout:10000});
+  assert(await options.evaluate(el=>el===document.activeElement));
+  await hear('theme',press('Tab'),/light mode/i);
+  assert(await page.locator('#theme').evaluate(el=>el===document.activeElement));
   await hear('activate theme',press('Space'),/^(?!.*\bnot (pressed|selected)\b).*\b(pressed|selected)\b/is);
   assert.equal(await page.locator('#theme').getAttribute('aria-pressed'),'true');
   await hear('forward',press('Tab'),/continuous/i);
