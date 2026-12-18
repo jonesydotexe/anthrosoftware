@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
+import {setTimeout as delay} from 'node:timers/promises';
 import {chromium} from 'playwright';
 import {screenReader as reader} from '@guidepup/guidepup';
 
@@ -12,6 +13,8 @@ const server=spawn(process.platform==='win32'?'python':'python3', ['-u','-m','ht
 let browser;
 const failures=[];
 async function hear(label, action, expected){
+ // Allow VoiceOver's delayed usage hint to finish before moving focus again.
+ if(process.platform==='darwin')await delay(2500);
  const {spokenPhrase}=await reader.capture(action,{capture:true,timeout:10000});
  console.log(JSON.stringify({label,spokenPhrase}));
  if(!expected.test(spokenPhrase))failures.push(label);
@@ -29,11 +32,12 @@ try{
   const focus=selector=>()=>page.locator(selector).focus();
   const press=key=>()=>page.keyboard.press(key);
   await hear('theme',focus('#theme'),/light mode/i);
-  await hear('activate theme',press('Space'),/pressed|selected|checked|\bon\b/i);
+  await hear('activate theme',press('Space'),/^(?!.*\bnot (pressed|selected)\b).*\b(pressed|selected)\b/is);
   assert.equal(await page.locator('#theme').getAttribute('aria-pressed'),'true');
   await hear('forward',press('Tab'),/continuous/i);
-  await hear('next',press('Tab'),/discrete/i);
+  await hear('next',press('Tab'),/discrete.*\b(pressed|selected)\b/is);
   await hear('reverse',press('Shift+Tab'),/continuous/i);
+  assert(await page.locator('#scroll-on').evaluate(el=>el===document.activeElement));
   await page.locator('nav a[href="#changelog"]').click();
   await page.locator('#change-project option[value="nlhe.poker"]').waitFor({state:'attached'});
   await hear('project',focus('#change-project'),/project/i);

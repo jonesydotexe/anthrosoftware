@@ -3,7 +3,10 @@ on:
   push:
     branches: [dev]
     paths:
-      - 'mytho/site/**'
+      - 'mytho/site/index.html'
+      - 'mytho/site/src/**'
+      - 'mytho/site/portfolio/**'
+      - 'mytho/site/scripts/readers.mjs'
       - 'mytho/design/**'
       - '.github/workflows/mytho-readers.yml'
 permissions:
