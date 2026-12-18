@@ -34,7 +34,7 @@ Omitting the engine selects Chromium. The test reads the repository taxonomy and
 
 The [desktop device and accessibility review](../docs/mytho-device-review.md) covers native macOS Safari, the interactive Edge keyboard and zoom checks, and their limitations.
 
-See the [screen reader evidence](../docs/mytho-screen-readers.md) for Windows NVDA, macOS VoiceOver, Android emulator TalkBack and physical handset coverage limits.
+See the [screen reader evidence](../docs/mytho-screen-readers.md) for Windows NVDA, macOS VoiceOver and the initial Android keyboard checks. The [mobile test record](../docs/mytho-mobile.md) covers iOS Simulator, VoiceOver, Android TalkBack gestures, rotation and filter announcements.
 
 ## Data refresh
 
