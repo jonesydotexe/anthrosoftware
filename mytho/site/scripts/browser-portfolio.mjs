@@ -58,6 +58,7 @@ await page.locator('#change-records > details').first().waitFor();
 await page.selectOption('#change-project','nlhe.poker');
 assert((await page.locator('#change-records > details').count())>0);
 await page.selectOption('#change-category','security');
+assert.equal(await page.locator('#changelog [role=status]').innerText(),'0 entries');
 assert.equal(await page.locator('#change-records > details').count(),0);
 await page.selectOption('#change-category','');
 assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'changelog overflow '+width);
@@ -102,7 +103,10 @@ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)
 for(const theme of ['dark','light']){
  if(theme==='light'){
   await page.locator('nav a[href="#options"]').click();
-  await page.locator('#theme').click();
+  const toggle=page.getByRole('button',{name:'light mode',exact:true});
+  assert.equal(await toggle.getAttribute('aria-pressed'),'false');
+  await toggle.press('Space');
+  assert.equal(await toggle.getAttribute('aria-pressed'),'true');
   await page.locator('nav a[href="#development"]').click();
   await aide.waitFor({state:'visible'});
  }
@@ -122,4 +126,18 @@ for(const theme of ['dark','light']){
 assert.deepEqual(errors,[]);
 await page.close();console.log('Passed viewport '+width+'x'+height);
 }
+// Approximate the small CSS viewport of a zoomed desktop browser.
+const zoom=await browser.newPage({viewport:{width:475,height:239}});
+await zoom.goto('http://127.0.0.1:'+server.address().port+'/site/index.html#options');
+await zoom.locator('#theme').focus();
+for(const [key,id] of [['Tab','scroll-on'],['Tab','scroll-off'],['Shift+Tab','scroll-on']]){
+ await zoom.keyboard.press(key);
+ assert(await zoom.locator('#'+id).evaluate(el=>{
+  const r=el.getBoundingClientRect();
+  return document.activeElement===el && r.top>=0 && r.bottom<=innerHeight &&
+   document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el;
+ }),id+' focus obscured after '+key);
+}
+await zoom.close();
+console.log('Keyboard focus passed at 475x239');
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
