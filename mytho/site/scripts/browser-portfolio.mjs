@@ -8,12 +8,40 @@ const root=resolve('..'),types={'.html':'text/html','.js':'text/javascript','.cs
 const server=createServer(async(req,res)=>{try{const p=resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!p.startsWith(root+sep))throw Error('path');res.setHeader('Content-Type',types[extname(p)]||'text/plain');res.end(await readFile(p))}catch{res.statusCode=404;res.end()}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const projects=JSON.parse(await readFile('portfolio/projects.json','utf8'));
+const {domains}=JSON.parse(await readFile('../../core/taxonomy.json','utf8'));
+async function checkAccessibility(page, label) {
+ // axe 4.11 re-fetches nested CSS imports via XHR relative to the document.
+ // Resolve only those scanner requests against the importing stylesheet.
+ const pattern=/\/site\/(core|components)\/[^/]+\.css$/;
+ const resolveImport=route=>{
+  const req=route.request();
+  if(req.resourceType()!=='xhr')return route.continue();
+  return route.continue({url:req.url().replace('/site/','/design/')});
+ };
+ await page.route(pattern,resolveImport);
+ const result=await page.evaluate(async()=> (await window.axe.run()).violations.map(v=>({
+  id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)
+ }))).finally(()=>page.unroute(pattern,resolveImport));
+ assert.deepEqual(result,[],label+' '+JSON.stringify(result));
+}
 let browser;
 try{
 browser=await chromium.launch();
+console.log('Chromium '+browser.version()+' / axe '+axe.version);
 for(const [width,height] of [[360,800],[800,360],[768,1024],[1080,1920],[1920,1080]]){
 const page=await browser.newPage({viewport:{width,height}});
+const errors=[];
+const styles=new Set();
+page.on('response',r=>{
+ if(r.request().resourceType()==='stylesheet' && r.ok())styles.add(new URL(r.url()).pathname);
+});
+page.on('pageerror',error=>errors.push(error.message));
+page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
+page.on('requestfailed',r=>errors.push(r.url()));
 await page.goto('http://127.0.0.1:'+server.address().port+'/site/index.html#devsecops');
+for(const path of ['style','core/parameters','core/geometry','core/base','components/controls','components/panels']){
+ assert(styles.has('/design/'+path+'.css'),'Missing shared stylesheet: '+path);
+}
 await page.locator('#audit-records > details').first().waitFor();
 assert.equal(await page.locator('#audit-records > details').count(),projects.length);
 assert.deepEqual(await page.locator('#audit-records > details > summary').allTextContents(),projects.map(p=>p.name+' · '+(p.version||'unverified')));
@@ -29,8 +57,7 @@ assert.equal(await page.locator('#change-records > details').count(),0);
 await page.selectOption('#change-category','');
 assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'changelog overflow '+width);
 await page.addScriptTag({content:axe.source});
-const result=await page.evaluate(async()=>await window.axe.run());
-assert.equal(result.violations.length,0,JSON.stringify(result.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)}))));
+await checkAccessibility(page,'changelog');
 await page.locator('nav a[href="#development"]').click();
 const aide=page.locator('#development .aide');
 await page.waitForURL(url=>url.hash==='#development',{timeout:5000});
@@ -67,6 +94,27 @@ for(let i=0;i<definitions.length;i++){
  assert(Math.abs((rect.x+rect.width/2)-(cellRect.x+cellRect.width/2))<1,name+' central alignment');
 }
 assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'aide overflow '+width);
+for(const theme of ['dark','light']){
+ if(theme==='light'){
+  await page.locator('nav a[href="#options"]').click();
+  await page.locator('#theme').click();
+  await page.locator('nav a[href="#development"]').click();
+  await aide.waitFor({state:'visible'});
+ }
+ assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),theme);
+ const rows=page.locator('#development .project');
+ assert.equal(await rows.count(),domains.length);
+ for(const [i,domain] of domains.entries()){
+  const row=rows.nth(i);
+  assert.equal(await row.locator('h2').innerText(),domain.product);
+  const labels=row.locator('.tools-subheader span');
+  assert.deepEqual(await labels.allInnerTexts(),domain.categories.map(c=>c.name));
+  for(const label of await labels.all())assert(await label.isVisible());
+ }
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),theme+' overflow '+width);
+ await checkAccessibility(page,'development '+theme);
+}
+assert.deepEqual(errors,[]);
 await page.close();console.log('Passed viewport '+width+'x'+height);
 }
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
