@@ -28,7 +28,7 @@ def rotate(page, angle):
     expect(page.locator("#scroll-on")).to_have_attribute("aria-pressed", "true")
 
 
-def hear(label, action, expected, *, focus=False):
+def hear(label, action, expected, *, event="TYPE_VIEW_ACCESSIBILITY_FOCUSED"):
     # Only accept new reader fragments produced during this interaction.
     time.sleep(1)
     offset = speech.stat().st_size
@@ -38,7 +38,7 @@ def hear(label, action, expected, *, focus=False):
         time.sleep(.4)
         lines = speech.read_bytes()[offset:].decode(errors="replace").splitlines()
         phrases = [m[1] for line in lines
-                   if (not focus or "TYPE_VIEW_ACCESSIBILITY_FOCUSED" in line)
+                   if event in line
                    and (m := re.search(r'Speaking fragment text="(.*?)", utteranceId=', line))]
         if any(re.search(expected, phrase, re.I) for phrase in phrases):
             print(label, phrases)
@@ -62,9 +62,10 @@ def double_tap():
 
 def gestures(page):
     page.locator("#theme").focus()
-    hear("Keyboard anchor", lambda: page.keyboard.press("Tab"), "^continuous$", focus=True)
-    hear("Swipe right", lambda: contact(280, 830, 10), "^discrete$", focus=True)
-    hear("Swipe left", lambda: contact(830, 280, 10), "^continuous$", focus=True)
+    hear("Keyboard anchor", lambda: page.keyboard.press("Tab"), "^continuous$")
+    hear("Swipe right", lambda: contact(280, 830, 10), "^discrete$")
+    hear("Swipe left", lambda: contact(830, 280, 10), "^continuous$")
+    expect(page.locator("#scroll-on")).to_have_attribute("aria-pressed", "false")
     double_tap()
     expect(page.locator("#scroll-on")).to_have_attribute("aria-pressed", "true")
     print("Double tap selected continuous")
@@ -88,7 +89,7 @@ def filters(page):
         control.focus()
         try:
             hear("Filter " + (value or "reset"), lambda: control.select_option(value),
-                 rf"\b{total} entries\b")
+                 rf"^{total} entries$", event="TYPE_ANNOUNCEMENT")
         except AssertionError as error:
             print("Missing count announcement", error)
             missing.append(total)

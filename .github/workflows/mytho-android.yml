@@ -4,6 +4,8 @@ on:
     branches: [dev]
     paths:
       - 'mytho/site/index.html'
+      - 'mytho/site/portfolio/changelog.json'
+      - 'mytho/design/**'
       - 'mytho/site/src/app.js'
       - 'mytho/site/src/portfolio.js'
       - 'mytho/site/scripts/android.py'
