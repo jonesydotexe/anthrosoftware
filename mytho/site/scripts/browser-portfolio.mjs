@@ -129,14 +129,23 @@ await page.close();console.log('Passed viewport '+width+'x'+height);
 // Approximate the small CSS viewport of a zoomed desktop browser.
 const zoom=await browser.newPage({viewport:{width:475,height:239}});
 await zoom.goto('http://127.0.0.1:'+server.address().port+'/site/index.html#options');
-await zoom.locator('#theme').focus();
-for(const [key,id] of [['Tab','scroll-on'],['Tab','scroll-off'],['Shift+Tab','scroll-on']]){
- await zoom.keyboard.press(key);
- assert(await zoom.locator('#'+id).evaluate(el=>{
+async function checkFocus(id){
+ await zoom.waitForFunction(id=>{
+  const el=document.getElementById(id);
   const r=el.getBoundingClientRect();
   return document.activeElement===el && r.top>=0 && r.bottom<=innerHeight &&
    document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el;
- }),id+' focus obscured after '+key);
+ },id,{timeout:5000}).catch(async error=>{
+  const actual=await zoom.evaluate(()=>[document.activeElement.id,document.activeElement.getBoundingClientRect().toJSON()]);
+  throw new Error('Expected visible focus on '+id+', got '+JSON.stringify(actual),{cause:error});
+ });
+}
+// Let the initial fragment and first control settle before pressing Tab.
+await zoom.locator('#theme').focus();
+await checkFocus('theme');
+for(const [key,id] of [['Tab','scroll-on'],['Tab','scroll-off'],['Shift+Tab','scroll-on']]){
+ await zoom.keyboard.press(key);
+ await checkFocus(id);
 }
 await zoom.close();
 console.log('Keyboard focus passed at 475x239');

@@ -32,6 +32,8 @@ done
 
 Omitting the engine selects Chromium. The test reads the repository taxonomy and serves the integrated Mytho directory over loopback. It checks five viewports per engine, including the changelog and the development matrix in both themes. See the [Linux and browser evidence](../docs/linux-browsers.md) for the tested revisions and scope.
 
+The [desktop device and accessibility review](../docs/mytho-device-review.md) covers native macOS Safari, the interactive Edge keyboard and zoom checks, and their limitations.
+
 ## Data refresh
 
 The portfolio reads local JSON snapshots. Historical links, metrics and assessment dates describe the original projects. They do not certify this copy.
