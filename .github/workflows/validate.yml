@@ -8,6 +8,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node --check app.js
+      - name: Record Linux environment and replay every operation
+        run: |
+          uname -srmo
+          python3 --version
+          python3 tests/portfolio.py --replay
       - run: python3 tests/taxonomy.py
       - name: Check homepage against README and taxonomy
         run: |
@@ -19,6 +24,47 @@ jobs:
           count = sum(len(d["categories"]) for d in json.loads(read("core/taxonomy.json"))["domains"])
           assert f"<small>v{version} · {count} command-line prototypes</small>" in read("index.html")
           PY
+  mytho:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    defaults:
+      run:
+        working-directory: mytho/site
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate portfolio and install pinned browser tools
+        run: |
+          node --version
+          node scripts/validate-portfolio.mjs
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1 axe-core@4.11.0
+          ./node_modules/.bin/playwright install --with-deps ${{ matrix.engine }}
+      - run: node scripts/browser-portfolio.mjs ${{ matrix.engine }}
+  safari:
+    runs-on: macos-15
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run desktop Safari with Apple's WebDriver
+        run: |
+          sw_vers
+          /usr/bin/safaridriver --version
+          sudo /usr/bin/safaridriver --enable
+          python -m pip install selenium==4.34.2
+          python mytho/site/scripts/safari.py
   workstations:
     runs-on: ubuntu-latest
     timeout-minutes: 5
