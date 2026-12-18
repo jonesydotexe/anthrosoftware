@@ -1,9 +1,13 @@
-import {chromium} from 'playwright';
+import {chromium,firefox,webkit} from 'playwright';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import assert from 'node:assert/strict';
 import axe from 'axe-core';
+const engine=process.argv[2]??'chromium';
+const browsers={chromium,firefox,webkit};
+assert(Object.hasOwn(browsers,engine) && process.argv.length<=3,
+ 'Usage: node scripts/browser-portfolio.mjs [chromium|firefox|webkit]');
 const root=resolve('..'),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json'};
 const server=createServer(async(req,res)=>{try{const p=resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!p.startsWith(root+sep))throw Error('path');res.setHeader('Content-Type',types[extname(p)]||'text/plain');res.end(await readFile(p))}catch{res.statusCode=404;res.end()}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -26,10 +30,11 @@ async function checkAccessibility(page, label) {
 }
 let browser;
 try{
-browser=await chromium.launch();
-console.log('Chromium '+browser.version()+' / axe '+axe.version);
+browser=await browsers[engine].launch();
+console.log(engine+' '+browser.version()+' / axe '+axe.version);
 for(const [width,height] of [[360,800],[800,360],[768,1024],[1080,1920],[1920,1080]]){
 const page=await browser.newPage({viewport:{width,height}});
+console.log('Testing '+width+'x'+height);
 const errors=[];
 const styles=new Set();
 page.on('response',r=>{
