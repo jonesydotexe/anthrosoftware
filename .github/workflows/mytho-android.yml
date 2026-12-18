@@ -7,6 +7,7 @@ on:
       - 'mytho/site/src/app.js'
       - 'mytho/site/src/portfolio.js'
       - 'mytho/site/scripts/android.py'
+      - 'mytho/site/scripts/emulator_controller.proto'
       - '.github/workflows/mytho-android.yml'
       - 'mytho/site/scripts/talkback.sh'
 permissions:
@@ -33,7 +34,13 @@ jobs:
         with:
           gradle-version: '8.13'
           cache-disabled: true
+      - uses: actions/cache/restore@v4
+        id: reader
+        with:
+          path: android-reader/build/outputs/apk/phone/debug/*.apk
+          key: talkback-phone-229212fdf5842191d0a93fc95d9ca1423b346866-verbose-no-tutorial-v1
       - name: Build Google's phone debug variant with verbose diagnostic output
+        if: steps.reader.outputs.cache-hit != 'true'
         working-directory: android-reader
         run: |
           cat version.gradle
@@ -41,13 +48,18 @@ jobs:
           git grep -l 'name="skip_tutorial_in_launching"' -- '*.xml' | xargs sed -i -E 's/(name="skip_tutorial_in_launching"[^>]*>)false/\1true/'
           git diff -- '*.xml'
           gradle --no-daemon --max-workers=2 :assemblePhoneDebug
+      - uses: actions/cache/save@v4
+        if: steps.reader.outputs.cache-hit != 'true'
+        with:
+          path: android-reader/build/outputs/apk/phone/debug/*.apk
+          key: ${{ steps.reader.outputs.cache-primary-key }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Install the emulator client and browser test tools
         run: |
           python -m pip install grpcio-tools==1.76.0 playwright==1.56.0
-          lib="$ANDROID_HOME/emulator/lib"
+          lib="mytho/site/scripts"
           python -m grpc_tools.protoc -I "$lib" --python_out="$RUNNER_TEMP" --grpc_python_out="$RUNNER_TEMP" "$lib/emulator_controller.proto"
       - name: Run only on a disposable virtual phone
         env:
