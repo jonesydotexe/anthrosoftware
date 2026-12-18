@@ -13,7 +13,7 @@ test -s "$ANDROID_AVD_HOME/mytho.avd/config.ini"
 printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n' "$ANDROID_AVD_HOME/mytho.avd" >"$ANDROID_AVD_HOME/mytho.ini"
 emulator -list-avds | grep -x mytho
 sudo setfacl -m "u:$(id -un):rw" /dev/kvm
-emulator -avd mytho -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -port 5554 >"$RUNNER_TEMP/boot.log" 2>&1 &
+emulator -avd mytho -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -port 5554 -grpc 8554 >"$RUNNER_TEMP/boot.log" 2>&1 &
 vm=$!
 python3 -m http.server 8787 --bind 127.0.0.1 --directory mytho &
 web=$!
@@ -39,7 +39,18 @@ adb shell settings put secure accessibility_enabled 1
 sleep 20
 adb shell am start -W -a android.intent.action.VIEW -d 'http://127.0.0.1:8787/site/#options' com.android.chrome
 sleep 10
-adb shell dumpsys window | grep mCurrentFocus || true
+for i in {1..4}; do
+  window=$(adb shell dumpsys window | grep mCurrentFocus || true)
+  echo "$window"
+  if [[ $window == *"Application Not Responding: com.google.android.apps.nexuslauncher"* ]]; then
+    adb shell am force-stop com.google.android.apps.nexuslauncher
+    adb shell am start -W -a android.intent.action.VIEW -d 'http://127.0.0.1:8787/site/#options' com.android.chrome
+    sleep 8
+  else
+    break
+  fi
+done
+[[ $window == *ChromeTabbedActivity* ]]
 phrases="$RUNNER_TEMP/phrases"
 adb logcat -v brief -e 'Speaking fragment text=' >"$RUNNER_TEMP/speech.log" &
 logger=$!
@@ -58,6 +69,8 @@ for i in {1..5}; do
   sleep 3
   if seen 'light mode' && (( i >= 3 )); then break; fi
 done
+adb forward tcp:9222 localabstract:chrome_devtools_remote
+PYTHONPATH="$RUNNER_TEMP" python3 -u mytho/site/scripts/android.py
 kill "$logger" || true
 grep -i 'Speaking fragment text=' "$RUNNER_TEMP/speech.log" >"$phrases" || true
 cat "$phrases"

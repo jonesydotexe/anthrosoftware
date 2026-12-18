@@ -5,6 +5,8 @@ on:
     paths:
       - 'mytho/site/index.html'
       - 'mytho/site/src/app.js'
+      - 'mytho/site/src/portfolio.js'
+      - 'mytho/site/scripts/android.py'
       - '.github/workflows/mytho-android.yml'
       - 'mytho/site/scripts/talkback.sh'
 permissions:
@@ -39,6 +41,14 @@ jobs:
           git grep -l 'name="skip_tutorial_in_launching"' -- '*.xml' | xargs sed -i -E 's/(name="skip_tutorial_in_launching"[^>]*>)false/\1true/'
           git diff -- '*.xml'
           gradle --no-daemon --max-workers=2 :assemblePhoneDebug
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the emulator client and browser test tools
+        run: |
+          python -m pip install grpcio-tools==1.76.0 playwright==1.56.0
+          lib="$ANDROID_HOME/emulator/lib"
+          python -m grpc_tools.protoc -I "$lib" --python_out="$RUNNER_TEMP" --grpc_python_out="$RUNNER_TEMP" "$lib/emulator_controller.proto"
       - name: Run only on a disposable virtual phone
         env:
           TEST_DESKTOP: ${{ runner.environment }}
