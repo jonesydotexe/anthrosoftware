@@ -55,6 +55,8 @@ assert(await page.locator('#audit-records > details').first().evaluate(e=>e.open
 assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'audit overflow '+width);
 await page.locator('nav a[href="#changelog"]').click();
 await page.locator('#change-records > details').first().waitFor();
+assert.equal(await page.locator('#change-records').getAttribute('aria-live'),null);
+assert.equal(await page.getByRole('status').getAttribute('aria-atomic'),'true');
 await page.selectOption('#change-project','nlhe.poker');
 assert((await page.locator('#change-records > details').count())>0);
 await page.selectOption('#change-category','security');

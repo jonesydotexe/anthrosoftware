@@ -80,12 +80,20 @@ def filters(page):
     changes = json.loads((Path(__file__).resolve().parents[1] / "portfolio/changelog.json").read_text())
     count = sum(entry["project"] == "nlhe.poker" for entry in changes)
     assert count > 0
+    expect(status).to_have_text(f"{len(changes)} entries")
+    time.sleep(3)
+    missing = []
     for control, value, total in [(project, "nlhe.poker", count), (category, "security", 0),
                                   (category, "", count)]:
         control.focus()
-        hear("Filter " + (value or "reset"), lambda: control.select_option(value),
-             rf"\b{total} entries\b")
+        try:
+            hear("Filter " + (value or "reset"), lambda: control.select_option(value),
+                 rf"\b{total} entries\b")
+        except AssertionError as error:
+            print("Missing count announcement", error)
+            missing.append(total)
         expect(status).to_have_text(f"{total} entries")
+    assert not missing, missing
 
 
 if __name__ == "__main__":

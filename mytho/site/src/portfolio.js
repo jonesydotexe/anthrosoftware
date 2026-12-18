@@ -19,6 +19,9 @@
  }
  const count=el('p');
  count.setAttribute('role','status');
+ // Announce only the count. Rebuilding the list must not read every summary.
+ count.setAttribute('aria-live','polite');
+ count.setAttribute('aria-atomic','true');
  changeRoot.before(count);
  function render(){changeRoot.replaceChildren();const filtered=changes.filter(x=>(!pf.value||x.project===pf.value)&&(!cf.value||(cf.value==='unknown'?x.category===null:x.category===cf.value)));count.textContent=filtered.length===1?'1 entry':filtered.length+' entries';for(const x of filtered){const d=add(changeRoot,'details');add(d,'summary',x.project+' · '+x.version+' · '+(x.date||'date unverified'));add(d,'p',(x.category||'unclassified')+' · '+x.summary);add(d,'p','Validation: '+(x.validation.join('; ')||'unverified')+' ('+x.validationStatus+')');add(d,'p','Limitations: '+(x.limitations.join('; ')||'not recorded'));if(x.reference)d.append(link(x.reference,'source reference'))}}
  pf.addEventListener('change',render);cf.addEventListener('change',render);render();
