@@ -24,14 +24,15 @@ final class Reader: XCTestCase {
     func testVoiceOver() throws {
         let app = XCUIApplication()
         let voice = XCUIDevice.shared.voiceOverService
+        try voice.enable()
+        defer { try? voice.disable() }
         for filters in [false, true] {
             app.launchArguments = filters ? ["-filters"] : []
             app.launch()
             let ready = filters ? app.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' entries'")).firstMatch : app.switches["light mode"].firstMatch
             guard ready.waitForExistence(timeout: 30) else { return XCTFail(app.debugDescription) }
-            try voice.enable()
-            defer { try? voice.disable() }
             XCTAssertTrue(voice.isEnabled)
+            print(voice.debugDescription)
             func read(_ command: () throws -> XCUIVoiceOverService.Output) throws -> String {
                 for _ in 0..<3 {
                     do { return try command().utterance }
@@ -46,7 +47,13 @@ final class Reader: XCTestCase {
                 ["light mode", "continuous", "discrete", "geometry guides"]
             var heard = Set<String>()
             for index in 0..<40 {
-                let phrase = try read { index == 0 ? try voice.currentSpeech() : try voice.moveForward() }
+                // An initial focus event isn't guaranteed on a freshly loaded web view.
+                let phrase: String
+                if index == 0, let initial = try? voice.currentSpeech() {
+                    phrase = initial.utterance
+                } else {
+                    phrase = try read { try voice.moveForward() }
+                }
                 print("VoiceOver forward: " + phrase)
                 for name in expected where phrase.lowercased().contains(name) {
                     heard.insert(name)

@@ -25,12 +25,15 @@ jobs:
         run: |
           xcodebuild -version
           xcrun simctl list devices available
+          udid=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for d in json.load(sys.stdin)["devices"]["com.apple.CoreSimulator.SimRuntime.iOS-27-2"] if d["name"] == "iPhone 17"))')
+          xcrun simctl bootstatus "$udid" -b
+          open -a Simulator --args -CurrentDeviceUDID "$udid"
           command -v xcodegen || brew install xcodegen
           xcodegen generate
           python3 -m http.server 8787 --bind 127.0.0.1 --directory .. &
           web=$!
           trap 'kill "$web"' EXIT
           xcodebuild test -project Portfolio.xcodeproj -scheme Portfolio \
-            -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2' \
+            -destination "platform=iOS Simulator,id=$udid" \
             -parallel-testing-enabled NO -derivedDataPath "$RUNNER_TEMP/derived" \
             -only-testing:ReaderTests
