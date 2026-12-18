@@ -65,6 +65,8 @@ try:
     verify()
     if active:
         subprocess.run([sys.executable, str(Path(__file__).with_name("viewer-test.py")), ids[0]], check=True, timeout=50)
+        from private_demo import demo
+        demo(ids[0], lambda: sample(groups[0]), os.environ.get("CW_DEMO")=="1")
     first_frames = previous_frames = frames()
     duration = int(os.environ.get("CW_SAMPLES","60"))
     if duration not in (60, 180, 300):
