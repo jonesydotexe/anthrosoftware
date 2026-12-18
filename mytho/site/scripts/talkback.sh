@@ -29,23 +29,31 @@ adb shell input keyevent 82
 adb reverse tcp:8787 tcp:8787
 adb install android-reader/build/outputs/apk/phone/debug/*.apk
 adb shell pm list packages | grep -Ei 'chrome|talkback|tts'
-adb shell settings put secure enabled_accessibility_services com.android.talkback/com.google.android.marvin.talkback.TalkBackService
-adb shell settings put secure accessibility_enabled 1
-sleep 10
-adb shell input keyevent HOME
+adb shell dumpsys package com.android.chrome | grep 'versionName=' | head -1 || true
 adb shell am set-debug-app --persistent com.android.chrome
 adb shell 'echo "chrome --no-first-run --disable-fre" > /data/local/tmp/chrome-command-line'
 adb shell am start -W -a android.intent.action.VIEW -d 'http://127.0.0.1:8787/site/#options' com.android.chrome
-sleep 6
+sleep 15
+adb shell settings put secure enabled_accessibility_services com.android.talkback/com.google.android.marvin.talkback.TalkBackService
+adb shell settings put secure accessibility_enabled 1
+sleep 20
+adb shell am start -W -a android.intent.action.VIEW -d 'http://127.0.0.1:8787/site/#options' com.android.chrome
+sleep 10
 adb shell dumpsys window | grep mCurrentFocus || true
-for i in {1..15}; do
+phrases="$RUNNER_TEMP/phrases"
+adb logcat -v brief -e 'Speaking fragment text=' >"$RUNNER_TEMP/speech.log" &
+logger=$!
+for i in {1..22}; do
   adb shell input keyevent TAB
-  sleep 1
+  sleep 2
+  if grep -qi 'Speaking fragment text=.*geometry guides' "$RUNNER_TEMP/speech.log"; then break; fi
 done
-adb logcat -d -v brief | grep -i 'Speaking fragment text=' | tail -60 >"$RUNNER_TEMP/phrases" || true
-cat "$RUNNER_TEMP/phrases"
+kill "$logger" || true
+grep -i 'Speaking fragment text=' "$RUNNER_TEMP/speech.log" >"$phrases" || true
+cat "$phrases"
+adb shell dumpsys window | grep mCurrentFocus || true
 adb shell dumpsys accessibility | grep -i 'talkback' | cut -c1-180 | head -10 || true
 adb logcat -b crash -d | tail -20
 for phrase in 'light mode' 'continuous' 'discrete' 'geometry guides'; do
-  grep -qi "$phrase" "$RUNNER_TEMP/phrases" || { echo "Missing TalkBack fragment for $phrase"; exit 1; }
+  grep -qi "$phrase" "$phrases" || { echo "Missing TalkBack fragment for $phrase"; exit 1; }
 done

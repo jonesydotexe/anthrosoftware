@@ -34,7 +34,8 @@ jobs:
         run: |
           cat version.gradle
           git grep -l 'name="pref_log_level_default"' -- '*.xml' | xargs -r sed -i -E 's/(name="pref_log_level_default"[^>]*>)[^<]+/\12/'
-          git diff --stat
+          git grep -l 'name="skip_tutorial_in_launching"' -- '*.xml' | xargs sed -i -E 's/(name="skip_tutorial_in_launching"[^>]*>)false/\1true/'
+          git diff -- '*.xml'
           gradle --no-daemon --max-workers=2 :assemblePhoneDebug
       - name: Run only on a disposable virtual phone
         env:
