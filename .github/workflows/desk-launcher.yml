@@ -15,45 +15,17 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install build dependencies
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends build-essential libx11-dev libxft-dev libxinerama-dev xvfb xauth
-      - name: Retrieve and verify source
+      - name: Build pinned fuzzy launcher
         run: |
-          python3 - <<'PY'
-          import hashlib, pathlib, tomllib, urllib.request
-          manifest = tomllib.loads(pathlib.Path("desk/launcher/sources.toml").read_text())
-          with urllib.request.urlopen(manifest["url"], timeout=30) as response:
-              data = response.read(1048576)
-          assert len(data) == manifest["size"], "Archive size mismatch"
-          assert hashlib.sha256(data).hexdigest() == manifest["sha256"], "Archive checksum mismatch"
-          pathlib.Path("dmenu.tar.gz").write_bytes(data)
-          PY
-      - name: Compile
-        run: |
-          export DMENU_SHA256=$(python3 -c 'import tomllib; print(tomllib.load(open("desk/launcher/sources.toml","rb"))["sha256"])')
-          sh desk/launcher/build.sh dmenu.tar.gz
-      - name: Check executable
-        run: desk/launcher/build/desk-dmenu -v
-      - name: Evaluate upstream fuzzy patch
-        run: |
-          python3 - <<'PY'
-          import pathlib, tomllib, urllib.request, hashlib
-          manifest = tomllib.loads(pathlib.Path("desk/launcher/sources.toml").read_text())
-          with urllib.request.urlopen(manifest["fuzzy_patch_url"], timeout=30) as response:
-              data = response.read(262144)
-          assert hashlib.sha256(data).hexdigest() == manifest["fuzzy_patch_sha256"], "Patch checksum mismatch"
-          path = pathlib.Path("desk/launcher/patches/001-fuzzy.patch")
-          path.parent.mkdir(exist_ok=True)
-          path.write_bytes(data)
-          PY
-          export DMENU_SHA256=$(python3 -c 'import tomllib; print(tomllib.load(open("desk/launcher/sources.toml","rb"))["sha256"])')
-          DESTDIR="$PWD/desk/launcher/candidate" sh desk/launcher/build.sh dmenu.tar.gz
-          desk/launcher/candidate/desk-dmenu -v
+          python3 desk/launcher/build.py "$PWD/launcher-artifact"
+          launcher-artifact/desk-dmenu -v
       - name: Install interaction test tools
         run: sudo apt-get install -y --no-install-recommends xdotool
       - name: Test interactive fuzzy selection
         run: |
           xvfb-run -a sh -eu <<'SH'
           printf 'Firefox\nTerminal\nThunar\n' > choices.txt
-          desk/launcher/candidate/desk-dmenu -i < choices.txt > selected.txt &
+          launcher-artifact/desk-dmenu -i < choices.txt > selected.txt &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           sleep 1
@@ -62,7 +34,7 @@ jobs:
           timeout 5 tail --pid="$pid" -f /dev/null
           wait "$pid"
           test "$(cat selected.txt)" = Terminal
-          desk/launcher/candidate/desk-dmenu < choices.txt > cancelled.txt &
+          launcher-artifact/desk-dmenu < choices.txt > cancelled.txt &
           pid=$!
           sleep 1
           xdotool key Escape
@@ -72,12 +44,9 @@ jobs:
           SH
       - name: Package validated candidate
         run: |
-          mkdir -p launcher-artifact
-          install -m 755 desk/launcher/candidate/desk-dmenu launcher-artifact/desk-dmenu
-          cp desk/launcher/sources.toml launcher-artifact/
           cd launcher-artifact
-          sha256sum desk-dmenu sources.toml > SHA256SUMS
-          tar -czf ../desk-launcher-linux-candidate.tar.gz desk-dmenu sources.toml SHA256SUMS
+          sha256sum desk-dmenu desk-dmenu.LICENSE desk-dmenu-source/* > SHA256SUMS
+          tar -czf ../desk-launcher-linux-candidate.tar.gz desk-dmenu desk-dmenu.LICENSE desk-dmenu-source SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: desk-launcher-linux-candidate

@@ -32,23 +32,33 @@ def main():
     p.add_argument("--effects", action="store_true")
     p.add_argument("--panel", action="store_true")
     p.add_argument("--login", action="store_true")
+    p.add_argument("--fuzzy", action="store_true", help="exercise bundled picker with real typing")
+    p.add_argument("--xdg-launcher", action="store_true", help="exercise real desktop entries with gtk-launch")
     args = p.parse_args()
     import tempfile
     with tempfile.TemporaryDirectory() as prefs:
         local = os.environ | {"DESK_CONFIG_HOME": prefs}
         if args.custom:
-            # Test both routes with a deterministic menu selection, not synthetic key-only assertions.
+            # A probe records the DISPLAY used by an actual launched executable.
             probe_dir = Path(prefs) / "probe-bin"
             probe_dir.mkdir()
             selection = probe_dir / "desk-dmenu"
-            selection.write_text("#!/bin/sh\ncat >/dev/null\nprintf 'desk-probe\\n'\n")
-            executable = probe_dir / "desk-probe"
+            if not args.fuzzy:
+                selection.write_text("#!/bin/sh\ncat >/dev/null\nprintf 'desk-probe-zz\\n'\n")
+                selection.chmod(0o755)
+            executable = probe_dir / "desk-probe-zz"
             executable.write_text('#!/bin/sh\nprintf "%s\\n" "$DISPLAY" >> "$DESK_PROBE_FILE"\n')
-            for path in (selection, executable):
-                path.chmod(0o755)
+            executable.chmod(0o755)
             probe_file = Path(prefs) / "launches"
-            local |= {"PATH": str(probe_dir) + os.pathsep + os.environ["PATH"],
-                      "DESK_PROFILE": "minimal", "DESK_PROBE_FILE": str(probe_file)}
+            local |= {"PATH": os.environ["PATH"] if args.xdg_launcher else str(probe_dir) + os.pathsep + os.environ["PATH"],
+                      "DESK_PROFILE": "standard" if args.xdg_launcher else "minimal",
+                      "DESK_PROBE_FILE": str(probe_file), "XDG_CACHE_HOME": str(Path(prefs) / "cache")}
+            Path(local["XDG_CACHE_HOME"]).mkdir()
+            if args.xdg_launcher:
+                local["XDG_DATA_HOME"] = str(Path(prefs) / "data")
+                desktop = Path(local["XDG_DATA_HOME"]) / "applications" / "desk-probe-zz.desktop"
+                desktop.parent.mkdir(parents=True)
+                desktop.write_text(f"[Desktop Entry]\nType=Application\nName=Desk Probe Zulu Zulu\nExec={executable}\nTerminal=false\n")
 
         command = ["/usr/local/bin/commonworks-desk-login"] if args.login else [sys.executable, str(BASE / "deskctl.py"), "start", "--wm", args.wm, "--terminal"] + (["--panel"] if args.panel else [])
         proc = subprocess.Popen(command, env=local,
@@ -72,13 +82,30 @@ def main():
                 run("xdotool", "mousemove", "50", "70", "click", "1")
                 wait_for(lambda: len(run("xdotool", "search", "--class", "XTerm").splitlines()) >= 2)
             if args.custom:
+                def choose():
+                    if args.fuzzy:
+                        wait_for(lambda: run("xdotool", "search", "--onlyvisible", "--class", "^dmenu$"))
+                        time.sleep(.25)
+                        run("xdotool", "type", "--delay", "70", "dskprbzz")
+                        run("xdotool", "key", "Return")
                 run("xdotool", "key", "super+space")
+                choose()
                 wait_for(lambda: probe_file.exists() and len(probe_file.read_text().splitlines()) == 1)
                 assert probe_file.read_text().strip() == local["DISPLAY"]
                 if args.panel:
                     run("xdotool", "mousemove", "50", "30", "click", "1")
+                    choose()
                     wait_for(lambda: len(probe_file.read_text().splitlines()) == 2)
                     assert all(line == local["DISPLAY"] for line in probe_file.read_text().splitlines())
+                if args.fuzzy:
+                    count = len(probe_file.read_text().splitlines())
+                    run("xdotool", "key", "super+space")
+                    wait_for(lambda: run("xdotool", "search", "--onlyvisible", "--class", "^dmenu$"))
+                    run("xdotool", "key", "Escape")
+                    wait_for(lambda: subprocess.run(
+                        ["xdotool", "search", "--onlyvisible", "--class", "^dmenu$"],
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 1)
+                    assert len(probe_file.read_text().splitlines()) == count
                 before = len(run("xdotool", "search", "--class", "XTerm").splitlines())
                 run("xdotool", "key", "super+Return")
                 wait_for(lambda: len(run("xdotool", "search", "--class", "XTerm").splitlines()) > before)

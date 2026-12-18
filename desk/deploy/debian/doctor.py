@@ -33,8 +33,8 @@ def release_files(target):
     files = contents(target / "build", target / "desk")
     candidate = target / "desk/bin/desk-dmenu"
     if candidate.is_file():
-        if not os.access(candidate, os.X_OK):
-            raise ValueError("installed desk-dmenu is not executable")
+        if not os.access(candidate, os.X_OK) or not amd64_elf(candidate):
+            raise ValueError("installed desk-dmenu is not an executable amd64 ELF")
         files["desk/bin/desk-dmenu"] = candidate
     if any(path.is_symlink() or not path.is_file() for path in files.values()):
         raise ValueError("release contains a missing or redirected file")
