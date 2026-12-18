@@ -19,7 +19,18 @@ node --check src/portfolio.js
 node scripts/validate-portfolio.mjs
 ```
 
-For the optional browser checks, install Playwright 1.56.1, Chromium and axe-core 4.11.0, then run `node scripts/browser-portfolio.mjs` from the same directory.
+The [validation workflow](../.github/workflows/validate.yml) runs each engine separately on Ubuntu 24.04. To reproduce from `mytho/site` in a disposable checkout with Node.js 24, run the following. Playwright's `--with-deps` installs system dependencies and can require elevated privileges.
+
+```sh
+set -eu
+npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1 axe-core@4.11.0
+./node_modules/.bin/playwright install --with-deps chromium firefox webkit
+for engine in chromium firefox webkit; do
+  node scripts/browser-portfolio.mjs "$engine"
+done
+```
+
+Omitting the engine selects Chromium. The test reads the repository taxonomy and serves the integrated Mytho directory over loopback. It checks five viewports per engine, including the changelog and the development matrix in both themes. See the [Linux and browser evidence](../docs/linux-browsers.md) for the tested revisions and scope.
 
 ## Data refresh
 
