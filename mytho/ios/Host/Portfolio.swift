@@ -4,7 +4,16 @@ import WebKit
 @main
 struct Portfolio: App {
     var body: some Scene {
-        WindowGroup { Preview() }
+        WindowGroup {
+            if ProcessInfo.processInfo.arguments.contains("-probe") {
+                VStack {
+                    Text("Native start")
+                    Button("Native next") {}
+                }
+            } else {
+                Preview()
+            }
+        }
     }
 }
 

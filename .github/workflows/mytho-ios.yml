@@ -13,7 +13,7 @@ permissions:
 jobs:
   simulator:
     runs-on: xcode-27
-    timeout-minutes: 18
+    timeout-minutes: 25
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
@@ -30,7 +30,16 @@ jobs:
           python3 -m http.server 8787 --bind 127.0.0.1 --directory .. &
           web=$!
           trap 'kill "$web"' EXIT
-          xcodebuild test -project Portfolio.xcodeproj -scheme Portfolio \
-            -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2' \
-            -parallel-testing-enabled NO -derivedDataPath "$RUNNER_TEMP/derived" \
-            -only-testing:ReaderTests
+          udid=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for d in json.load(sys.stdin)["devices"]["com.apple.CoreSimulator.SimRuntime.iOS-27-2"] if d["name"] == "iPhone 17"))')
+          xcrun simctl boot "$udid"
+          open -a Simulator --args -CurrentDeviceUDID "$udid"
+          args=(-project Portfolio.xcodeproj -scheme Portfolio
+            -destination "platform=iOS Simulator,id=$udid"
+            -parallel-testing-enabled NO -derivedDataPath "$RUNNER_TEMP/derived")
+          xcodebuild build-for-testing "${args[@]}"
+          xcrun simctl bootstatus "$udid"
+          # Warm up WebKit outside XCTest's application launch timeout.
+          xcrun simctl install "$udid" "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/Portfolio.app"
+          xcrun simctl launch "$udid" org.commonworks.tests.Portfolio
+          sleep 30
+          xcodebuild test-without-building "${args[@]}" -only-testing:ReaderTests

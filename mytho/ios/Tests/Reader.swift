@@ -26,10 +26,13 @@ final class Reader: XCTestCase {
         let voice = XCUIDevice.shared.voiceOverService
         try voice.enable()
         defer { try? voice.disable() }
-        for filters in [false, true] {
-            app.launchArguments = filters ? ["-filters"] : []
+        for section in ["probe", "options", "filters"] {
+            let filters = section == "filters"
+            let probe = section == "probe"
+            app.launchArguments = ["-" + section]
             app.launch()
-            let ready = filters ? app.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' entries'")).firstMatch : app.switches["light mode"].firstMatch
+            let ready = probe ? app.buttons["Native next"].firstMatch :
+                filters ? app.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' entries'")).firstMatch : app.switches["light mode"].firstMatch
             guard ready.waitForExistence(timeout: 30) else { return XCTFail(app.debugDescription) }
             XCTAssertTrue(voice.isEnabled)
             print(voice.debugDescription)
@@ -42,6 +45,15 @@ final class Reader: XCTestCase {
                     }
                 }
                 return try command().utterance
+            }
+            if probe {
+                do {
+                    print("Native VoiceOver forward: " + (try read { try voice.moveForward() }))
+                } catch {
+                    print("Native VoiceOver probe failed: " + String(describing: error))
+                }
+                app.terminate()
+                continue
             }
             let expected = filters ? ["project", "category"] :
                 ["light mode", "continuous", "discrete", "geometry guides"]
