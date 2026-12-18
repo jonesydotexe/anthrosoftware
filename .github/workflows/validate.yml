@@ -48,6 +48,23 @@ jobs:
           npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1 axe-core@4.11.0
           ./node_modules/.bin/playwright install --with-deps ${{ matrix.engine }}
       - run: node scripts/browser-portfolio.mjs ${{ matrix.engine }}
+  safari:
+    runs-on: macos-15
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run desktop Safari with Apple's WebDriver
+        run: |
+          sw_vers
+          /usr/bin/safaridriver --version
+          sudo /usr/bin/safaridriver --enable
+          python -m pip install selenium==4.34.2
+          python mytho/site/scripts/safari.py
   workstations:
     runs-on: ubuntu-latest
     timeout-minutes: 5
