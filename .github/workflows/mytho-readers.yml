@@ -1,0 +1,39 @@
+name: Mytho screen readers
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'mytho/site/**'
+      - 'mytho/design/**'
+      - '.github/workflows/mytho-readers.yml'
+permissions:
+  contents: read
+jobs:
+  speech:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: mytho/site
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Prepare disposable desktop
+        run: |
+          npm install --no-save --package-lock=false @guidepup/setup@0.30.0 @guidepup/guidepup@0.41.0 playwright@1.56.1
+          npx --no-install guidepup setup --ci
+          npx --no-install guidepup install
+          npx --no-install playwright install chromium
+      - name: Verify screen reader phrases
+        env:
+          TEST_DESKTOP: ${{ runner.environment }}
+        run: node scripts/readers.mjs
