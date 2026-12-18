@@ -64,7 +64,7 @@ def demo(cid, sample, interactive):
                 before,_=sample()
                 body,mime=png(capture(cid)),"image/png"
                 after,ram=sample()
-                headers=dict(CPU=str(round((after-before)/1e6/(time.monotonic()-start),3)),
+                headers=dict(CPU=str(round((after-before)/1e6/max(1e-6,time.monotonic()-start),3)),
                              RAM=str(round(ram/1e6,1)))
             else:
                 return self.send_error(403)
