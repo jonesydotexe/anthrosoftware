@@ -42,12 +42,18 @@ sleep 10
 for i in {1..4}; do
   window=$(adb shell dumpsys window | grep mCurrentFocus || true)
   echo "$window"
-  if [[ $window == *"Application Not Responding: com.google.android.apps.nexuslauncher"* ]]; then
+  if [[ $window == *"permissioncontroller.permission.ui.GrantPermissionsActivity"* ]]; then
+    # Dismiss first-run permission requests without granting any permission.
+    adb shell input keyevent BACK
+    sleep 3
+  elif [[ $window == *"Application Not Responding: com.google.android.apps.nexuslauncher"* ]]; then
     adb shell am force-stop com.google.android.apps.nexuslauncher
     adb shell am start -W -a android.intent.action.VIEW -d 'http://127.0.0.1:8787/site/#options' com.android.chrome
     sleep 8
-  else
+  elif [[ $window == *ChromeTabbedActivity* ]]; then
     break
+  else
+    sleep 3
   fi
 done
 [[ $window == *ChromeTabbedActivity* ]]
@@ -70,7 +76,8 @@ for i in {1..5}; do
   if seen 'light mode' && (( i >= 3 )); then break; fi
 done
 adb forward tcp:9222 localabstract:chrome_devtools_remote
-PYTHONPATH="$RUNNER_TEMP" python3 -u mytho/site/scripts/android.py
+result=0
+PYTHONPATH="$RUNNER_TEMP" python3 -u mytho/site/scripts/android.py || result=$?
 kill "$logger" || true
 grep -i 'Speaking fragment text=' "$RUNNER_TEMP/speech.log" >"$phrases" || true
 cat "$phrases"
@@ -81,3 +88,4 @@ for phrase in 'light mode' 'continuous' 'discrete' 'geometry guides'; do
   seen "$phrase" || { echo "Missing TalkBack focus fragment for $phrase"; exit 1; }
   echo "Verified TalkBack focus: $phrase"
 done
+exit "$result"
