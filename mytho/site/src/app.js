@@ -1,12 +1,21 @@
 const sections=[...document.querySelectorAll('main section')];
 const links=[...document.querySelectorAll('nav a')];
-// Some engines scroll to the initial fragment after keyboard focus has moved.
+// WebKit can apply the initial fragment scroll after the first focus frame.
+// Recheck once after that scroll, unless the user starts scrolling manually.
+let focusCheck;
+function cancelFocusCheck(){clearTimeout(focusCheck)}
+for(const event of ['wheel','touchstart','pointerdown','keydown']){
+ document.addEventListener(event,cancelFocusCheck,{passive:true});
+}
 document.addEventListener('focusin',({target})=>{
- requestAnimationFrame(()=>{
+ cancelFocusCheck();
+ function reveal(){
   if(target!==document.activeElement || !target.matches(':focus-visible'))return;
   const rect=target.getBoundingClientRect();
   if(rect.top<6 || rect.bottom>innerHeight-6)target.scrollIntoView({block:'center',inline:'nearest'});
- });
+ }
+ requestAnimationFrame(reveal);
+ focusCheck=setTimeout(reveal,250);
 });
 let continuous=false;
 try { continuous=localStorage.getItem('mythos.scroll')==='true'; } catch {}

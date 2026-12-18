@@ -147,6 +147,12 @@ for(const [key,id] of [['Tab','scroll-on'],['Tab','scroll-off'],['Shift+Tab','sc
  await zoom.keyboard.press(key);
  await checkFocus(id);
 }
+// Reproduce a late fragment jump after focus has already been painted.
+await zoom.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+ document.querySelector('#options').scrollIntoView({block:'start'});
+ resolve();
+}))));
+await checkFocus('scroll-on');
 await zoom.close();
 console.log('Keyboard focus passed at 475x239');
 }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}

@@ -3,6 +3,8 @@ on:
   push:
     branches: [dev]
     paths:
+      - 'mytho/site/index.html'
+      - 'mytho/site/src/app.js'
       - '.github/workflows/mytho-android.yml'
       - 'mytho/site/scripts/talkback.sh'
 permissions:
