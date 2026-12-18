@@ -8,12 +8,12 @@ final class Reader: XCTestCase {
         device.orientation = .portrait
         defer { device.orientation = .portrait }
         app.launch()
-        let theme = app.buttons["light mode"].firstMatch
+        let theme = app.switches["light mode"].firstMatch
         XCTAssertTrue(theme.waitForExistence(timeout: 30), app.debugDescription)
         theme.tap()
         XCTAssertTrue(theme.isSelected || theme.value as? String == "1", theme.debugDescription)
         device.orientation = .landscapeLeft
-        XCTAssertTrue(app.buttons["continuous"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.switches["continuous"].waitForExistence(timeout: 10))
         XCTAssertGreaterThan(app.frame.width, app.frame.height)
         device.orientation = .portrait
         XCTAssertGreaterThan(app.frame.height, app.frame.width)
@@ -24,19 +24,29 @@ final class Reader: XCTestCase {
     func testVoiceOver() throws {
         let app = XCUIApplication()
         let voice = XCUIDevice.shared.voiceOverService
-        try voice.enable()
-        defer { try? voice.disable() }
-        XCTAssertTrue(voice.isEnabled)
         for filters in [false, true] {
             app.launchArguments = filters ? ["-filters"] : []
             app.launch()
-            let web = app.webViews.firstMatch
-            XCTAssertTrue(web.waitForExistence(timeout: 30))
+            let ready = filters ? app.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' entries'")).firstMatch : app.switches["light mode"].firstMatch
+            guard ready.waitForExistence(timeout: 30) else { return XCTFail(app.debugDescription) }
+            try voice.enable()
+            defer { try? voice.disable() }
+            XCTAssertTrue(voice.isEnabled)
+            func read(_ command: () throws -> XCUIVoiceOverService.Output) throws -> String {
+                for _ in 0..<3 {
+                    do { return try command().utterance }
+                    catch {
+                        print("Waiting for VoiceOver: " + error.localizedDescription)
+                        RunLoop.current.run(until: Date().addingTimeInterval(2))
+                    }
+                }
+                return try command().utterance
+            }
             let expected = filters ? ["project", "category"] :
                 ["light mode", "continuous", "discrete", "geometry guides"]
             var heard = Set<String>()
-            for _ in 0..<40 {
-                let phrase = try voice.moveForward().utterance
+            for index in 0..<40 {
+                let phrase = try read { index == 0 ? try voice.currentSpeech() : try voice.moveForward() }
                 print("VoiceOver forward: " + phrase)
                 for name in expected where phrase.lowercased().contains(name) {
                     heard.insert(name)
@@ -44,7 +54,7 @@ final class Reader: XCTestCase {
                 if heard.count == expected.count { break }
             }
             XCTAssertEqual(heard, Set(expected))
-            let previous = try voice.moveBackward().utterance
+            let previous = try read { try voice.moveBackward() }
             print("VoiceOver backward: " + previous)
             XCTAssertFalse(previous.isEmpty)
             app.terminate()
