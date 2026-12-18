@@ -59,7 +59,7 @@ DEV requirements for the solo operator pilot. Use synthetic jobs only. The opera
 A local client sends requests over stdio to [MCP](../workstations/mcp.mjs). Its process can invoke Podman as the host user. The [viewer](../workstations/desktop.sh) takes a separate SSH path to the worker. A future dashboard, model provider and client data store each introduce another boundary. Treat page content, files, model outputs and tool parameters as untrusted. Protect session data, tokens, billing authority and customer work.
 
 - Default simulation and observe mode reduce the exposed actions. The trusted host launcher selects one live slot and role per MCP process. Stop requires a fresh terminal confirmation. Direct host access bypasses this interface.
-- Pausing a container freezes the desktop. Manual takeover needs a separate agent input gate. The viewer presently permits input.
+- Pausing a container freezes the desktop. Manual takeover needs a separate agent input gate. Phase 12 restricts the rebuilt viewer to observation.
 - Workers request offline networking and private profiles. Neither live isolation nor tunnel behaviour has been demonstrated. The £50 plan is arithmetic only.
 
 ### Before live agent access
@@ -287,3 +287,62 @@ The observer root page uses the dashboard palette with Snow Grey, Dark and Syste
 The standalone dashboard v0.4 includes a sandboxed sample panel under Simulation or the search term observer. Interrupt the sample feed, wait until 15 seconds after the last reading and check for Unknown. Restore the sample feed and check the next poll. Return to simulation closes the panel. This example uses browser-local fixtures without access to the service.
 
 Run node workstations/observer-client-test.mjs for simulated timers, expiry, recovery and access loss, plus both HTTPS suites from 07C. These passed locally. Browser preview and feed interruption observed. Browser warning and recovery, authenticated browser testing and live Podman remain unverified.
+
+## Phase 12 — View-only pilot
+
+Rebuild the image and launch a fresh disposable slot. Older servers are refused before the tunnel or password is offered. Existing tunnels remain active until closed. Retire old workers separately after saving needed work.
+
+Run as the unprivileged pilot user in an isolated Debian VM with slot 1 unused.
+
+    sh workstations/desktop.sh build
+    sh workstations/desktop.sh start 1
+    sh workstations/desktop.sh check 1
+    sh workstations/desktop.sh view 1
+
+Follow the tunnel instructions. Confirm the slot marker. With the browser viewer's local view-only toggle off, try Ctrl+L, typing sample text, clicking and dragging. Any desktop response fails the test. From a second host terminal run `podman exec cw-desktop-1 xdotool key ctrl+l` and verify the address bar focuses to demonstrate a live display. Close the tunnel and viewer. Only for this disposable slot, run `sh workstations/desktop.sh stop 1`.
+
+CI uses a synthetic Xvfb display with loopback RFB and no password on a disposable runner. It compares input enabled and disabled. It does not cover Podman, SSH, websockify or the browser. Host shell, Podman and direct display access remain trusted. Keep automated control disconnected.
+
+## Phase 13 — Desktop selection
+
+CommonWorks targets Debian stable with XFCE for interactive customer desktops. Automated browser workers retain Openbox. The independent desk project has its own releases and roadmap. CommonWorks requires no desk components and has no planned migration to desk.
+
+The XFCE image is a disposable compatibility test, separate from worker slots and the public simulation. It starts a private X display and D-Bus session, checks Xfwm, the panel and desktop, then verifies a keystroke in a sample window. No display socket, customer data or network access is needed at runtime.
+
+    podman build -f workstations/xfce.containerfile -t localhost/cw-xfce-test workstations
+    timeout -k 5 90 podman run --init --rm --network none --cap-drop ALL --security-opt no-new-privileges localhost/cw-xfce-test
+
+CI uses Docker. Before customer access, repeat under rootless Podman on Debian, measure resource use and test authenticated input and disconnect handling. The view-only worker tunnel remains separate.
+
+## Phase 14 — Rootless idle benchmark
+
+After building the pilot above, run `python3 workstations/bench.py localhost/cw-xfce-test 1` on a disposable cgroup v2 host. Increase the final count up to 4 only with spare RAM. Each session gets one CPU and 2 GB. The script checks interactive startup, samples aggregate cgroup memory once per second for 15 seconds and measures mean CPU use over that interval. It removes its own containers. The 3 GB available-memory launch guard covers one additional limit and 1 GB spare. It does not reserve memory for other sessions.
+
+CI imports the Docker-built image into rootless Podman on Ubuntu. The sample excludes browser work, VNC, model calls and competing customer tasks. Repeat with representative workload and latency targets on the proposed Debian server before setting admission limits.
+
+## Phase 15 — Synthetic active Chromium pilot
+
+Rebuild the XFCE pilot image. Append active to the Phase 14 command for 60 samples with 256 MiB shared memory per session. Chromium opens a local file, filters 10,000 generated orders, sorts and serialises 1,000 matches and redraws 100 rows per batch. The window title advances after two animation frames. The test requires each title counter to advance every ten samples. Timing includes polling overhead. Containers have no external network. Leave Chromium sandboxing enabled.
+
+The first Podman active run failed at Chromium zygote startup. The active container command remains experimental. CI separately runs four sandboxed Chrome profiles on the Ubuntu host via xvfb-run -a python3 workstations/browser-bench.py. It sums RSS and CPU time for browser process trees using ps. RSS counts shared pages repeatedly. Do not add it to Podman cgroup memory or interpret it as a per-worker limit. These are short synthetic runs without VNC streaming, remote sites, AI or customer data. They do not establish production capacity.
+
+## Phase 16 — Combined pilot and threat review
+
+The Phase 15 host-only test remains available separately. CI now runs idle and active Podman trials together. The active command uses the rebuilt XFCE image. It requires a private network namespace with loopback only. Run only on a disposable host with synthetic data.
+
+A diagnostic trace showed successful user namespace creation followed by a denied Chromium chroot. Only the active benchmark requests SYS_CHROOT after dropping other capabilities. This changes the container security boundary. The entry point clears ambient and inheritable capabilities before launching the desktop. The session checks zero effective capabilities. At measurement start and end, check a Chromium renderer for zero effective capabilities, no-new-privileges and extra seccomp filtering. These checks are evidence, not proof of containment. Keep this exception out of production pending independent review. Do not run arbitrary images or customer content with this harness.
+
+The unauthenticated view-only RFB endpoint is confined to the disposable container loopback. Any process there could observe the synthetic display. Do not forward it or attach customer data. The local reader compares raw full frames in memory and exports only a counter. Changed frames may include window decorations. Require progress in every ten-sample interval for task titles and at least 30 changed frames per session overall. Results include viewer and reader overhead. No SSH, noVNC browser, WAN, model usage or customer authentication is exercised. Test those separately before rollout.
+
+## Phase 17 — Authenticated viewing rehearsal
+
+Run the Phase 14 benchmark with CW_SAMPLES=180 and the active argument. Supported active sample counts are 60 (default), 180 and 300. For these runs each ten-sample interval must show both report and display progress. Sampling includes command overhead. The 600-second worker lifetime bounds unattended execution.
+
+Before sampling, the host starts a temporary TLS 1.3 listener on IPv4 loopback. A disposable certificate identifies the server and one exact client certificate is pinned for the first worker. Test missing and unrelated identities before accepting that viewer. Only after authentication does the host request two changed frames from the fixed container ID. The host checks lengths and dimensions with a two-frame byte budget and timeout. No input forwarding, port publication or persistent certificates. Frame data remains in memory. This test exports pixels to the local viewer, unlike the Phase 16 counter-only path. The timed interval measures internal framebuffer sampling, not continuous TLS delivery.
+
+### Internal threat review
+
+- A worker controls its pixel content. Never treat pixels as trusted instructions or proof of task completion. Malicious local clients can still disrupt this one-shot listener.
+- The host harness has Podman authority. Keep it separate from customer-facing services. A client cannot supply a command, container ID or destination. The container-local unauthenticated RFB service is shared by the synthetic readers. Any process in that worker could observe the display.
+- SYS_CHROOT remains a benchmark-only exception. The sampled renderer assertions do not cover every process or every instant. Review namespace boundaries and other privileged processes independently before rollout.
+- The fixture uses a single host and ephemeral credentials. It does not test Internet access, tenant mapping, credential issuance, revocation during a stream, browser delivery or hostile workloads. Do not expose this listener or the raw RFB port. Independent review and a longer target-host soak are still pending.

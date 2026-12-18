@@ -42,3 +42,25 @@ jobs:
             -addext 'subjectAltName=IP:127.0.0.1' -keyout "$tmp/key.pem" -out "$tmp/cert.pem"
           node observer-test.mjs "$tmp/cert.pem" "$tmp/key.pem"
           node collector-test.mjs "$tmp/cert.pem" "$tmp/key.pem"
+  viewer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh -n workstations/desktop.sh
+      - run: sudo apt-get update -qq && sudo apt-get install -y x11vnc xvfb xauth xdotool x11-utils
+      - run: xvfb-run -a python3 tests/viewer.py
+  xfce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f workstations/xfce.containerfile -t cw-xfce-test workstations
+      - run: timeout -k 5 90 docker run --init --rm --network none --cap-drop ALL --security-opt no-new-privileges cw-xfce-test
+
+      - name: Measure rootless Podman sessions
+        run: |
+          command -v podman || (sudo apt-get update -qq && sudo apt-get install -y podman)
+          docker save cw-xfce-test | podman load
+          python3 workstations/bench.py docker.io/library/cw-xfce-test:latest 4
+          CW_SAMPLES=180 python3 workstations/bench.py docker.io/library/cw-xfce-test:latest 4 active

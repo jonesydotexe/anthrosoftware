@@ -1,0 +1,36 @@
+name: Context integrity
+on:
+  push:
+    branches: [dev, 'dev/**']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  context:
+    name: context-integrity
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Audit persistent workflow
+        run: python3 -B context/control.py Audit
+      - name: Test validation and failure boundaries
+        run: python3 -B context/tests/test_control.py
+      - name: Check staged ruleset fixtures
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          files = list(Path("context/protection").glob("*.json"))
+          assert len(files) == 6, "missing ruleset fixtures"
+          for path in files:
+              data = json.loads(path.read_text())
+              assert data["target"] == "branch" and data["enforcement"] == "disabled"
+              assert all(ref.startswith("refs/heads/") for ref in data["conditions"]["ref_name"]["include"])
+              assert all(a["actor_type"] == "User" and a["actor_id"] == 255946328 for a in data["bypass_actors"])
+              if path.stem.endswith(("integrity", "history")):
+                  assert not data["bypass_actors"]
+          PY

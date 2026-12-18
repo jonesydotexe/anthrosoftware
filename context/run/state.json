@@ -1,0 +1,32 @@
+{
+  "tasks": {
+    "01-inventory": {
+      "inputs": {
+        "context/control.py": "7be0720733269975d49223aac6d433f6214a0c660d4163228a8c6f0aeef3c2d4",
+        "context/policy.json": "ba337c6c62663c5f4e95b68f6495b7c44e76a17ec48e76dc282cfda61fea5d7d",
+        "context/tasks.json": "a80a08e4ddd630d983169876ce4975f09283a582fcf3f6403f3183b33d19b293",
+        "core/taxonomy.json": "b6824546f9931c9df47ca12d32fabc747c090755df256ec48b2d6f2844fd5651",
+        "tools/fields.py": "d396d02bdc109652423b11f45dd52f3398ba0ff4d2c0e15ba81638967a28f915",
+        "tools/plan.py": "5481357668c86590458916210b1842c995734fa84964ed8c74903f02735ee00c",
+        "tools/verify.py": "aca9f03fd335d814a2d53fec8efb76dd972f029928762896885c179428a8a2d1"
+      },
+      "output_sha256": "641f46d1959f8202e94ba46191fe3925c7ec992d6c9ff67f3d02a1805b31fa76",
+      "status": "done"
+    },
+    "02-check": {
+      "inputs": {
+        "context/control.py": "7be0720733269975d49223aac6d433f6214a0c660d4163228a8c6f0aeef3c2d4",
+        "context/policy.json": "ba337c6c62663c5f4e95b68f6495b7c44e76a17ec48e76dc282cfda61fea5d7d",
+        "context/run/inventory.json": "641f46d1959f8202e94ba46191fe3925c7ec992d6c9ff67f3d02a1805b31fa76",
+        "context/tasks.json": "a80a08e4ddd630d983169876ce4975f09283a582fcf3f6403f3183b33d19b293",
+        "core/taxonomy.json": "b6824546f9931c9df47ca12d32fabc747c090755df256ec48b2d6f2844fd5651",
+        "tools/fields.py": "d396d02bdc109652423b11f45dd52f3398ba0ff4d2c0e15ba81638967a28f915",
+        "tools/plan.py": "5481357668c86590458916210b1842c995734fa84964ed8c74903f02735ee00c",
+        "tools/verify.py": "aca9f03fd335d814a2d53fec8efb76dd972f029928762896885c179428a8a2d1"
+      },
+      "output_sha256": "f9038a4512b649d45c1bc08a2f26232a75c08622f8a05fc27305c90997eda118",
+      "status": "done"
+    }
+  },
+  "version": 1
+}

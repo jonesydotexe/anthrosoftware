@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "id": "01-inventory",
+      "scope": "module-audit",
+      "action": "inventory",
+      "after": [],
+      "inputs": ["core/taxonomy.json"],
+      "output": "context/run/inventory.json"
+    },
+    {
+      "id": "02-check",
+      "scope": "module-audit",
+      "action": "check",
+      "after": ["01-inventory"],
+      "inputs": ["core/taxonomy.json", "context/run/inventory.json"],
+      "output": "context/run/check.json"
+    }
+  ]
+}
