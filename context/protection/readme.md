@@ -1,6 +1,6 @@
 # Repository protection activation checklist
 
-**DEV templates, not a live settings snapshot.** See the [activation evidence](evidence/activation-2026-12-18.json) for the verified active rulesets and remaining gates. These JSON files use GitHub's branch-ruleset
+**DEV templates, not a live settings snapshot.** See the [activation evidence](evidence/activation-2026-12-18.json) for the original active rulesets and [required-check verification](evidence/required-checks-2026-12-18.json) for the subsequent strict MAIN CI gate and remaining gates. These JSON files use GitHub's branch-ruleset
 shape. Import is supported on eligible plans; the files default to disabled so
 an import cannot accidentally lock contributors out. Their acceptance by the
 live import UI has not yet been tested.
