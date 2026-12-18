@@ -1,0 +1,42 @@
+name: Mytho Android emulator
+on:
+  push:
+    branches: [dev]
+    paths:
+      - '.github/workflows/mytho-android.yml'
+      - 'mytho/site/scripts/talkback.sh'
+permissions:
+  contents: read
+jobs:
+  talkback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: google/talkback
+          ref: 229212fdf5842191d0a93fc95d9ca1423b346866
+          path: android-reader
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Build Google's phone debug variant with verbose diagnostic output
+        working-directory: android-reader
+        run: |
+          cat version.gradle
+          git grep -l 'name="pref_log_level_default"' -- '*.xml' | xargs -r sed -i -E 's/(name="pref_log_level_default"[^>]*>)[^<]+/\12/'
+          git diff --stat
+          gradle --no-daemon --max-workers=2 :assemblePhoneDebug
+      - name: Run only on a disposable virtual phone
+        env:
+          TEST_DESKTOP: ${{ runner.environment }}
+        run: bash mytho/site/scripts/talkback.sh
