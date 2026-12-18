@@ -1,0 +1,36 @@
+name: Mytho iOS VoiceOver
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'mytho/ios/**'
+      - 'mytho/site/index.html'
+      - 'mytho/site/src/**'
+      - 'mytho/design/**'
+      - '.github/workflows/mytho-ios.yml'
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: xcode-27
+    timeout-minutes: 18
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and exercise the portfolio in an iPhone simulator
+        working-directory: mytho/ios
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate
+          python3 -m http.server 8787 --bind 127.0.0.1 --directory .. &
+          web=$!
+          trap 'kill "$web"' EXIT
+          xcodebuild test -project Portfolio.xcodeproj -scheme Portfolio \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2' \
+            -parallel-testing-enabled NO -derivedDataPath "$RUNNER_TEMP/derived" \
+            -only-testing:ReaderTests
