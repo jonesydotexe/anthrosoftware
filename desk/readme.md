@@ -90,7 +90,7 @@ sh desk/session/nested.sh --wm "${XDG_DATA_HOME:-$HOME/.local/share}/desk-build/
 ```
 The helper never enables a repository itself, never executes a downloaded arbitrary script, and refuses to overwrite an existing output. The independent light build uses the same commands with light instead of dark. The graphical Effects submenu allows each effect to be turned on or off separately.
 
-Optional desktop applications: `sh desk/deploy/debian/install.sh --apps` installs Firefox ESR, nnn and PCManFM (not started in the background). The menu prefers PCManFM for pointer-based file management and nnn as the terminal alternative. Exit desk is explicit and confirms before ending the managed session.
+Optional desktop applications: `sh desk/deploy/debian/install.sh --apps` installs Firefox ESR, nnn and PCManFM (not started in the background). The menu prefers Thunar when installed, then PCManFM and nnn. Exit desk is explicit and confirms before ending the managed session.
 
 ## Prebuilt trial artifact
 
@@ -120,3 +120,28 @@ The Apps sidebar, Super+Space and native application menu now share desk-launch.
 ## Native readiness and VirtualBox acceptance
 
 Run `python3 desk/deploy/debian/doctor.py --build build/dark` before native installation and `python3 desk/deploy/debian/doctor.py` after registration, as the normal user. It checks the reference OS, executable format, dependencies, active-release checksum, registration contents/modes and fallback session; it does not change the machine. `--json` provides a structured report. Follow [the VirtualBox acceptance gate](validation/virtualbox.md) for actual login and usability testing. A passing doctor report is not an MVP release.
+
+## Daily-driver utilities (0.0.10-dev.1)
+
+Install the optional Debian utility set using `sh desk/deploy/debian/install.sh --utilities`.
+Use `sh desk/deploy/debian/utilities.sh --check` to simulate package resolution first.
+Thunar, Mousepad and Firefox ESR are preferred where installed. Files falls back to
+PCManFM or nnn; editor falls back to Vim. The existing Super+B bar toggle is preserved.
+
+| Shortcut | Action |
+|---|---|
+| Super+E | Files |
+| Super+Shift+E | Editor |
+| Super+Shift+B | Browser |
+| Print Screen | Current X11 display |
+| Shift+Print Screen | Select a region |
+| Alt+Print Screen | Focused window |
+
+The System menu includes Utilities for editor and screenshot actions. Screenshots
+are stored locally in the XDG Pictures/Screenshots directory (or ~/Pictures/Screenshots),
+with private file permissions and unique names. Set an absolute DESK_SCREENSHOT_DIR
+to override the destination; there is no automatic upload or clipboard copy.
+A nested session captures its nested display, not the whole host.
+Dunst, clipboard utilities, storage services, fonts and xsecurelock are installable
+but their runtime configuration is not integrated yet. Automatic locking remains
+disabled until native authentication/lock recovery is tested on a real guest.
