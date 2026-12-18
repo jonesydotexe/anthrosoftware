@@ -84,7 +84,12 @@ def start(args):
         runtime = Path(name)
         address = runtime / "control.sock"
         env["DESK_SOCKET"] = str(address)
-        env["PATH"] = str(BASE / "bin") + os.pathsep + env.get("PATH", "")
+        # Prefer the launcher compiled alongside the selected custom WM.
+        # A stock /usr/bin/dwm does not introduce an extra search directory.
+        paths = [str(BASE / "bin")]
+        if os.access(companion.parent / "desk-dmenu", os.X_OK):
+            paths.append(str(companion.parent))
+        env["PATH"] = os.pathsep.join(paths + [env.get("PATH", "")])
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
             listener.bind(str(address))
             listener.listen(4)
