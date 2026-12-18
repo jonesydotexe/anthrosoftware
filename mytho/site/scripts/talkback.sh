@@ -43,10 +43,20 @@ adb shell dumpsys window | grep mCurrentFocus || true
 phrases="$RUNNER_TEMP/phrases"
 adb logcat -v brief -e 'Speaking fragment text=' >"$RUNNER_TEMP/speech.log" &
 logger=$!
+seen() {
+  grep -Fi "Speaking fragment text=\"$1\"" "$RUNNER_TEMP/speech.log" | grep -q 'TYPE_VIEW_ACCESSIBILITY_FOCUSED'
+}
 for i in {1..22}; do
   adb shell input keyevent TAB
   sleep 2
-  if grep -qi 'Speaking fragment text=.*geometry guides' "$RUNNER_TEMP/speech.log"; then break; fi
+  if seen 'geometry guides'; then break; fi
+done
+# Initial fragment navigation can start partway through the Options controls.
+# Walk back with Shift+Tab from Geometry guides through Light mode.
+for i in {1..5}; do
+  adb shell input keycombination KEYCODE_SHIFT_LEFT KEYCODE_TAB
+  sleep 3
+  if seen 'light mode' && (( i >= 3 )); then break; fi
 done
 kill "$logger" || true
 grep -i 'Speaking fragment text=' "$RUNNER_TEMP/speech.log" >"$phrases" || true
@@ -55,5 +65,6 @@ adb shell dumpsys window | grep mCurrentFocus || true
 adb shell dumpsys accessibility | grep -i 'talkback' | cut -c1-180 | head -10 || true
 adb logcat -b crash -d | tail -20
 for phrase in 'light mode' 'continuous' 'discrete' 'geometry guides'; do
-  grep -qi "$phrase" "$phrases" || { echo "Missing TalkBack fragment for $phrase"; exit 1; }
+  seen "$phrase" || { echo "Missing TalkBack focus fragment for $phrase"; exit 1; }
+  echo "Verified TalkBack focus: $phrase"
 done
