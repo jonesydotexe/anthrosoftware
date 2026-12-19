@@ -38,9 +38,21 @@ def run(view):
             time.sleep(.4)
             sp.run(["xdotool","mousemove","80","80"],check=True)
             with open("events.log","w+") as log:
-                events = sp.Popen(["stdbuf","-oL","xev","-root","-event","keyboard","-event","button"],stdout=log)
+                events = sp.Popen(["stdbuf","-oL","xev","-root","-event","keyboard","-event","button",
+                                   "-event","property"],stdout=log)
                 try:
-                    time.sleep(.4)
+                    # Observe a harmless property change before sending input.
+                    # A fixed delay can miss the presses on a busy runner.
+                    with open("events.log") as probe:
+                        for _ in range(50):
+                            assert events.poll() is None
+                            sp.run(["xprop", "-root", "-f", "ANTHRO_READY", "8s",
+                                    "-set", "ANTHRO_READY", "ready"], check=True)
+                            time.sleep(.1)
+                            if "ANTHRO_READY" in probe.read():
+                                break
+                        else:
+                            raise TimeoutError("xev did not observe the readiness marker")
                     for down in (1,0):
                         s.sendall(struct.pack(">BBHI",4,down,0,ord("a")))
                         s.sendall(struct.pack(">BBHH",5,down,140,120))

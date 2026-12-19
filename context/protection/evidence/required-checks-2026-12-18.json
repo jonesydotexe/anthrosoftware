@@ -1,0 +1,86 @@
+{
+  "schema": "anthrosoftware-protection-verification/1",
+  "date": "2026-12-18",
+  "previous_evidence": "activation-2026-12-18.json",
+  "repository": "jonesydotexe/anthrosoftware",
+  "verification": "settings UI save confirmation; independent API GET; real draft PR validation; no destructive tests",
+  "main_sha": "2c1745c3d8deda160d4a6dae992ee1a72d9caa75",
+  "dev_tested_sha": "720792c5fbe65e566ef0ae06be2ebd7bf7cb080e",
+  "pull_request": {
+    "number": 16,
+    "draft": true,
+    "merged": false,
+    "mergeable_state": "behind",
+    "url": "https://github.com/jonesydotexe/anthrosoftware/pull/16",
+    "test_merge_sha": "a0ee11a144952ef352fc7c532adaad1d0cfed248"
+  },
+  "workflow_checks": [
+    {
+      "id": 154829145765,
+      "name": "context-integrity",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 50203159855
+    },
+    {
+      "id": 154829146049,
+      "name": "viewer",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 50203159844
+    },
+    {
+      "id": 154829146698,
+      "name": "workstations",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 50203159844
+    },
+    {
+      "id": 154829146740,
+      "name": "xfce",
+      "status": "in_progress",
+      "conclusion": null,
+      "run_id": 50203159844
+    },
+    {
+      "id": 154829147194,
+      "name": "validate",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 50203159844
+    }
+  ],
+  "required_rule": {
+    "type": "required_status_checks",
+    "parameters": {
+      "strict_required_status_checks_policy": true,
+      "do_not_enforce_on_create": false,
+      "required_status_checks": [
+        {
+          "context": "context-integrity",
+          "integration_id": 15368
+        },
+        {
+          "context": "validate",
+          "integration_id": 15368
+        }
+      ]
+    }
+  },
+  "main_ruleset_id": 29865802,
+  "enforcement": "active",
+  "bypass_actors": [],
+  "decisions": [
+    "Require context-integrity and validate only; both were observed successful on PR 16 and are pinned to GitHub Actions app 15368.",
+    "Strict base currency is required. Current draft is behind MAIN and must be synchronised and revalidated before approval; no MAIN merge is authorised.",
+    "STAR checks were not changed because context-integrity is not triggered for PRs targeting STAR.",
+    "Full non-required integration jobs remain advisory."
+  ],
+  "remaining": [
+    "Owner gates not enabled: connected GitHub account is the repository owner and the draft PR author is that same identity; an independently scoped non-owner actor is necessary.",
+    "CommonWorks private repository still has an eligibility restriction.",
+    "Negative tests pending on separately isolated refs with a non-bypass identity. No destructive test on MAIN, DEV or STAR.",
+    "Independent human approval required; no merge authorised."
+  ]
+}
