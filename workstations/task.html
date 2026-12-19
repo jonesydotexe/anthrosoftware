@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>Starting</title>
+<h1>Sample order report</h1><main></main>
+<script>
+const rows = Array.from({length:10000}, (_,i)=>({id:i, value:(i*7919)%10000}))
+let batch=0
+function report(){
+  const group=batch%10
+  const result=rows.filter(r=>r.id%10===group).sort((a,b)=>b.value-a.value)
+  const copy=JSON.parse(JSON.stringify(result))
+  if(copy.length!==1000 || copy[0].value<9990) throw Error('Bad report')
+  document.querySelector('main').replaceChildren(...copy.slice(0,100).map(r=>{
+    const line=document.createElement('div')
+    line.textContent='Order '+r.id+' · '+r.value
+    return line
+  }))
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    document.title='CWBatch-'+(++batch)+'-done'
+    setTimeout(report,200)
+  }))
+}
+report()
+</script>

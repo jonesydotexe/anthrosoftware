@@ -1,0 +1,162 @@
+{
+  "schema": "anthrosoftware-protection-activation/1",
+  "date": "2026-12-18",
+  "repo": "jonesydotexe/anthrosoftware",
+  "verification": "GitHub settings UI and independent GET of each ruleset; enforcement behavior not destructively tested",
+  "main": {
+    "sha": "2c1745c3d8deda160d4a6dae992ee1a72d9caa75",
+    "protected": true
+  },
+  "dev_before_record": {
+    "sha": "66e5345da3a04140e2cd4e26e5e26d9ec6bf2a25",
+    "protected": true
+  },
+  "rulesets": [
+    {
+      "id": 29865802,
+      "name": "main-integrity",
+      "enforcement": "active",
+      "conditions": {
+        "ref_name": {
+          "exclude": [],
+          "include": [
+            "refs/heads/main"
+          ]
+        }
+      },
+      "rules": [
+        {
+          "type": "deletion"
+        },
+        {
+          "type": "non_fast_forward"
+        },
+        {
+          "type": "pull_request",
+          "parameters": {
+            "required_approving_review_count": 0,
+            "dismiss_stale_reviews_on_push": false,
+            "required_reviewers": [],
+            "require_code_owner_review": false,
+            "require_last_push_approval": false,
+            "required_review_thread_resolution": true,
+            "require_extra_approval_for_unattributed_changes": true,
+            "allowed_merge_methods": [
+              "merge",
+              "squash",
+              "rebase"
+            ]
+          }
+        }
+      ],
+      "bypass_actors": [],
+      "current_user_can_bypass": "never",
+      "created_at": "2026-12-18T01:29:09.796+00:00"
+    },
+    {
+      "id": 29865880,
+      "name": "dev-history",
+      "enforcement": "active",
+      "conditions": {
+        "ref_name": {
+          "exclude": [],
+          "include": [
+            "refs/heads/dev",
+            "refs/heads/dev/*",
+            "refs/heads/dev/**/*"
+          ]
+        }
+      },
+      "rules": [
+        {
+          "type": "deletion"
+        },
+        {
+          "type": "non_fast_forward"
+        }
+      ],
+      "bypass_actors": [],
+      "current_user_can_bypass": "never",
+      "created_at": "2026-12-18T01:30:46.549+00:00"
+    },
+    {
+      "id": 29865932,
+      "name": "fork-history",
+      "enforcement": "active",
+      "conditions": {
+        "ref_name": {
+          "exclude": [],
+          "include": [
+            "refs/heads/fork",
+            "refs/heads/fork/*",
+            "refs/heads/fork/**/*"
+          ]
+        }
+      },
+      "rules": [
+        {
+          "type": "non_fast_forward"
+        }
+      ],
+      "bypass_actors": [],
+      "current_user_can_bypass": "never",
+      "created_at": "2026-12-18T01:31:34.998+00:00"
+    },
+    {
+      "id": 29865971,
+      "name": "star-integrity",
+      "enforcement": "active",
+      "conditions": {
+        "ref_name": {
+          "exclude": [],
+          "include": [
+            "refs/heads/star",
+            "refs/heads/star/*",
+            "refs/heads/star/**/*"
+          ]
+        }
+      },
+      "rules": [
+        {
+          "type": "deletion"
+        },
+        {
+          "type": "non_fast_forward"
+        },
+        {
+          "type": "pull_request",
+          "parameters": {
+            "required_approving_review_count": 0,
+            "dismiss_stale_reviews_on_push": false,
+            "required_reviewers": [],
+            "require_code_owner_review": false,
+            "require_last_push_approval": false,
+            "required_review_thread_resolution": true,
+            "require_extra_approval_for_unattributed_changes": true,
+            "allowed_merge_methods": [
+              "merge",
+              "squash",
+              "rebase"
+            ]
+          }
+        }
+      ],
+      "bypass_actors": [],
+      "current_user_can_bypass": "never",
+      "created_at": "2026-12-18T01:32:31.882+00:00"
+    }
+  ],
+  "deviations_from_disabled_templates": [
+    "Live names use short identifiers.",
+    "FORK and STAR also target an exact root branch name.",
+    "MAIN and STAR stale review dismissal remains off (zero required approvals); revisit when review requirements change.",
+    "GitHub defaults include extra approval for unattributed changes when a nonzero approval count is required, and all three merge methods."
+  ],
+  "pending": [
+    "owner-promotion and owner-star-creation: not enabled until independent non-owner agent identity and owner-only bypass/recovery are proven",
+    "required status checks: not enabled until availability on PRs to main verified",
+    "enforcement negative tests: disposable repository with matching rules and non-bypass identity; never test on actual protected branches",
+    "CommonWorks private repo: eligible subscription required; no visibility change or purchase"
+  ],
+  "approval_boundary": "No MAIN or STAR merges authorised. A PR requirement with zero required approvals does not enforce distinct human approval."
+}

@@ -1,0 +1,199 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src 'self' about:; connect-src 'none'; form-action 'none'; base-uri 'none'"><title>CommonWorks · Dashboard demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,sans-serif;background:#f5f5f5;color:#202125;--p:white;--l:#e5e6eb;--m:#606571;--b:#244be2;--t:#eef2ff}body.dark{background:#16171c;color:#fafafa;--p:#22242b;--l:#393c45;--m:#b6bdca;--b:#abc0ff;--t:#303c60}header,nav,.row,.bar,button,strong,.tag{display:flex;align-items:center;gap:10px}header{height:72px;padding:0 4%;background:var(--p);border-bottom:1px solid var(--l);gap:3vw}strong{font-size:19px;letter-spacing:-.7px}svg{width:18px;height:18px;flex:none}strong svg{width:32px;height:32px}button,input,select{font:inherit;color:inherit;border:1px solid #b8bdc6;border-radius:8px;background:var(--p);padding:9px 14px}button{font-size:13px;font-weight:570;cursor:pointer;justify-content:center}button:hover{background:var(--t);color:var(--b)}:focus-visible{outline:3px solid var(--b);outline-offset:3px}button:disabled{opacity:.5}.blue{background:#2953e9;border-color:#2953e9;color:white}nav{height:100%;gap:22px}nav button,.bare,.link{padding:5px;border:0;background:none;color:var(--m)}nav button{height:100%;border-radius:0;border-bottom:3px solid transparent}nav .on{border-color:var(--b);color:var(--b)}.link{color:var(--b);padding-left:0}.right{margin-left:auto}.tag{font-weight:600;font-size:12px;background:var(--l);border-radius:6px;padding:4px 9px;gap:6px}.tag:before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}.Running{color:#08734a;background:#e4f7ee}.Paused{color:#935208;background:#fff2da}.Ready,.Manual{background:var(--t);color:var(--b)}
+main{max-width:1430px;margin:auto;padding:34px 4%}.bar{justify-content:space-between;flex-wrap:wrap}h1,h2,h3,p{margin:0}h1{font-size:31px;letter-spacing:-1.2px;font-weight:650}h2{font-size:17px;letter-spacing:-.4px}h3{font-size:16px}small,p,.stats{font-size:13px;color:var(--m)}.layout{display:grid;grid-template-columns:2.2fr 1fr;gap:22px;margin-top:26px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.panel,article,dialog{background:var(--p);color:inherit;border:1px solid var(--l);border-radius:14px;padding:21px;box-shadow:0 2px 3px #10142005;min-width:0}.symbol{display:grid;place-items:center;background:var(--t);color:var(--b);width:40px;height:40px;border-radius:10px;flex:none}.symbol svg{width:22px;height:22px}code,time{font:12px monospace;color:var(--m)}.task{margin:22px 0 14px;font-size:15px;font-weight:550;overflow-wrap:anywhere}.chart{width:100%;height:68px;display:block}.stats{display:flex;gap:18px;margin:12px 0 18px;font-size:12px}.foot{border-top:1px solid var(--l);padding-top:14px}.foot button{padding-block:6px}aside{display:grid;gap:18px}.amount{font-size:29px;letter-spacing:-1px;font-weight:640;margin:15px 0 9px}.meter{height:10px;border-radius:4px;background:var(--l);display:flex;gap:2px;overflow:hidden;margin-bottom:12px}.legend{font-size:13px;margin:9px 0}.key{height:9px;width:9px;border-radius:2px}.event{padding:15px 0;border-bottom:1px solid var(--l);font-size:13px;overflow-wrap:anywhere}.event:last-child{border:none;padding-bottom:0}.event .symbol{width:33px;height:33px;border-radius:50%;background:var(--l);color:var(--m)}.event svg{width:16px;height:16px}.event p{font-size:12px;margin-top:3px}time{white-space:nowrap}.base{margin-top:19px;color:var(--m);font-size:12px}dialog{width:min(460px,94vw);padding:25px}dialog::backdrop{background:#10172d66}dialog p,label{display:block;margin:18px 0;overflow-wrap:anywhere}input,select{width:100%;margin-top:6px}.wide{max-width:810px;margin:24px auto}.wrap{flex-wrap:wrap}.danger{color:#aa2424;background:#fff1f1}
+@media(max-width:1080px){.layout{grid-template-columns:1fr}aside{grid-template-columns:1fr 1fr}nav{gap:10px}}@media(max-width:780px){header{height:auto;flex-wrap:wrap;padding-top:12px;gap:6px}nav{order:3;width:100%;height:48px;justify-content:space-between}nav button{font-size:12px;padding:1px}nav svg{display:none}.grid,aside{grid-template-columns:minmax(0,1fr)}.panel,article{padding:17px}main{padding-top:18px}h1{font-size:26px}strong{font-size:16px}.tag{font-size:11px}.layout{margin-top:17px}.stats{gap:13px}}
+.red{--fg:#b42318;--bg:#feeceb}.orange{--fg:#92400e;--bg:#fff2da}.green{--fg:#08734a;--bg:#e4f7ee}.sky{--fg:#2454c5;--bg:#edf3ff}.purple,.Manual{--fg:#7335bb;--bg:#f1eaff}.grey{--fg:#595959;--bg:#ededed}
+.dark .red{--fg:#ffb4ae;--bg:#462627}.dark .orange{--fg:#ffcf88;--bg:#43321e}.dark .green{--fg:#91e8be;--bg:#183a30}.dark .sky{--fg:#a9c6ff;--bg:#203453}.dark .purple,.dark .Manual{--fg:#d5baff;--bg:#3a2956}.dark .grey{--fg:#dedede;--bg:#393939}
+.alert,.Manual{color:var(--fg);background:var(--bg)}.alert{border-radius:9px;padding:12px 14px;margin-top:12px;display:flex;align-items:center;gap:11px;font-size:13px;flex-wrap:wrap}.alert>div:first-of-type{flex:1 1 135px}.alert b{display:block}.alert button{color:inherit;background:transparent;padding:6px 9px;border:1px solid currentColor}.alert button:hover{background:var(--p);color:var(--b)}.alert .row{gap:6px;flex-wrap:wrap}article .alert{margin:0 0 13px;padding:9px}.alert svg{align-self:flex-start;margin-top:3px}#bell{position:relative;color:inherit}#bell span{background:#b42318;color:white;border-radius:20px;padding:1px 5px;font-size:11px;position:absolute;right:-6px;top:-6px}#bell span:empty{display:none}dialog:has(.alert){width:min(590px,94vw);max-height:88dvh}#toast{position:fixed;bottom:16px;right:4%;z-index:5;width:min(390px,92%)}#toast .alert{box-shadow:0 5px 25px #18253926;border:1px solid currentColor}.alert:focus-within{outline:2px solid var(--fg)}@media(max-width:430px){header{gap:4px}.brand,strong{font-size:14px;gap:4px}.tag{padding:4px 6px}}header{gap:clamp(10px,2vw,32px)}#finder{position:relative;margin-left:auto;width:min(26vw,390px);min-width:150px;display:flex;align-items:center;gap:8px;background:var(--p);border:1px solid #9298a3;border-radius:9px;padding:0 10px;color:var(--m)}#finder:focus-within{outline:2px solid var(--b);outline-offset:1px}#query{margin:0;padding:10px 0;min-width:0;border:0;outline:none;color:inherit}#query::placeholder{color:var(--m)}kbd{font:12px monospace;white-space:nowrap;border:1px solid var(--l);padding:2px 5px;border-radius:4px}#matches{position:absolute;z-index:12;top:calc(100% + 9px);right:0;width:min(450px,90vw);max-height:55vh;overflow:auto;background:var(--p);border:1px solid var(--l);border-radius:12px;padding:6px;box-shadow:0 10px 36px #18253925;color:var(--m)}#matches [role=option]{display:flex;align-items:center;gap:10px;cursor:pointer;border-radius:8px;padding:10px;overflow-wrap:anywhere}#matches [aria-selected=true],#matches [role=option]:hover{background:var(--t);color:var(--b)}#matches small{display:block;font-size:12px}#matches p{padding:12px}.sr{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+@media(max-width:1160px){nav{gap:7px}header{gap:12px}kbd{display:none}nav svg{display:none}}@media(max-width:980px){header{height:auto;flex-wrap:wrap;padding-block:10px}#finder{order:4;width:100%}#matches{width:100%}header .tag{margin-left:auto}}@media(max-width:480px){header{gap:5px}#query{font-size:16px}}dialog:has(iframe){width:min(940px,96vw);padding:14px}iframe{width:100%;height:min(69vh,570px);border:0;margin-top:12px;border-radius:10px}header{gap:1.35vw}@media(max-width:540px){header{gap:4px}header .tag{padding:4px;font-size:10px}}.home{display:grid;color:inherit;text-decoration:none;line-height:1.2}.home small{color:var(--m);font:11px system-ui;letter-spacing:0}.home:hover small{text-decoration:underline}</style>
+<header><strong><svg viewBox="0 0 32 32" fill="#2953ec"><path d="M2 2h13v7H9v6H2zM17 2h13v13h-7V9h-6zM2 17h7v6h6v7H2zM23 17h7v13H17v-7h6zM12 12h8v8h-8z"/></svg><a class=home href="../">CommonWorks<small>by AnthroSoftware</small></a></strong><nav></nav><div id=finder role=search><svg aria-hidden=true viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2><circle cx=10 cy=10 r=7 /><path d="M15 15l6 6"/></svg><input id=query type=search role=combobox aria-label="Search dashboard" aria-autocomplete=list aria-expanded=false aria-controls=matches placeholder="Search dashboard" maxlength=80 autocomplete=off><kbd>Ctrl K</kbd><div hidden id=matches role=listbox aria-label="Search results"></div><span class=sr id=count role=status></span></div><button class="tag" onclick="observePreview()" title="Switch to read-only preview">Simulation ▾</button><button class=bare id=bell onclick="center()"></button><button class=bare id=settings aria-label="Settings" onclick="prefs()"></button></header>
+<div id=toast role=status></div><main></main><dialog aria-labelledby=title></dialog>
+<script>
+const $=s=>document.querySelector(s),d=$('dialog'),paths={monitor:'M3 4h18v13H3zM12 17v4m-5 0h10',pause:'M8 5v14M16 5v14',play:'M6 4l13 8-13 8z',plus:'M5 12h14M12 5v14',arrow:'M4 12h16m-6-6 6 6-6 6',close:'M6 6l12 12M18 6 6 18',settings:'M3 6h5m4 0h9M3 18h9m4 0h5M8 3v6h4V3zM12 15v6h4v-6z',grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',log:'M4 5h16v14H4zM8 10h8m-8 4h5',budget:'M3 6h18v14H3zM3 6l15-3v3M21 11h-6v4h6',check:'M4 12l5 5L20 6'}
+function icon(k){return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[k]+'"/></svg>'}
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const pages=['Overview','Workstations','Activity','Budget'],names=['Research','Engineering','Education','General'],id=i=>'WS-0'+(i+1)
+let page=0,limit=50,ws=[['Running','Index ROSE vocabulary',42,1.24],['Running','Run interface tests',68,1.62],['Paused','Review CELS assessments',0,.84],['Ready','',0,.12]]
+let events=[['pause',2,'Workstation paused',3],['play',1,'Interface tests started',8],['check',3,'Export completed',17],['play',0,'Indexing started',24]].map(([k,i,t,n])=>[k,i,t,Date.now()-60000*n,'System'])
+function tag(s){return '<span class="tag '+s+'">'+s+'</span>'}
+function chart(i){
+let s=ws[i][0],color=s==='Paused'?'#d68a21':s==='Ready'?'#929caa':'#365ff6',p=''
+for(let j=0;j<=70;j++){
+let a=Math.abs(Math.sin((j+3)*(i+4)*123.456)*1234)%1
+let v=s==='Ready'?3:s==='Paused'&&j>36?3:Math.max(3,ws[i][2]*.56+12*Math.sin(j*.19+i*3)+7*Math.cos(j*.44)+22*(a-.5)+(s==='Paused'?23:0))
+p+=' '+j*5+','+(62-v*.84)}
+return '<svg class=chart aria-label="Illustrative CPU history" role=img viewBox="0 0 350 66" preserveAspectRatio="none"><defs><linearGradient id="g'+i+'" x2="0" y2="1"><stop stop-color="'+color+'" stop-opacity=".24"/><stop offset="1" stop-color="'+color+'" stop-opacity=".02"/></linearGradient></defs><path d="M0 15H350M0 37H350M0 59H350" stroke="var(--l)" stroke-dasharray="3 4"/><polygon points="0,66 '+p+' 350,66" fill="url(#g'+i+')"/><polyline points="'+p+'" stroke="'+color+'" stroke-width="2" stroke-linejoin="round" fill="none"/></svg>'}
+
+function card([s,t,c,r],i){
+if(i===1&&offline)return '<article><div class=bar><div class=row><span class=symbol>'+icon('monitor')+'</span><div><h3>Engineering</h3><code>WS-02</code></div></div>'+tag('Unknown')+'</div><div class=task>Run interface tests</div>'+note('red','warn','Disconnected','CPU and RAM unavailable. Last task state unknown.')+'<br><div class="bar foot">'+btn('View logs','go(2)')+btn('Reconnect','reconnect()')+'</div></article>'
+let ready=s==='Ready',paused=s==='Paused'
+return `<article><div class=bar><div class=row><span class=symbol>${icon('monitor')}</span><div><h3>${names[i]}</h3><code>${id(i)}</code></div></div>${tag(s)}</div><div class=task>${esc(t)||'<small>No task assigned</small>'}</div>${i===0?review():''}${chart(i)}<div class=stats><span>CPU <b>${c}%</b></span><span>RAM <b>${r.toFixed(2)} GB</b></span><span>Limit <b>2 GB</b></span></div><div class="bar foot"><button class=link onclick="detail(${i})">Open workstation ${icon('arrow')}</button><button onclick="${ready?'assign('+i+')':'change('+i+','+(paused?1:0)+')'}">${icon(ready?'plus':paused?'play':'pause')}${ready?'Assign task':paused?'Resume':'Pause'}</button></div></article>`}
+function activity(full=false){return `<section class=panel><div class=bar><h2>${full?'Audit log':'Recent activity'}</h2>${full?'<button onclick="exportLog()">Export JSON</button>':'<button class=link onclick="go(2)">View all '+icon('arrow')+'</button>'}</div>${events.slice(0,full?events.length:4).map(([k,i,t,n,a])=>`<div class="row event"><span class=symbol>${icon(k)}</span><div>${esc(t)}<p>${i<0?'Workspace':id(i)+' · '+names[i]}${full?' · '+a:''}</p></div><time class=right>${new Date(n).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:full?'2-digit':undefined})}</time></div>`).join('')}</section>`}
+function exportLog(){let link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(events.map(([k,i,t,n,a])=>({simulation:true,station:i<0?null:id(i),action:t,time:new Date(n),actor:a})),null,2)],{type:'application/json'}));link.download='simulation.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}
+function budget(full=false){return `<section class=panel><div class=bar><h2>Monthly budget</h2><button class=link onclick="${full?'editLimit()':'go(3)'}">${full?'Edit limit':'Details '+icon('arrow')}</button></div><div class=amount>£24.81 <small style="letter-spacing:0;font-weight:450">of £${limit.toFixed(2)}</small></div><div class=meter><i style="background:#3259ee;width:${1400/limit}%"></i><i style="background:#97afff;width:${1081/limit}%"></i></div>${['AI usage','Hosting','Remaining'].map((x,i)=>`<div class="row legend"><i class=key style="background:${['#3259ee','#97afff','var(--l)'][i]}"></i>${x}<b class=right>£${[14,10.81,limit-24.81][i].toFixed(2)}</b></div>`).join('')}${budgetWarning()}${full?'<p class=foot>Sample costs stay fixed. Editing the limit changes the display only. No charges or payments are made.</p>':''}</section>`}
+function go(i){page=i;draw()}
+function draw(){render();showAlerts()}
+function render(){
+$('nav').innerHTML=pages.map((x,i)=>`<button ${i===page?'class=on aria-current=page':''} onclick="go(${i})">${icon(['grid','monitor','log','budget'][i])}${x}</button>`).join('')
+let active=ws.filter(w=>['Running','Manual'].includes(w[0])).length
+let tiles='<div class=grid>'+ws.map(card).join('')+'</div>'
+$('main').innerHTML=`<div class=bar><div><h1>${page?pages[page]:'Workspace overview'}</h1><p role=status>${page<2?active+' of 4 active · '+ws.filter(w=>w[0]==='Paused').length+' paused · '+ws.filter(w=>w[0]==='Ready').length+' ready'+(offline?' · 1 unknown':''):page===2?'Simulated events from this session':'Simulated monthly costs in GBP'}</p></div>${page<2?`<div class=row><button onclick="pauseAll()" ${!active?'disabled':''}>${icon('pause')}Pause all</button><button class=blue onclick="assign()">${icon('plus')}New task</button></div>`:''}</div>${page===0?`<div class=layout>${tiles}<aside>${budget()}${activity()}</aside></div>`:page===1?'<br>'+tiles:'<div class=wide>'+(page===2?activity(true):budget(true))+'</div>'}<div class="bar base"><span>Simulated data · No live connections</span><button class=bare onclick="prefs()">Keyboard shortcuts & settings</button></div>`}
+function modal(title,html){d.innerHTML=`<div class=bar><h2 id=title>${title}</h2><button class=bare aria-label="Close" onclick="d.close()">${icon('close')}</button></div>`+html;if(!d.open)d.showModal();(d.querySelector('input')||d.querySelector('button')).focus()}
+function log(k,i,t){events.unshift([k,i,t,Date.now(),'You'])}
+function done(){d.close();draw()}
+function assign(i){let choices=ws.map((w,j)=>w[0]==='Ready'?`<option value=${j} ${i===j?'selected':''}>${id(j)} · ${names[j]}</option>`:'').join('')
+if(!choices)return modal('All workstations occupied','<p>End a task to free a slot. Paused tasks keep their slot.</p><button onclick="d.close();go(1)">Manage workstations</button>')
+modal('New task',`<form><label>Task name<input maxlength=70 placeholder="Check document formatting" required pattern=".*\\S.*"></label><label>Ready workstation<select>${choices}</select></label><p>This task is simulated. Its name appears in the activity log.</p><button class=blue>Start task</button></form>`)
+$('form').onsubmit=e=>{e.preventDefault();let j=+$('select').value,t=$('dialog input').value.trim();if(!t)return;ws[j]=['Running',t,32,.73];log('play',j,'Started '+t);done();toast(id(j)+' task started','sky')}}
+function change(i,n){let w=ws[i];w[0]=['Paused','Running','Manual'][n];w[2]=[0,42,17][n];log(['pause','play','monitor'][n],i,['Workstation paused','Automation resumed','Manual control enabled'][n]);done()}
+function pauseAll(){ws.forEach((w,i)=>{if(['Manual','Running'].includes(w[0])){w[0]='Paused';w[2]=0;log('pause',i,'Workstation paused')}});done()}
+function detail(i){if(i===1&&offline)return modal("WS-02 · Engineering",critical());let [s,t,c,r]=ws[i];modal(id(i)+' · '+names[i],`<p>${esc(t||'No task assigned')}</p><div class=bar>${tag(s)}<small>CPU ${c}% · RAM ${r} GB</small></div>`+(s==='Ready'?`<p>Available for a simulated task.</p><button class=blue onclick="assign(${i})">Assign task</button>`:`<p>${s==='Manual'?'Agent input suspended. Resume explicitly to return control.':s==='Paused'?'Desktop frozen. Resume to continue the task.':'Automation owns input. Take control to suspend the agent.'}</p><div class="row wrap"><button class=blue onclick="change(${i},${s==='Running'?2:1})">${s==='Running'?'Take control':'Resume automation'}</button>${s==='Paused'?'':`<button onclick="change(${i},0)">Pause</button>`}<button class=danger onclick="endTask(${i})">End task</button></div>`))}
+function endTask(i){modal('End task on '+id(i)+'?','<p>This discards the simulated session and frees the workstation.</p><div class=row><button onclick="d.close()">Cancel</button><button class=danger id=discard>Discard session</button></div>');$('#discard').onclick=()=>{if(i===0)approval=false;ws[i]=['Ready','',0,.12];log('close',i,'Session discarded');done()}}
+function editLimit(){modal('Monthly limit',`<form><label>Simulated amount (£)<input type=number step=.01 min=24.81 max=99999 required value=${limit}></label><button class=blue>Save limit</button></form>`);$('form').onsubmit=e=>{e.preventDefault();budgetAck=false;limit=+$('dialog input').value;log('budget',-1,'Limit changed to £'+limit.toFixed(2));done()}}
+function theme(x){document.body.classList.toggle('dark',x==='Dark'||x==='System'&&matchMedia('(prefers-color-scheme: dark)').matches);try{localStorage.cwTheme=x}catch{}}
+let choice='Snow Grey';try{choice=localStorage.cwTheme||choice}catch{}theme(choice)
+function prefs(){modal('Settings',`<label>Theme<select onchange="theme(choice=this.value)">${['Snow Grey','Dark','System'].map(x=>`<option ${x===choice?'selected':''}>${x}</option>`).join('')}</select></label><p>Ctrl + K or / &nbsp; Search dashboard<br>↑ ↓ and Enter &nbsp; Choose a result<br>Alt + 1–4 &nbsp; Open a workstation<br>Alt + N &nbsp; New task<br>Esc &nbsp; Close dialog</p><p>Refreshing resets tasks, activity and budget. The theme is saved locally where available.</p><button onclick="d.close()">Done</button>`)}
+$('#settings').innerHTML=icon('settings');document.onkeydown=e=>{if(!d.open&&e.altKey&&/^[1-4n]$/i.test(e.key)){e.preventDefault();if(+e.key)detail(+e.key-1);else assign()}}
+Object.assign(paths,{bell:'M4 17h16l-2-3V9a6 6 0 00-12 0v5zM10 20q2 3 4 0',warn:'M12 3L2 21h20zM12 9v5m0 3v.2',info:'M21 12a9 9 0 11-18 0 9 9 0 1118 0M12 11v6m0-10v.5'})
+let offline=true,acked=false,approval=true,budgetAck=false,success=true,maintenance=true,toastTimer
+function note(c,k,title,body,actions=''){return `<div class="alert ${c}">${icon(k)}<div><b>${title}</b>${body}</div><div class=row>${actions}</div></div>`}
+function btn(t,f){return `<button onclick="${f}">${t}</button>`}
+function critical(){return offline?note('red','warn','WS-02 · Connection lost',acked?'Acknowledged · Task state still unknown.':'Engineering · Task state unknown.',(acked?'':btn('Acknowledge','ack()'))+btn('Reconnect','reconnect()')):''}
+function review(){return approval?note('orange','log','Approval required','WS-01 · Publish sample report?',btn('Review','reviewTask()')):''}
+function budgetWarning(){return 24.81/limit>=.8?note(limit<=24.81?'red':'orange','budget',limit<=24.81?'Budget exhausted':'Budget warning',Math.round(2481/limit)+'% used'+(budgetAck?' · Acknowledged':''),(budgetAck?'':btn('Acknowledge','ackBudget()'))+btn('Edit limit','editLimit()')):''}
+function showAlerts(){
+let count=Number(offline&&!acked)+Number(approval)+Number(!budgetAck&&24.81/limit>=.8)
+$('#bell span').textContent=count||''
+$('#bell').setAttribute('aria-label','Notifications, '+count+' requiring attention')
+$('main').insertAdjacentHTML('afterbegin',critical())
+}
+function center(){
+let live=ws.map(([s,t],i)=>i===1&&offline?'':s==='Ready'?note('sky','monitor',id(i)+' · Available','Ready for a new task.',btn('Assign task',`assign(${i})`)):s==='Running'||s==='Manual'?note('purple','play',id(i)+(s==='Manual'?' · Manual control':' · Processing'),esc(t),btn('Open',`detail(${i})`)):note('orange','pause',id(i)+' · Paused',esc(t),btn('Open',`detail(${i})`))).join('')
+modal('Notifications',`<p>Simulation · Actions only affect this preview.</p>${critical()}${review()}${budgetWarning()}${success?note('green','check','WS-04 · Export completed','Sample export finished.',btn('Dismiss','dismiss(0)')):''}${live}${maintenance?note('grey','info','Scheduled maintenance','WS-04 · 02:00 UTC',btn('Dismiss','dismiss(1)')):''}<br>${btn('View history','d.close();go(2)')}`)
+}
+function dismiss(n){if(n)maintenance=false;else success=false;log('info',3,n?'Maintenance notice dismissed':'Export notice dismissed');draw();center()}
+function toast(t,c='green'){clearTimeout(toastTimer);$('#toast').innerHTML=note(c,c==='green'?'check':'info',t,'');toastTimer=setTimeout(()=>$('#toast').innerHTML='',4500)}
+function ack(){acked=true;log('warn',1,'Connection alert acknowledged');done()}
+function ackBudget(){budgetAck=true;log('budget',-1,'Budget alert acknowledged');done()}
+function reconnect(){offline=false;ws[1][0]='Paused';ws[1][2]=0;log('check',1,'Connection restored · paused');done();toast('WS-02 reconnected · paused for review')}
+function reviewTask(){modal('Review publication',`<p>WS-01 · Research requests publication of a sample ROSE vocabulary report to the demo project page. Nothing will be sent outside this browser.</p><div class="row wrap">${btn('Cancel','d.close()')}${btn('Reject','decide(false)')}${btn('Approve simulation','decide(true)')}</div>`)}
+function decide(yes){approval=false;let t=yes?'Sample publication approved':'Sample publication rejected';log('log',0,t);done();toast(t,yes?'green':'sky')}
+ws[1][0]='Unknown'
+log('warn',0,'Sample report awaiting approval')
+log('warn',1,'Connection lost')
+events[0][4]=events[1][4]='System'
+$('#bell').innerHTML=icon('bell')+'<span></span>'
+draw()
+
+;(function finder(){
+const input=$('#query'),box=$('#matches')
+const norm=v=>v.normalize('NFKD').toLowerCase().replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+function distance(a,b){
+ let prev,cur=Array.from({length:b.length+1},(_,i)=>i)
+ for(let i=1;i<=a.length;i++){
+   const row=[i]
+   for(let j=1;j<=b.length;j++){
+    row[j]=Math.min(row[j-1]+1,cur[j]+1,cur[j-1]+Number(a[i-1]!==b[j-1]))
+    if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])row[j]=Math.min(row[j],prev[j-2]+1)
+   }
+   prev=cur;cur=row
+ }
+ return cur[b.length]
+}
+function score(q,text){
+ const s=norm(text),words=s.split(' ')
+ if(!q)return 1
+ if(q===s)return 200
+ if(s.startsWith(q))return 160
+ if(s.includes(q))return 140
+ if(s.replaceAll(' ','').includes(q.replaceAll(' ','')))return 120
+ let total=0
+ for(const term of q.split(' ')){
+  let best=0
+  for(const w of words){
+   if(w.includes(term))best=Math.max(best,w===term?100:90)
+   else if(term.length>=3&&!/\d/.test(term)){
+    const limit=term.length>6?2:1
+    if(Math.abs(w.length-term.length)<=limit&&distance(term,w)<=limit)best=Math.max(best,75)
+    let n=0
+    for(const letter of w)if(letter===term[n])n++
+    if(n===term.length)best=Math.max(best,60)
+   }
+  }
+  if(!best)return 0
+  total+=best
+ }
+ return total/q.split(' ').length
+}
+function index(){
+ const rows=[]
+ const add=(title,desc,k,open)=>rows.push({title,desc,k,open})
+ ws.forEach(([state,task],i)=>add(names[i],`${id(i)} · ${state} · ${task||'Available'}`,'monitor',()=>detail(i)))
+ if(offline)add('Connection lost','WS-02 · Engineering disconnected','warn',()=>detail(1))
+ if(approval)add('Approval required','WS-01 · Review sample report','log',reviewTask)
+ if(maintenance)add('Scheduled maintenance','WS-04 · 02:00 UTC','info',center)
+ if(success)add('Export completed','WS-04 · Success','check',center)
+ add('Notifications','Alerts and warnings','bell',center)
+ add('Budget','Monthly costs · AI usage · Hosting'+(24.81/limit>=.8?' · Budget warning':''),'budget',()=>go(3))
+ add('Read-only observer','Telemetry preview · WS-01','monitor',observePreview)
+ add('Settings','Theme · Keyboard shortcuts','settings',prefs)
+ add('Activity','Audit log and history','log',()=>go(2))
+ add('Workstations','All desktops','monitor',()=>go(1))
+ add('Overview','Workspace dashboard','grid',()=>go(0))
+ events.forEach(([k,i,t,n,a])=>{
+ const desc=(i<0?'Workspace':id(i)+' · '+names[i])+' · '+a+' · '+new Date(n).toLocaleTimeString('en-GB')
+ add(t,'Activity · '+desc,k,()=>modal('Activity',`<p>${esc(t)}</p><p>${esc(desc)}</p><button onclick="d.close();go(2)">View history</button>`))
+ })
+ return rows
+}
+let hits=[],selected=0
+function closeSearch(){
+ box.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');$('#count').textContent=''
+}
+function select(n){
+ if(!hits.length)return
+ selected=(n+hits.length)%hits.length
+ Array.from(box.children).forEach((el,i)=>el.setAttribute('aria-selected',String(i===selected)))
+ const el=box.children[selected]
+ input.setAttribute('aria-activedescendant',el.id)
+ el.scrollIntoView({block:'nearest'})
+}
+function search(){
+ const q=norm(input.value)
+ hits=index().map(r=>({...r,rank:Math.max(score(q,r.title),score(q,r.title+' '+r.desc))})).filter(r=>r.rank).sort((a,b)=>b.rank-a.rank)
+ box.hidden=false;input.setAttribute('aria-expanded','true');input.removeAttribute('aria-activedescendant')
+ box.innerHTML=hits.map((r,i)=>`<div role=option id="match${i}" data-index="${i}">${icon(r.k)}<div><b>${esc(r.title)}</b><small>${esc(r.desc)}</small></div></div>`).join('')||'<p>No matches. Try a workstation ID or task name.</p>'
+ $('#count').textContent=hits.length+' results'
+ select(0)
+}
+function pick(i){
+ const hit=hits[i];if(!hit)return
+ input.value='';closeSearch();input.blur();hit.open()
+}
+input.onfocus=input.oninput=search
+input.onclick=()=>{if(box.hidden)search()}
+input.onblur=closeSearch
+box.onmousedown=e=>e.preventDefault()
+box.onclick=e=>{const row=e.target.closest('[data-index]');if(row)pick(+row.dataset.index)}
+input.onkeydown=e=>{
+ if(e.isComposing)return
+ if(e.key==='Escape'){e.preventDefault();input.value='';closeSearch();input.blur()}
+ if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();if(box.hidden)search();else select(selected+(e.key==='ArrowDown'?1:-1))}
+ if(e.key==='Enter'&&!box.hidden){e.preventDefault();pick(selected)}
+}
+document.addEventListener('keydown',e=>{
+ if(d.open||e.isComposing)return
+ if(((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')||(e.key==='/'&&e.target!==input)){
+  e.preventDefault();input.focus();input.select();if(box.hidden)search()
+ }
+})
+})()
+
+function observePreview(){
+ modal('Telemetry preview','<iframe sandbox="allow-scripts" title="Read-only simulated telemetry"></iframe><button onclick="d.close()">Return to simulation</button>')
+ const frame=d.querySelector('iframe')
+ frame.srcdoc="\u003c!doctype html>\u003chtml lang=en>\u003cmeta charset=utf-8>\u003cmeta name=viewport content=\"width=device-width,initial-scale=1\">\u003ctitle>CommonWorks · Observer\u003c/title>\u003cstyle>\n*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,sans-serif;background:#f5f5f5;color:#202125;--p:white;--l:#e5e6eb;--m:#606571;--b:#244be2;--t:#eef2ff}body.dark{background:#16171c;color:#fafafa;--p:#22242b;--l:#393c45;--m:#b6bdca;--b:#abc0ff;--t:#303c60}header,nav,.row,.bar,button,strong,.tag{display:flex;align-items:center;gap:10px}header{height:72px;padding:0 4%;background:var(--p);border-bottom:1px solid var(--l);gap:3vw}strong{font-size:19px;letter-spacing:-.7px}svg{width:18px;height:18px;flex:none}strong svg{width:32px;height:32px}button,input,select{font:inherit;color:inherit;border:1px solid #b8bdc6;border-radius:8px;background:var(--p);padding:9px 14px}button{font-size:13px;font-weight:570;cursor:pointer;justify-content:center}button:hover{background:var(--t);color:var(--b)}:focus-visible{outline:3px solid var(--b);outline-offset:3px}button:disabled{opacity:.5}.blue{background:#2953e9;border-color:#2953e9;color:white}nav{height:100%;gap:22px}nav button,.bare,.link{padding:5px;border:0;background:none;color:var(--m)}nav button{height:100%;border-radius:0;border-bottom:3px solid transparent}nav .on{border-color:var(--b);color:var(--b)}.link{color:var(--b);padding-left:0}.right{margin-left:auto}.tag{font-weight:600;font-size:12px;background:var(--l);border-radius:6px;padding:4px 9px;gap:6px}.tag:before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}.Running{color:#08734a;background:#e4f7ee}.Paused{color:#935208;background:#fff2da}.Ready,.Manual{background:var(--t);color:var(--b)}\nmain{max-width:1430px;margin:auto;padding:34px 4%}.bar{justify-content:space-between;flex-wrap:wrap}h1,h2,h3,p{margin:0}h1{font-size:31px;letter-spacing:-1.2px;font-weight:650}h2{font-size:17px;letter-spacing:-.4px}h3{font-size:16px}small,p,.stats{font-size:13px;color:var(--m)}.layout{display:grid;grid-template-columns:2.2fr 1fr;gap:22px;margin-top:26px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.panel,article,dialog{background:var(--p);color:inherit;border:1px solid var(--l);border-radius:14px;padding:21px;box-shadow:0 2px 3px #10142005;min-width:0}.symbol{display:grid;place-items:center;background:var(--t);color:var(--b);width:40px;height:40px;border-radius:10px;flex:none}.symbol svg{width:22px;height:22px}code,time{font:12px monospace;color:var(--m)}.task{margin:22px 0 14px;font-size:15px;font-weight:550;overflow-wrap:anywhere}.chart{width:100%;height:68px;display:block}.stats{display:flex;gap:18px;margin:12px 0 18px;font-size:12px}.foot{border-top:1px solid var(--l);padding-top:14px}.foot button{padding-block:6px}aside{display:grid;gap:18px}.amount{font-size:29px;letter-spacing:-1px;font-weight:640;margin:15px 0 9px}.meter{height:10px;border-radius:4px;background:var(--l);display:flex;gap:2px;overflow:hidden;margin-bottom:12px}.legend{font-size:13px;margin:9px 0}.key{height:9px;width:9px;border-radius:2px}.event{padding:15px 0;border-bottom:1px solid var(--l);font-size:13px;overflow-wrap:anywhere}.event:last-child{border:none;padding-bottom:0}.event .symbol{width:33px;height:33px;border-radius:50%;background:var(--l);color:var(--m)}.event svg{width:16px;height:16px}.event p{font-size:12px;margin-top:3px}time{white-space:nowrap}.base{margin-top:19px;color:var(--m);font-size:12px}dialog{width:min(460px,94vw);padding:25px}dialog::backdrop{background:#10172d66}dialog p,label{display:block;margin:18px 0;overflow-wrap:anywhere}input,select{width:100%;margin-top:6px}.wide{max-width:810px;margin:24px auto}.wrap{flex-wrap:wrap}.danger{color:#aa2424;background:#fff1f1}\n@media(max-width:1080px){.layout{grid-template-columns:1fr}aside{grid-template-columns:1fr 1fr}nav{gap:10px}}@media(max-width:780px){header{height:auto;flex-wrap:wrap;padding-top:12px;gap:6px}nav{order:3;width:100%;height:48px;justify-content:space-between}nav button{font-size:12px;padding:1px}nav svg{display:none}.grid,aside{grid-template-columns:minmax(0,1fr)}.panel,article{padding:17px}main{padding-top:18px}h1{font-size:26px}strong{font-size:16px}.tag{font-size:11px}.layout{margin-top:17px}.stats{gap:13px}}\n.red{--fg:#b42318;--bg:#feeceb}.orange{--fg:#92400e;--bg:#fff2da}.green{--fg:#08734a;--bg:#e4f7ee}.sky{--fg:#2454c5;--bg:#edf3ff}.purple,.Manual{--fg:#7335bb;--bg:#f1eaff}.grey{--fg:#595959;--bg:#ededed}\n.dark .red{--fg:#ffb4ae;--bg:#462627}.dark .orange{--fg:#ffcf88;--bg:#43321e}.dark .green{--fg:#91e8be;--bg:#183a30}.dark .sky{--fg:#a9c6ff;--bg:#203453}.dark .purple,.dark .Manual{--fg:#d5baff;--bg:#3a2956}.dark .grey{--fg:#dedede;--bg:#393939}\n.alert,.Manual{color:var(--fg);background:var(--bg)}.alert{border-radius:9px;padding:12px 14px;margin-top:12px;display:flex;align-items:center;gap:11px;font-size:13px;flex-wrap:wrap}.alert>div:first-of-type{flex:1 1 135px}.alert b{display:block}.alert button{color:inherit;background:transparent;padding:6px 9px;border:1px solid currentColor}.alert button:hover{background:var(--p);color:var(--b)}.alert .row{gap:6px;flex-wrap:wrap}article .alert{margin:0 0 13px;padding:9px}.alert svg{align-self:flex-start;margin-top:3px}#bell{position:relative;color:inherit}#bell span{background:#b42318;color:white;border-radius:20px;padding:1px 5px;font-size:11px;position:absolute;right:-6px;top:-6px}#bell span:empty{display:none}dialog:has(.alert){width:min(590px,94vw);max-height:88dvh}#toast{position:fixed;bottom:16px;right:4%;z-index:5;width:min(390px,92%)}#toast .alert{box-shadow:0 5px 25px #18253926;border:1px solid currentColor}.alert:focus-within{outline:2px solid var(--fg)}@media(max-width:430px){header{gap:4px}.brand,strong{font-size:14px;gap:4px}.tag{padding:4px 6px}}\n[hidden]{display:none!important}header{gap:12px;min-height:65px;padding-block:10px}main{max-width:880px}#skin{width:auto;margin:0}#state{font-size:22px;margin:22px 0;padding:16px;border-radius:10px;overflow-wrap:anywhere}form{max-width:420px}#find{max-width:350px;margin:0}#meta{margin:10px 0 16px}#message{margin-top:14px}.panel{margin-top:20px}#out{display:none;margin-top:16px}#preview{margin-top:18px}#out,#preview{min-height:44px}#state:not(.Running,.Paused,.Ready){background:var(--l);color:inherit}#state[data-unknown=true]{background:#feeceb;color:#b42318}#state[data-unknown=true]:before{content:'⚠  '}@media(max-width:590px){header{flex-wrap:wrap}#skin{font-size:12px;padding:5px}.tag{margin-left:0}#state{font-size:18px}}\u003c/style>\n\u003cheader>\u003cstrong>\u003csvg viewBox=\"0 0 32 32\" fill=\"#2953ec\">\u003cpath d=\"M2 2h13v7H9v6H2zM17 2h13v13h-7V9h-6zM2 17h7v6h6v7H2zM23 17h7v13H17v-7h6zM12 12h8v8h-8z\"/>\u003c/svg>CommonWorks\u003c/strong>\u003cspan class=\"tag right\">Read only\u003c/span>\u003cselect aria-label=\"Colour theme\" id=skin>\u003coption>Snow Grey\u003c/option>\u003coption>Dark\u003c/option>\u003coption>System\u003c/option>\u003c/select>\u003c/header>\n\u003cmain>\u003ch1>Workstation observer\u003c/h1>\u003cdiv id=meta class=muted>Simulated feed · Updates every 5 seconds · Expires after 15 seconds\u003c/div>\n\n\u003csection class=panel>\u003cdiv class=\"bar\">\u003ch2>Container status\u003c/h2>\u003cinput id=find type=search aria-label=\"Filter telemetry\" placeholder=\"Filter telemetry  /\" hidden>\u003c/div>\n\u003cp id=state role=status>Checking session…\u003c/p>\u003cdiv id=message class=muted>\u003c/div>\u003c/section>\n\u003cbutton hidden id=out>Sign out\u003c/button>\u003cbutton id=preview>Interrupt sample feed\u003c/button>\u003c/main>\u003cscript>function enhance(){\n const el=s=>document.querySelector(s),skin=el('#skin'),find=el('#find'),status=el('#state'),msg=el('#message')\n try{skin.value=localStorage.cwTheme||'Snow Grey'}catch{}\n const media=matchMedia('(prefers-color-scheme: dark)')\n function paint(){\n  document.body.classList.toggle('dark',skin.value==='Dark'||skin.value==='System'&&media.matches)\n  try{localStorage.cwTheme=skin.value}catch{}\n }\n skin.onchange=paint;media.addEventListener('change',paint);paint()\n function render(){\n  const t=status.textContent,normal=t.startsWith('WS-01'),unavailable=t.startsWith('Unknown')\n  if(!normal)find.value=''\n  find.hidden=!normal\n  const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'')\n  let rest=norm(t)\n  for(const c of norm(find.value)){const i=rest.indexOf(c);if(i\u003c0){rest=null;break}rest=rest.slice(i+1)}\n  status.hidden=normal&&rest===null\n  status.dataset.unknown=String(unavailable)\n  status.className=!normal?'':t.includes('running')?'Running':t.includes('paused')?'Paused':'Ready'\n  msg.textContent=status.hidden?'No matching readings. Clear the filter to show this slot.':normal?'Observation time shown in local time. Container state does not establish browser readiness.':unavailable?'No fresh reading. The worker may still be running.':''\n }\n new MutationObserver(render).observe(status,{childList:true,characterData:true,subtree:true})\n find.oninput=render\n document.addEventListener('keydown',e=>{\n  if(!find.hidden&&(e.key==='/'&&e.target!==find||e.key.toLowerCase()==='k'&&(e.ctrlKey||e.metaKey))){e.preventDefault();find.focus();find.select()}\n  if(e.key==='Escape'&&e.target===find){find.value='';render();find.blur()}\n })\n render()\n}\nenhance();function mount(sample){\n    const status=document.querySelector('p'),out=document.querySelector('#out')\n  let generation=0,next,stale,failures=0\n  function clear(){\n    clearTimeout(next);clearTimeout(stale);generation++\n    status.textContent='Unknown'\n  }\n  function signedOut(message){\n    clear();out.hidden=true;status.textContent=message\n  }\n  async function poll(){\n    const current=generation,start=performance.now()\n    try{\n      const r=await sample()\n      if(current!==generation)return\n      if([401,403].includes(r.status))return signedOut('Session unavailable. Sign in again.')\n      if(!r.ok)throw Error()\n      const data=await r.json()\n      if(current!==generation)return\n      const ms=Number(r.headers.get('X-Remaining-Ms'))-(performance.now()-start)\n      clearTimeout(stale);failures=0\n      out.hidden=true\n      if(!(ms>0))status.textContent='Unknown'\n      if(ms>0){\n        status.textContent='WS-0'+data.slot+' · '+data.state+' · '+new Date(data.at).toLocaleTimeString()\n        stale=setTimeout(()=>{status.textContent='Unknown'},ms)\n      }\n    }catch{\n      if(current!==generation)return\n      status.textContent='Unknown · retrying';failures=Math.min(3,failures+1)\n    }\n    next=setTimeout(poll,5000*2**failures)\n  }\n  window.addEventListener('pagehide',clear)\n  window.addEventListener('pageshow',()=>{clear();poll()})\n}\n(function preview(){\n let connected=true,at=Date.now()\n const button=document.querySelector('#preview')\n button.onclick=()=>{\n connected=!connected\n if(connected)at=Date.now()\n button.textContent=connected?'Interrupt sample feed':'Restore sample feed'\n }\n async function fixture(){\n  if(connected)at=Date.now()\n  const ms=Math.max(0,15000-(Date.now()-at))\n  return new Response(JSON.stringify({slot:1,state:'running',at}),{headers:{'X-Remaining-Ms':String(ms)}})\n }\n mount(fixture)\n})()\u003c/script>\u003c/html>"
+ d.addEventListener('close',()=>frame.remove(),{once:true})
+}
+</script></html>

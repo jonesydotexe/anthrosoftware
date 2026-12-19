@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Run registered application functions only. Arguments never become code."""
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from tools.streams import check
+from importlib import import_module
+
+
+def deferred(name):
+    """Resolve a fixed registry entry on its first valid record."""
+    handler = None
+
+    def invoke(operation, record):
+        nonlocal handler
+        if handler is None:
+            try:
+                handler = getattr(import_module("tools." + name), name)
+            except (ImportError, AttributeError) as exc:
+                raise RuntimeError("application unavailable") from exc
+        return handler(operation, record)
+
+    return invoke
+
+
+COMMANDS = {name: deferred(name) for name in (
+    "assess", "weigh", "compare", "decide", "review",
+    "create", "explore", "inhabit", "simulate", "portray",
+    "launch", "command", "work", "arrange", "store",
+    "define", "relate", "verify", "connect", "infer",
+    "recall", "speak", "plan", "learn", "think",
+)}
+
+
+def main(args):
+    if len(args) != 2 or args[0] not in COMMANDS:
+        print("usage: anthro APP OPERATION", file=sys.stderr)
+        return 2
+    return check(["inputs", *args], sys.stdin.buffer, sys.stdout.buffer, sys.stderr, COMMANDS[args[0]])
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
