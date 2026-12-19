@@ -3,10 +3,10 @@ set -eu
 case "${1:-menu}" in
   menu)
     rc=0
-    xmessage -center -buttons 'Volume +:10,Volume -:11,Mute:12,Displays:13,Network:14,Cancel:0' 'System controls' || rc=$?
+    xmessage -center -buttons 'Volume +:10,Volume -:11,Mute:12,Displays:13,Network:14,Utilities:15,Cancel:0' 'System controls' || rc=$?
     case "$rc" in
       10) exec "$0" volume up ;; 11) exec "$0" volume down ;; 12) exec "$0" volume mute ;;
-      13) exec "$0" display ;; 14) exec "$0" network ;; *) exit 0 ;;
+      13) exec "$0" display ;; 14) exec "$0" network ;; 15) exec desk-menu utilities ;; *) exit 0 ;;
     esac ;;
   volume)
     command -v wpctl >/dev/null 2>&1 || { xmessage -center 'PipeWire wpctl unavailable'; exit 1; }
