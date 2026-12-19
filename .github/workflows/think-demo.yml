@@ -1,0 +1,40 @@
+name: Think demo
+on:
+  push:
+    paths:
+      - 'apps/think/**'
+      - '.github/workflows/think-demo.yml'
+  pull_request:
+    paths:
+      - 'apps/think/**'
+      - '.github/workflows/think-demo.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/think
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check source and engine assertions
+        run: |
+          node --check app.mjs
+          node tests/rose.mjs
+          node tests/rcca.mjs
+          node tests/complete.mjs
+          node tests/reasoning.mjs
+      - name: Install pinned browser test runner
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1
+          ./node_modules/.bin/playwright install --with-deps chromium
+      - name: Browser acceptance
+        run: node tests/browser.mjs

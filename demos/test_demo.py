@@ -23,6 +23,22 @@ def post(app, op, record, token, origin=base):
         return exc.code, json.load(exc)
 try:
     assert b'data-mode="local"' in get("/demos/")
+    assert b"<title>think" in get("/apps/think/")
+    for path in ("style.css", "app.mjs", "core/rose/index.mjs", "core/rose/rcca.mjs",
+                 "core/rose/vocabulary.json", "core/complete/index.mjs", "core/complete/context.mjs"):
+        with urllib.request.urlopen(base + "/apps/think/" + path, timeout=10) as response:
+            assert response.read()
+            assert "script-src 'self'" in response.headers["Content-Security-Policy"]
+            if path.endswith(".mjs"):
+                assert response.headers.get_content_type() == "text/javascript"
+            elif path.endswith(".json"):
+                assert response.headers.get_content_type() == "application/json"
+    for path in ("/apps/think/README.md", "/apps/think/tests/browser.mjs", "/AGENTS.md"):
+        try:
+            get(path)
+            raise AssertionError("Unexpected static exposure: " + path)
+        except urllib.error.HTTPError as exc:
+            assert exc.code == 404
     token = json.loads(get("/demos/session"))["token"]
     rows = [json.loads(line) for line in get("/demos/fixtures.jsonl").splitlines()]
     assert len(rows) == len(COMMANDS) == 125

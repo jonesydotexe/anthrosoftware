@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+
+const base='http://127.0.0.1:8765/';
+const server=spawn('python3',['-m','http.server','8765','--bind','127.0.0.1'],{cwd:fileURLToPath(new URL('../',import.meta.url)),stdio:'ignore'});
+let browser;
+try {
+  for(let i=0;i<50;i++){try{if((await fetch(base)).ok)break}catch{}if(i===49)throw Error('Preview server unavailable');await new Promise(r=>setTimeout(r,100))}
+  browser=await chromium.launch({headless:true});
+  const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+  await page.goto(base);await page.waitForFunction(()=>document.querySelector('#rose-status')?.textContent.includes('1042 vocabulary records'));
+  await page.locator('#example').click();
+  const map=page.locator('#mapview');await map.waitFor({state:'visible'});
+  const card=map.locator('[data-node-id="index"]');
+  const editor=map.locator('.map-inspector textarea').first();
+  await editor.fill('Test the map-first application');
+  assert.match(await card.innerText(),/Test the map-first application/);
+  const before=await card.evaluate(e=>({x:parseInt(e.style.left),y:parseInt(e.style.top)}));
+  await card.focus();await card.press('Alt+ArrowRight');
+  assert.equal(await card.evaluate(e=>parseInt(e.style.left)),before.x+16);
+  await card.scrollIntoViewIfNeeded();const bb=await card.boundingBox();
+  await page.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2);await page.mouse.down();
+  await page.mouse.move(bb.x+bb.width/2+42,bb.y+bb.height/2+35,{steps:8});await page.mouse.up();
+  await page.locator('#save').click();
+  const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('think.reasoning.v1')));
+  assert(stored.layout.index.x>before.x+16);
+  const canvas=await (async()=>{await page.locator('#export-format').selectOption('canvas');const downloaded=page.waitForEvent('download');await page.locator('#export').click();return JSON.parse(await readFile(await (await downloaded).path(),'utf8'))})();
+  assert.deepEqual([canvas.nodes.find(n=>n.id==='index').x,canvas.nodes.find(n=>n.id==='index').y],[stored.layout.index.x,stored.layout.index.y]);
+  await page.reload();await page.waitForFunction(()=>document.querySelector('#rose-status')?.textContent.includes('1042 vocabulary records'));
+  assert.match(await page.locator('#mapview [data-node-id="index"]').innerText(),/Test the map-first application/);
+  await page.locator('#mapview [data-node-id="index"]').click();await page.locator('#map-question').fill('What must be verified?');await page.getByRole('button',{name:'Investigate',exact:true}).click();
+  assert.match(await page.locator('#mapview [data-node-id="index"]').innerText(),/What must be verified/);
+  await page.getByRole('button',{name:'Parent',exact:true}).click();
+  const raw={nodes:[{id:'custom-a',type:'text',text:'Original node',x:-120,y:-40,width:320,height:160},{id:'custom-b',type:'text',text:'Other node',x:300,y:100,width:240,height:100}],edges:[{id:'e',fromNode:'custom-a',toNode:'custom-b',fromSide:'right',toSide:'left',label:'supports',toEnd:'arrow'}]};
+  await page.locator('#canvas-file').setInputFiles({name:'example.canvas',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(raw))});
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Imported 2 nodes'));
+  await page.locator('#export-format').selectOption('canvas');const result=page.waitForEvent('download');await page.locator('#export').click();const restored=JSON.parse(await readFile(await (await result).path(),'utf8'));
+  assert.deepEqual(restored,raw);
+  await page.locator('#canvas-file').setInputFiles({name:'bad.canvas',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({nodes:raw.nodes,edges:[{id:'bad',fromNode:'custom-a',toNode:'missing'}]}))});
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Import failed'));assert.equal(await page.locator('#mapview .map-card').count(),2);
+  assert.deepEqual(errors,[]);
+  console.log('Browser checks passed: editing, drag, persistence, nested inquiry, Canvas import/export, invalid input and runtime errors.');
+} finally {
+  await browser?.close();
+  if(server.exitCode===null){server.kill();await once(server,'exit').catch(()=>{})}
+}

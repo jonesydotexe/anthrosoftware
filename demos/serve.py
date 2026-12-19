@@ -9,6 +9,20 @@ COMMANDS = {(c["name"], op) for d in TAXONOMY["domains"] for c in d["categories"
 TOKEN = secrets.token_urlsafe(24)
 RUN_LOCK = threading.Lock()
 FILES = {"/demos/": (DEMO / "index.html", "text/html; charset=utf-8"), "/demos/style.css": (DEMO / "style.css", "text/css"), "/demos/app.js": (DEMO / "app.js", "text/javascript"), "/core/taxonomy.json": (ROOT / "core/taxonomy.json", "application/json")}
+# Serve only the reviewed static Think frontend; never expose arbitrary repository paths.
+THINK = ROOT / "apps/think"
+for route, filename, mime in (
+    ("/apps/think/", "index.html", "text/html; charset=utf-8"),
+    ("/apps/think/style.css", "style.css", "text/css; charset=utf-8"),
+    ("/apps/think/app.mjs", "app.mjs", "text/javascript"),
+    ("/apps/think/core/rose/index.mjs", "core/rose/index.mjs", "text/javascript"),
+    ("/apps/think/core/rose/rcca.mjs", "core/rose/rcca.mjs", "text/javascript"),
+    ("/apps/think/core/rose/vocabulary.json", "core/rose/vocabulary.json", "application/json"),
+    ("/apps/think/core/complete/index.mjs", "core/complete/index.mjs", "text/javascript"),
+    ("/apps/think/core/complete/context.mjs", "core/complete/context.mjs", "text/javascript"),
+):
+    FILES[route] = (THINK / filename, mime)
+
 def invoke(app, operation, record):
     if not isinstance(app,str) or not isinstance(operation,str) or (app,operation) not in COMMANDS or not isinstance(record,dict):
         raise ValueError("Invalid registered operation or input object")
@@ -35,7 +49,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path=="/demos/fixtures.jsonl": return self.send_bytes(200, self.server.fixtures, "text/plain; charset=utf-8")
         if self.path=="/":
             self.send_response(302); self.send_header("Location","/demos/"); self.send_header("Content-Length","0"); self.end_headers(); return
-        if self.path not in FILES: return self.send_json(404,{"error":"Not found"})
+        if self.path not in FILES or not FILES[self.path][0].is_file(): return self.send_json(404,{"error":"Not found"})
         path,mime=FILES[self.path]; body=path.read_bytes()
         if self.path=="/demos/": body=body.replace(b'data-mode="catalog"', b'data-mode="local"', 1)
         self.send_bytes(200,body,mime)
