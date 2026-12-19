@@ -1,0 +1,114 @@
+"use strict";
+const $=s=>document.querySelector(s), panel=$("#panel");
+const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
+const btn=(text,fn,cls)=>{const e=node("button",text,cls);e.type="button";e.addEventListener("click",fn);return e};
+const labelled=(label,el)=>{const field=node("label",undefined,"field");field.append(node("span",label),el);return field};
+const number=(value,min,max)=>{let e=node("input");e.type="number";e.value=value;e.min=min;e.max=max;e.step="1";return e};
+const select=opts=>{let s=node("select");for(let [v,t] of opts){let o=node("option",t);o.value=v;s.append(o)}return s};
+const pre=obj=>node("pre",JSON.stringify(obj,null,2));
+let domains=[],fixtures={},token="",selection="choice",busy=false;
+const local=document.body.dataset.mode==="local";
+async function run(app,operation,input){
+  const response=await fetch("run",{method:"POST",headers:{"Content-Type":"application/json","X-Demo-Token":token},body:JSON.stringify({app,operation,input})});
+  const payload=await response.json();if(!response.ok)throw Error(payload.error||"Engine request failed");return payload.result;
+}
+function renderCatalog(c){
+  panel.replaceChildren(node("h2",c?c.name:"Choice · decision workflow"),node("p",c?c.purpose:"Rank two suppliers, align delivery evidence, evaluate constraints, select an eligible option, then review a reported outcome."));
+  panel.append(node("p","L3 · executable CLI prototype · local runner only","input-label"));
+  if(c){const list=node("ul");for(const op of c.operations)list.append(node("li",op));panel.append(list)}
+  panel.append(node("h3","Run locally"),node("p","The public site is a catalog, not a Python execution service. From a local repository checkout with Python 3.11+, run:"),node("pre","python3 demos/serve.py"),node("p","Then open the address printed by the runner."));
+  const link=node("a","Local runner guide");link.href="README.md";panel.append(link);
+}
+function matrix(){
+  const q=$("#search").value.trim().toLowerCase(),target=$("#matrix");target.replaceChildren();
+  for(const d of domains){
+    const match=d.categories.filter(c=>[c.name,c.purpose,d.product,d.name].join(" ").toLowerCase().includes(q));
+    if(!match.length)continue;
+    const section=node("section",undefined,"domain");section.dataset.domain=d.name;section.append(node("h3",d.product));const apps=node("div",undefined,"apps");
+    for(const c of match){let b=btn(c.name,()=>{if(!busy){selection=c.name;renderApp(c);matrix()}});b.setAttribute("aria-pressed",String(selection===c.name));apps.append(b)}
+    section.append(apps);target.append(section);
+  }
+  $("#workflow").setAttribute("aria-pressed",String(selection==="choice"));
+}
+function renderApp(c){
+  if(!local){renderCatalog(c);return}
+  panel.replaceChildren(node("h2",c.name),node("p",c.purpose));
+  const op=select(c.operations.map(o=>[o,o]));op.setAttribute("aria-label","Operation");
+  const editor=node("textarea");editor.setAttribute("aria-label","JSON input");editor.spellcheck=false;
+  const output=node("div");output.className="result";output.setAttribute("aria-live","polite");
+  let last=null;
+  const load=()=>{editor.value=JSON.stringify(fixtures[c.name+" "+op.value],null,2);output.replaceChildren(node("p","Run the operation to see the engine result."));last=null};
+  op.onchange=load;
+  const execute=btn("Run operation",async()=>{
+    if(busy)return;busy=true;execute.disabled=true;op.disabled=true;editor.disabled=true;output.replaceChildren(node("p","Executing original Python engine…"));
+    try{const input=JSON.parse(editor.value);last=await run(c.name,op.value,input);output.replaceChildren(node("h3","Engine result"),pre(last),node("p","Executed locally via anthro "+c.name+" "+op.value,"hint"))}
+    catch(e){last=null;output.replaceChildren(node("p",e.message,"error"))}
+    finally{busy=false;execute.disabled=false;op.disabled=false;editor.disabled=false}
+  },"primary");
+  const reset=btn("Reset example",()=>{if(!busy)load()});
+  const copy=btn("Copy result",async()=>{if(last===null)return;try{await navigator.clipboard.writeText(JSON.stringify(last,null,2));copy.textContent="Copied";setTimeout(()=>copy.textContent="Copy result",1500)}catch{copy.textContent="Clipboard unavailable"}});
+  const controls=node("div",undefined,"controls");controls.append(execute,reset,copy);
+  panel.append(labelled("Operation",op),node("label","Input · editable JSON","input-label"),editor,controls,output);load();
+}
+function renderChoice(){
+  if(!local){renderCatalog(null);return}
+  panel.replaceChildren(node("h2","Choice"),node("p","Compare two suppliers using explicit preferences and delivery evidence. Each stage executes an existing AnthroSoftware engine."));
+  const inputBox=node("div",undefined,"choiceInputs"),weights=node("div",undefined,"grid2");
+  const quality=number(2,0,100),support=number(1,0,100);weights.append(labelled("Quality weight",quality),labelled("Support weight",support));inputBox.append(weights);
+  const table=node("table"),thead=node("thead"),hr=node("tr");for(let label of ["Supplier","Quality / 10","Support / 10","Delivery days"])hr.append(node("th",label));thead.append(hr);table.append(thead);
+  const tbody=node("tbody"),suppliers={};
+  for(let [name,q,s,d] of [["A",9,7,5],["B",7,9,3]]){
+    const row=node("tr");row.append(node("td",name));const rec={quality:number(q,0,10),support:number(s,0,10),days:number(d,0,365)};
+    for(let [key,input] of Object.entries(rec)){input.setAttribute("aria-label",name+" "+key);const cell=node("td");cell.append(input);row.append(cell)}tbody.append(row);suppliers[name]=rec;
+  }
+  table.append(tbody);const tablewrap=node("div",undefined,"tablewrap");tablewrap.append(table);inputBox.append(tablewrap,node("p","Leave delivery blank when evidence is unavailable. A measured failure and an unknown are distinct.","hint"));
+  const limit=number(5,0,365),actual=select([["selected","Selected supplier"],["A","Supplier A"],["B","Supplier B"],["none","No supplier"],["unknown","Unknown"]]),goal=select([["true","Goal met"],["false","Goal missed"],["unknown","Unknown"]]);
+  const more=node("div",undefined,"grid2");more.append(labelled("Maximum delivery days",limit),labelled("Reported actual supplier",actual),labelled("Reported outcome",goal));inputBox.append(more);
+  const controls=node("div",undefined,"controls"),output=node("div",undefined,"result");output.setAttribute("aria-live","polite");
+  const step=(label,content)=>{let d=node("div",undefined,"step");d.append(node("strong",label),node("span",content));return d};
+  const read=(el,allowBlank=false)=>{if(allowBlank&&el.value==="")return null;if(el.value===""||!Number.isInteger(Number(el.value))||Number(el.value)<Number(el.min)||Number(el.value)>Number(el.max))throw Error("Enter a valid number for each required field.");return Number(el.value)};
+  const execute=btn("Run decision workflow",async()=>{
+    if(busy)return;busy=true;execute.disabled=true;const fields=Array.from(inputBox.querySelectorAll("input, select"));fields.forEach(x=>x.disabled=true);output.replaceChildren(node("p","Executing the five engines…"));
+    try{
+      const weights={quality:read(quality),support:read(support)},option_scores={},days={};
+      for(const [k,s] of Object.entries(suppliers)){option_scores[k]={quality:read(s.quality),support:read(s.support)};days[k]=[read(s.days,true)]}
+      const bound=read(limit);
+      const ranked=await run("weigh","rank",{weights,option_scores});
+      const scored=await run("weigh","score",{weights,option_scores});
+      const matched=await run("compare","match",{records:[ranked.ranking.map(id=>({id})),Object.keys(days).map(id=>({id}))],match_key:"id"});
+      const constraints={},evaluations={};
+      for(const k of ranked.ranking){
+        if(!matched.matches.includes(k)){constraints[k]=["missing record"];continue}
+        const evaluated=await run("assess","evaluate",{observations:days[k],criteria:{max:bound}});
+        evaluations[k]=evaluated;
+        if(evaluated.findings.status!=="pass")constraints[k]=[evaluated.findings.status];
+      }
+      const decision=await run("decide","select",{options:ranked.ranking,constraints});
+      const outcome={};if(actual.value!=="unknown")outcome.option=actual.value==="selected"?decision.decision.option:actual.value==="none"?null:actual.value;
+      if(goal.value!=="unknown")outcome.goal_met=goal.value==="true";
+      const review=await run("review","reconsider",{decision:decision.decision,outcome});
+      const steps=node("div",undefined,"steps");
+      steps.append(step("Weigh",ranked.ranking.map(k=>k+" · "+scored.contributions[k]).join("  →  ")),
+        step("Compare",matched.matches.join(", ")+" matched to delivery records"),
+        step("Assess",Object.entries(evaluations).map(([k,v])=>k+": "+v.findings.status).join(" · ")),
+        step("Decide",decision.decision.rationale),step("Review",review.recommendations.next.replaceAll("_"," ")));
+      const details=node("details");details.append(node("summary","Inspect all engine outputs"),pre({ranked,scored,matched,evaluations,decision,review}));
+      output.replaceChildren(node("p","Decision"),node("div",decision.decision.option?"Supplier "+decision.decision.option:"Deferred","outcome"),steps,details);
+    }catch(e){output.replaceChildren(node("p",e.message,"error"))}
+    finally{busy=false;execute.disabled=false;fields.forEach(x=>x.disabled=false)}
+  },"primary");
+  const reset=btn("Reset scenario",()=>{if(!busy)renderChoice()});
+  controls.append(execute,reset);panel.append(inputBox,controls,output);output.append(node("p","Change the weights or delivery evidence to compare outcomes."));
+}
+$("#workflow").onclick=()=>{if(!busy){selection="choice";renderChoice();matrix()}};
+$("#search").oninput=matrix;
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("#search").focus()}});
+$("#theme").onclick=()=>{const enabled=document.body.classList.toggle("dark");$("#theme").textContent=enabled?"Light mode":"Dark mode"};
+(async()=>{
+  try{const taxonomy=await fetch("../core/taxonomy.json").then(r=>{if(!r.ok)throw Error("Taxonomy unavailable");return r.json()});
+    domains=taxonomy.domains;
+    if(local){const [examples,session]=await Promise.all([fetch("fixtures.jsonl").then(r=>{if(!r.ok)throw Error("Examples unavailable");return r.text()}),fetch("session").then(r=>{if(!r.ok)throw Error("Session unavailable");return r.json()})]);fixtures=Object.fromEntries(examples.trim().split("\n").map(line=>{const v=JSON.parse(line);return[v.command,v.input]}));token=session.token;$("#connection").textContent="Local engine connected";document.querySelector(".brand").href="https://anthro.software/";const links=document.querySelectorAll("nav a");links[0].href="https://anthro.software/mytho/site/";links[1].href="https://anthro.software/dashboard/"}
+    else $("#connection").textContent="Catalog · local execution only";
+    renderChoice();matrix()
+  }catch(e){$("#connection").textContent="Connection failed";panel.replaceChildren(node("p","Unable to load demo: "+e.message,"error"))}
+})();
