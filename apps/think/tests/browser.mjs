@@ -39,6 +39,19 @@ try {
   const raw={nodes:[{id:'custom-a',type:'text',text:'Original node',x:-120,y:-40,width:320,height:160},{id:'custom-b',type:'text',text:'Other node',x:300,y:100,width:240,height:100}],edges:[{id:'e',fromNode:'custom-a',toNode:'custom-b',fromSide:'right',toSide:'left',label:'supports',toEnd:'arrow'}]};
   await page.locator('#canvas-file').setInputFiles({name:'example.canvas',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(raw))});
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Imported 2 nodes'));
+  // The view frame is independent of the imported coordinates. Centre the actual
+  // occupied bounds on both large and narrow viewports; preserve exact export data.
+  for (const width of [1440,390]) {
+    await page.setViewportSize({width,height:900});
+    await page.getByRole('button',{name:'Fit map',exact:true}).click();
+    const centre=await page.locator('.map-viewport').evaluate(v=>{
+      const r=v.getBoundingClientRect(),cards=[...v.querySelectorAll('.map-card')].map(c=>c.getBoundingClientRect());
+      const l=Math.min(...cards.map(c=>c.left)),t=Math.min(...cards.map(c=>c.top)),rr=Math.max(...cards.map(c=>c.right)),b=Math.max(...cards.map(c=>c.bottom));
+      return {dx:(l+rr)/2-(r.left+r.right)/2,dy:(t+b)/2-(r.top+r.bottom)/2,inside:l>=r.left&&rr<=r.right&&t>=r.top&&b<=r.bottom};
+    });
+    assert(centre.inside&&Math.abs(centre.dx)<3&&Math.abs(centre.dy)<3,JSON.stringify(centre));
+  }
+
   await page.locator('#export-format').selectOption('canvas');const result=page.waitForEvent('download');await page.locator('#export').click();const restored=JSON.parse(await readFile(await (await result).path(),'utf8'));
   assert.deepEqual(restored,raw);
   await page.locator('#canvas-file').setInputFiles({name:'bad.canvas',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({nodes:raw.nodes,edges:[{id:'bad',fromNode:'custom-a',toNode:'missing'}]}))});

@@ -118,3 +118,12 @@ for(const [name,content] of members){
 }
 assert.equal(JSON.parse(members.get('root-map.canvas')).nodes.find(n=>n.id==='a').x,-434);
 console.log('PASS ZIP CRC, archive Wikilinks, Canvas endpoints and signed coordinates');
+
+// Fit changes visual frame only, including negative imported coordinates.
+assert(importCanvas(raw,'fit.canvas',true));
+const fitRoot=el('mapview'),fitView=fitRoot.find(n=>n.className==='map-viewport'),fitExtent=fitRoot.find(n=>n.className==='map-extent');
+fitView.clientWidth=380;fitView.clientHeight=300;
+fitRoot.find(n=>n.textContent==='Fit map').click();
+assert(parseInt(fitExtent.style.width)<=380);assert(parseInt(fitExtent.style.height)<=300);
+assert.deepEqual(individualCanvas('root',false),raw);
+console.log('PASS fit-map presentation dimensions leave imported Canvas unchanged');
