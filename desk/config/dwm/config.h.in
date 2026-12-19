@@ -1,0 +1,186 @@
+/* CommonWorks configuration for upstream dwm 6.5. Retain upstream LICENSE. */
+static const unsigned int borderpx = 2;
+static const unsigned int snap = 24;
+static const int showbar = 1;
+static const int topbar = 1;
+static const char *fonts[] = { "sans:size=11", "monospace:size=10" };
+static const char dmenufont[] = "sans:size=11";
+static const char bg[] = "@BG@";
+static const char fg[] = "@FG@";
+static const char border[] = "@BORDER@";
+static const char accent[] = "@DESK@";
+static const char *colors[][3] = {
+    [SchemeNorm] = { fg, bg, border },
+    [SchemeSel] = { bg, fg, accent },
+};
+static const char *tags[] = { "1", "2", "3", "4", "5", "6", "7", "8", "9" };
+static const Rule rules[] = {
+    { "Xmessage", NULL, NULL, 0, 1, -1 },
+    { "Galculator", NULL, NULL, 0, 1, -1 },
+    { NULL, NULL, "Picture-in-Picture", 0, 1, -1 },
+};
+static const float mfact = 0.58;
+static const int nmaster = 1;
+static const int resizehints = 0;
+static const int lockfullscreen = 1;
+/* Even gutters and integer pixel allocation, with separate master/stack columns. */
+static void
+desktile(Monitor *m)
+{
+    unsigned int n = 0, i = 0, masters;
+    Client *c;
+    int gap = 8, left, right, space;
+    for (c = nexttiled(m->clients); c; c = nexttiled(c->next)) ++n;
+    if (!n) return;
+    masters = MIN(n, m->nmaster);
+    if (masters && masters < n) {
+        space = MAX(2, m->ww - 3 * gap);
+        left = (int)(space * m->mfact);
+        right = space - left;
+    } else {
+        left = MAX(1, m->ww - 2 * gap);
+        right = left;
+    }
+    for (c = nexttiled(m->clients); c; c = nexttiled(c->next), ++i) {
+        int master = i < masters;
+        int column = master ? (int)masters : (int)(n - masters);
+        int row = master ? (int)i : (int)(i - masters);
+        int hspace = MAX(column, m->wh - gap * (column + 1));
+        int row_start = hspace * row / column;
+        int row_end = hspace * (row + 1) / column;
+        int x = m->wx + gap + ((!master && masters) ? left + gap : 0);
+        int y = m->wy + gap + row_start + gap * row;
+        int w = (master ? left : right) - 2 * c->bw;
+        int h = row_end - row_start - 2 * c->bw;
+        resize(c, x, y, MAX(1, w), MAX(1, h), 0);
+    }
+}
+
+static const Layout layouts[] = {
+    { "tile", desktile },
+    { "float", NULL },
+    { "focus", monocle },
+};
+
+/* A window property has the lifetime of its owning window, so no XID cache leaks. */
+static void
+deskfloat(const Arg *arg)
+{
+    Client *c = selmon->sel;
+    Atom a, actual;
+    int format;
+    unsigned long count, remaining;
+    unsigned char *data = NULL;
+    long geometry[4];
+    (void)arg;
+    if (!c || c->isfullscreen || c->isfixed)
+        return;
+    a = XInternAtom(dpy, "_DESK_FLOAT_GEOMETRY", False);
+    if (c->isfloating) {
+        geometry[0] = c->x; geometry[1] = c->y;
+        geometry[2] = c->w; geometry[3] = c->h;
+        XChangeProperty(dpy, c->win, a, XA_INTEGER, 32, PropModeReplace,
+                        (unsigned char *)geometry, 4);
+        togglefloating(arg);
+        return;
+    }
+    togglefloating(arg);
+    if (!c->isfloating)
+        return;
+    if (XGetWindowProperty(dpy, c->win, a, 0, 4, False, XA_INTEGER,
+                           &actual, &format, &count, &remaining, &data) == Success
+        && actual == XA_INTEGER && format == 32 && count == 4 && data) {
+        long *g = (long *)data;
+        int w = (int)MAX(64, MIN(g[2], c->mon->ww - 2 * c->bw));
+        int h = (int)MAX(48, MIN(g[3], c->mon->wh - 2 * c->bw));
+        int x = (int)MAX(c->mon->wx, MIN(g[0], c->mon->wx + c->mon->ww - w - 2 * c->bw));
+        int y = (int)MAX(c->mon->wy, MIN(g[1], c->mon->wy + c->mon->wh - h - 2 * c->bw));
+        resize(c, x, y, w, h, 0);
+    } else {
+        int w = MAX(64, c->mon->ww * 2 / 3);
+        int h = MAX(48, c->mon->wh * 2 / 3);
+        resize(c, c->mon->wx + (c->mon->ww - w) / 2,
+               c->mon->wy + (c->mon->wh - h) / 2, w, h, 0);
+    }
+    if (data) XFree(data);
+}
+
+/* Keyboard geometry complements the existing pointer move and resize paths. */
+static void
+deskmove(const Arg *arg)
+{
+    Client *c = selmon->sel;
+    int x, y, w, h, step = 24;
+    if (!c || c->isfullscreen) return;
+    if (!c->isfloating && selmon->lt[selmon->sellt]->arrange)
+        deskfloat(arg);
+    if (!c->isfloating && selmon->lt[selmon->sellt]->arrange) return;
+    x = c->x; y = c->y; w = c->w; h = c->h;
+    switch (arg->i) {
+    case 0: x -= step; break; case 1: x += step; break;
+    case 2: y -= step; break; case 3: y += step; break;
+    case 4: w -= step; break; case 5: w += step; break;
+    case 6: h -= step; break; case 7: h += step; break;
+    }
+    w = MAX(64, MIN(w, c->mon->ww - 2 * c->bw));
+    h = MAX(48, MIN(h, c->mon->wh - 2 * c->bw));
+    x = MAX(c->mon->wx, MIN(x, c->mon->wx + c->mon->ww - w - 2 * c->bw));
+    y = MAX(c->mon->wy, MIN(y, c->mon->wy + c->mon->wh - h - 2 * c->bw));
+    resize(c, x, y, w, h, 0);
+}
+
+#define MODKEY Mod4Mask
+#define TAGKEY(KEY,TAG) \
+    { MODKEY, KEY, view, {.ui = 1 << TAG} }, \
+    { MODKEY|ShiftMask, KEY, tag, {.ui = 1 << TAG} },
+static char dmenumon[2] = "0";
+static const char *dmenucmd[] = { "desk-launch", NULL };
+static const char *termcmd[] = { "xterm", "-bg", bg, "-fg", fg, NULL };
+static const char *menucmd[] = { "desk-menu", NULL };
+static const Key keys[] = {
+    { MODKEY, XK_space, spawn, {.v = dmenucmd} },
+    { MODKEY, XK_Return, spawn, {.v = termcmd} },
+    { MODKEY, XK_p, spawn, {.v = menucmd} },
+    { MODKEY, XK_j, focusstack, {.i = +1} },
+    { MODKEY, XK_k, focusstack, {.i = -1} },
+    { MODKEY, XK_h, setmfact, {.f = -0.05} },
+    { MODKEY, XK_l, setmfact, {.f = +0.05} },
+    { MODKEY, XK_t, setlayout, {.v = &layouts[0]} },
+    { MODKEY, XK_f, setlayout, {.v = &layouts[1]} },
+    { MODKEY, XK_m, setlayout, {.v = &layouts[2]} },
+    { MODKEY, XK_i, incnmaster, {.i = +1} },
+    { MODKEY, XK_d, incnmaster, {.i = -1} },
+    { MODKEY, XK_b, togglebar, {0} },
+    { MODKEY, XK_comma, focusmon, {.i = -1} },
+    { MODKEY, XK_period, focusmon, {.i = +1} },
+    { MODKEY|ShiftMask, XK_comma, tagmon, {.i = -1} },
+    { MODKEY|ShiftMask, XK_period, tagmon, {.i = +1} },
+    { MODKEY|ShiftMask, XK_space, deskfloat, {0} },
+    { MODKEY, XK_Left, deskmove, {.i = 0} },
+    { MODKEY, XK_Right, deskmove, {.i = 1} },
+    { MODKEY, XK_Up, deskmove, {.i = 2} },
+    { MODKEY, XK_Down, deskmove, {.i = 3} },
+    { MODKEY|ShiftMask, XK_Left, deskmove, {.i = 4} },
+    { MODKEY|ShiftMask, XK_Right, deskmove, {.i = 5} },
+    { MODKEY|ShiftMask, XK_Up, deskmove, {.i = 6} },
+    { MODKEY|ShiftMask, XK_Down, deskmove, {.i = 7} },
+    { MODKEY, XK_q, killclient, {0} },
+    { MODKEY|ShiftMask, XK_q, quit, {0} },
+    TAGKEY(XK_1, 0) TAGKEY(XK_2, 1) TAGKEY(XK_3, 2)
+    TAGKEY(XK_4, 3) TAGKEY(XK_5, 4) TAGKEY(XK_6, 5)
+    TAGKEY(XK_7, 6) TAGKEY(XK_8, 7) TAGKEY(XK_9, 8)
+};
+static const Button buttons[] = {
+    { ClkLtSymbol, 0, Button1, setlayout, {0} },
+    { ClkLtSymbol, 0, Button3, setlayout, {.v = &layouts[2]} },
+    { ClkTagBar, 0, Button1, view, {0} },
+    { ClkTagBar, 0, Button3, toggleview, {0} },
+    { ClkTagBar, MODKEY, Button3, toggletag, {0} },
+    { ClkWinTitle, 0, Button1, zoom, {0} },
+    { ClkTagBar, MODKEY, Button1, tag, {0} },
+    { ClkWinTitle, 0, Button2, deskfloat, {0} },
+    { ClkStatusText, 0, Button1, spawn, {.v = menucmd} },
+    { ClkClientWin, MODKEY, Button1, movemouse, {0} },
+    { ClkClientWin, MODKEY, Button2, deskfloat, {0} },
+    { ClkClientWin, MODKEY, Button3, resizemouse, {0} },
+};

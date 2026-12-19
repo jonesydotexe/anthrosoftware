@@ -1,5 +1,13 @@
 @import url("../../design/style.css");
 
+/* Reserve space for a single sticky row. Wrapped menus must scroll away. */
+@media (min-width: 72rem) and (min-height: 40rem) {
+  html { scroll-padding-top: 6rem }
+}
+@media (max-width: 72rem), (max-height: 40rem) {
+  body nav { position: static }
+}
+
 .manifesto{font-size:20px;line-height:1.8;color:var(--fg)} .relationship{max-width:480px} nav{display:flex;justify-content:center;flex-wrap:wrap;gap:8px} input{text-align:center}
 
 .principles{list-style:none;padding:0;margin:24px auto;max-width:640px}.principles li{padding:12px;border-bottom:1px solid var(--border)}hr{border:0;border-top:1px solid var(--border)}button[aria-pressed=true]{background:var(--fg);color:var(--bg)}main section+section:not([hidden]){border-top:1px solid var(--border);margin-top:32px;padding-top:32px}

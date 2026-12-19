@@ -8,4 +8,105 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node --check app.js
+      - name: Record Linux environment and replay every operation
+        run: |
+          uname -srmo
+          python3 --version
+          python3 tests/portfolio.py --replay
       - run: python3 tests/taxonomy.py
+      - name: Check homepage against README and taxonomy
+        run: |
+          python3 - <<'PY'
+          import json, re
+          from pathlib import Path
+          read = lambda path: Path(path).read_text(encoding="utf-8")
+          version = re.search(r"\*\*([0-9.]+-dev\.\d+|[0-9.]+) ·", read("README.md"))[1]
+          count = sum(len(d["categories"]) for d in json.loads(read("core/taxonomy.json"))["domains"])
+          assert f"<small>v{version} · {count} command-line prototypes</small>" in read("index.html")
+          PY
+  mytho:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    defaults:
+      run:
+        working-directory: mytho/site
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate portfolio and install pinned browser tools
+        run: |
+          node --version
+          node scripts/validate-portfolio.mjs
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.56.1 axe-core@4.11.0
+          ./node_modules/.bin/playwright install --with-deps ${{ matrix.engine }}
+      - run: node scripts/browser-portfolio.mjs ${{ matrix.engine }}
+  safari:
+    runs-on: macos-15
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run desktop Safari with Apple's WebDriver
+        run: |
+          sw_vers
+          /usr/bin/safaridriver --version
+          sudo /usr/bin/safaridriver --enable
+          python -m pip install selenium==4.34.2
+          python mytho/site/scripts/safari.py
+  workstations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test isolated workstation components
+        working-directory: workstations
+        run: |
+          set -eu
+          node input-gate-test.mjs
+          node input-broker-test.mjs
+          node mcp.mjs --test
+          node observer-client-test.mjs
+          umask 077
+          tmp=$(mktemp -d)
+          trap 'rm -f "$tmp/key.pem" "$tmp/cert.pem" && rmdir "$tmp"' EXIT
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
+            -addext 'subjectAltName=IP:127.0.0.1' -keyout "$tmp/key.pem" -out "$tmp/cert.pem"
+          node observer-test.mjs "$tmp/cert.pem" "$tmp/key.pem"
+          node collector-test.mjs "$tmp/cert.pem" "$tmp/key.pem"
+  viewer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh -n workstations/desktop.sh
+      - run: sudo apt-get update -qq && sudo apt-get install -y x11vnc xvfb xauth xdotool x11-utils
+      - run: xvfb-run -a python3 tests/viewer.py
+  xfce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f workstations/xfce.containerfile -t cw-xfce-test workstations
+      - run: timeout -k 5 90 docker run --init --rm --network none --cap-drop ALL --security-opt no-new-privileges cw-xfce-test
+
+      - name: Measure rootless Podman sessions
+        run: |
+          command -v podman || (sudo apt-get update -qq && sudo apt-get install -y podman)
+          docker save cw-xfce-test | podman load
+          python3 workstations/bench.py docker.io/library/cw-xfce-test:latest 4
+          CW_SAMPLES=180 python3 workstations/bench.py docker.io/library/cw-xfce-test:latest 4 active
