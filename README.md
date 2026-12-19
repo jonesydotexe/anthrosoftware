@@ -37,6 +37,10 @@ Run `python3 tests/choice.py` to exercise all five commands together. The [audit
 
 [mytho](mytho/readme.md) contains reusable CSS and a separate [portfolio preview](http://127.0.0.1:8000/mytho/site/). Both use the same local server as the viewer. The portfolio reads checked-in data snapshots.
 
+## Performance and portability
+
+See the [benchmark and migration assessment](docs/performance.md). Run `python3 scripts/benchmark.py` to measure the CLI on your machine.
+
 ## Verification
 
 Run `node --check app.js` and `python3 tests/taxonomy.py` from the repository root. Run `python3 tests/portfolio.py --replay` for an additional subprocess pass. See the [validation workflow](.github/workflows/validate.yml). The proposed ROSE vocabulary input is outside the current viewer.

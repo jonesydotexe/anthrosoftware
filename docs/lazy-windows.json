@@ -1,0 +1,212 @@
+{
+  "platform": "win32",
+  "python": "3.12.1",
+  "fixture_sha256": "d76d9383917f9b702c2b3fb22c759042ba772a0ea19f31a83ede7cbb48e4c698",
+  "imports": {
+    "files": 31,
+    "stdlib": [
+      "collections",
+      "datetime",
+      "decimal",
+      "fractions",
+      "hashlib",
+      "importlib",
+      "itertools",
+      "json",
+      "math",
+      "pathlib",
+      "random",
+      "runpy",
+      "sys"
+    ],
+    "other": []
+  },
+  "median_ms": {
+    "python": 68.91,
+    "launcher": 154.487,
+    "old launcher": 250.242,
+    "assess evaluate/1": 142.097,
+    "old assess evaluate/1": 312.546,
+    "assess evaluate/1000": 236.903,
+    "old assess evaluate/1000": 290.283,
+    "explore navigate/1": 157.892,
+    "old explore navigate/1": 191.655,
+    "explore navigate/1000": 198.288,
+    "old explore navigate/1000": 268.162,
+    "plan schedule/1": 128.407,
+    "old plan schedule/1": 198.799,
+    "plan schedule/1000": 208.684,
+    "old plan schedule/1000": 307.132,
+    "infer derive/1": 141.755,
+    "old infer derive/1": 265.219,
+    "infer derive/1000": 253.452,
+    "old infer derive/1000": 375.59,
+    "work calculate/1": 200.748,
+    "old work calculate/1": 292.933,
+    "work calculate/1000": 239.826,
+    "old work calculate/1000": 632.774
+  },
+  "samples_ms": {
+    "python": [
+      71.105,
+      100.679,
+      58.448,
+      53.776,
+      68.91
+    ],
+    "launcher": [
+      192.476,
+      153.379,
+      168.173,
+      134.619,
+      154.487
+    ],
+    "old launcher": [
+      342.563,
+      195.747,
+      250.242,
+      193.785,
+      870.945
+    ],
+    "assess evaluate/1": [
+      140.737,
+      135.152,
+      159.174,
+      142.097,
+      497.244
+    ],
+    "old assess evaluate/1": [
+      312.546,
+      343.785,
+      241.057,
+      166.013,
+      457.332
+    ],
+    "assess evaluate/1000": [
+      236.903,
+      247.163,
+      272.528,
+      133.013,
+      175.462
+    ],
+    "old assess evaluate/1000": [
+      290.283,
+      301.382,
+      337.717,
+      190.322,
+      248.556
+    ],
+    "explore navigate/1": [
+      199.306,
+      157.892,
+      400.635,
+      107.363,
+      132.809
+    ],
+    "old explore navigate/1": [
+      228.923,
+      198.811,
+      139.008,
+      143.548,
+      191.655
+    ],
+    "explore navigate/1000": [
+      248.233,
+      237.666,
+      173.944,
+      152.805,
+      198.288
+    ],
+    "old explore navigate/1000": [
+      344.673,
+      268.162,
+      353.475,
+      215.536,
+      249.203
+    ],
+    "plan schedule/1": [
+      455.789,
+      122.339,
+      104.079,
+      147.815,
+      128.407
+    ],
+    "old plan schedule/1": [
+      565.976,
+      201.77,
+      161.935,
+      198.799,
+      194.373
+    ],
+    "plan schedule/1000": [
+      638.291,
+      203.385,
+      203.043,
+      208.684,
+      226.083
+    ],
+    "old plan schedule/1000": [
+      577.013,
+      240.534,
+      333.255,
+      261.687,
+      307.132
+    ],
+    "infer derive/1": [
+      384.149,
+      91.773,
+      141.755,
+      139.211,
+      185.071
+    ],
+    "old infer derive/1": [
+      1123.559,
+      146.422,
+      265.219,
+      185.342,
+      501.672
+    ],
+    "infer derive/1000": [
+      942.39,
+      146.3,
+      205.051,
+      253.452,
+      304.113
+    ],
+    "old infer derive/1000": [
+      380.976,
+      188.294,
+      355.779,
+      389.943,
+      375.59
+    ],
+    "work calculate/1": [
+      188.886,
+      97.347,
+      200.748,
+      255.355,
+      207.99
+    ],
+    "old work calculate/1": [
+      353.724,
+      150.679,
+      228.402,
+      550.46,
+      292.933
+    ],
+    "work calculate/1000": [
+      239.826,
+      127.931,
+      131.214,
+      398.362,
+      403.204
+    ],
+    "old work calculate/1000": [
+      823.909,
+      173.147,
+      179.183,
+      716.729,
+      632.774
+    ]
+  }
+}
