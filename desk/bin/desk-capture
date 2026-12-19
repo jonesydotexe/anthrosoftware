@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Capture the active Desk X11 display to a private local file."""
+import argparse
+from datetime import datetime
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import uuid
+
+def destination():
+    override = os.environ.get("DESK_SCREENSHOT_DIR")
+    if override:
+        path = Path(override).expanduser()
+        if not path.is_absolute():
+            raise ValueError("DESK_SCREENSHOT_DIR must be absolute")
+        return path
+    pictures = Path.home() / "Pictures"
+    if shutil.which("xdg-user-dir"):
+        result = subprocess.run(["xdg-user-dir", "PICTURES"], capture_output=True, text=True, timeout=3)
+        preferred = Path(result.stdout.strip())
+        if result.returncode == 0 and preferred.is_absolute() and preferred != Path.home():
+            pictures = preferred
+    return pictures / "Screenshots"
+
+def capture(mode, root):
+    if not os.environ.get("DISPLAY"):
+        raise ValueError("an authenticated X11 display is required")
+    if not shutil.which("scrot"):
+        raise ValueError("install scrot using the optional utilities installer")
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    flags = {"screen": [], "window": ["-u"], "region": ["-s"]}[mode]
+    with tempfile.TemporaryDirectory(prefix=".desk-capture-", dir=root) as temporary:
+        image = Path(temporary) / "capture.png"
+        result = subprocess.run(["scrot", *flags, str(image)])
+        if result.returncode or not image.is_file() or image.stat().st_size == 0:
+            return None
+        image.chmod(0o600)
+        name = datetime.now().strftime("%Y-%m-%d_%H-%M-%S") + "-" + uuid.uuid4().hex[:12] + ".png"
+        target = root / name
+        # No overwrite, and no partial final file after cancellation.
+        os.link(image, target)
+    return target
+
+def feedback(message):
+    if os.environ.get("DESK_CAPTURE_FEEDBACK") == "0":
+        return
+    if shutil.which("xmessage"):
+        subprocess.run(["xmessage", "-center", "-timeout", "5", message], check=False)
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=["screen", "window", "region"], nargs="?", default="screen")
+    parser.add_argument("--feedback", action="store_true")
+    args = parser.parse_args()
+    try:
+        path = capture(args.mode, destination())
+        if path is None:
+            return 1
+        print(path)
+        if args.feedback:
+            feedback("Screenshot saved:\n" + str(path))
+        return 0
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        print("desk-capture:", exc, file=sys.stderr)
+        if args.feedback:
+            feedback(str(exc))
+        return 1
+
+if __name__ == "__main__":
+    sys.exit(main())

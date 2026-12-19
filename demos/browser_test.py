@@ -1,0 +1,91 @@
+"""Browser acceptance for project-prefix static catalog and private runner."""
+import functools
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import tempfile
+import threading
+from playwright.sync_api import sync_playwright, expect
+from serve import make_server, ROOT
+
+class QuietStatic(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+def start(server):
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return f"http://127.0.0.1:{server.server_port}"
+
+with tempfile.TemporaryDirectory() as tmp:
+    # Mirror GitHub Pages project-prefix deployment; links must stay relative.
+    (Path(tmp) / "anthrosoftware").symlink_to(ROOT, target_is_directory=True)
+    static = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(QuietStatic, directory=tmp))
+    runner = make_server(0)
+    prefix = start(static) + "/anthrosoftware/"
+    live = start(runner) + "/demos/"
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            page = browser.new_page(viewport={"width": 1440, "height": 1000})
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            requests = []
+            page.on("request", lambda request: requests.append(request.url))
+            page.goto(prefix)
+            page.get_by_role("link", name="Application demos").click()
+            expect(page.locator("#connection")).to_have_text("Catalog · local execution only")
+            expect(page.locator(".apps button")).to_have_count(25)
+            page.get_by_role("button", name="think", exact=True).click()
+            expect(page.locator("#panel")).to_contain_text("L3")
+            expect(page.locator("#panel")).to_contain_text("python3 demos/serve.py")
+            assert not any(url.endswith(("/session", "/run", "/fixtures.jsonl")) for url in requests), requests
+            with page.expect_popup() as popup:
+                page.get_by_role("link", name="Mytho").click()
+            mytho = popup.value
+            expect(mytho.get_by_role("link", name="AnthroSoftware applications")).to_have_attribute("href", "../../")
+            expect(mytho.get_by_role("link", name="Application demos")).to_have_attribute("href", "../../demos/")
+            mytho.close()
+            page.goto(live)
+            expect(page.locator("#connection")).to_have_text("Local engine connected")
+            expect(page.locator(".apps button")).to_have_count(25)
+            page.get_by_role("button", name="Run decision workflow").click()
+            expect(page.locator(".outcome")).to_have_text("Supplier A")
+            expect(page.locator(".step")).to_have_count(5)
+            page.get_by_label("A days", exact=True).fill("6")
+            page.get_by_role("button", name="Run decision workflow").click()
+            expect(page.locator(".outcome")).to_have_text("Supplier B")
+            page.get_by_label("B days", exact=True).fill("6")
+            page.get_by_role("button", name="Run decision workflow").click()
+            expect(page.locator(".outcome")).to_have_text("Deferred")
+            page.get_by_role("button", name="Reset scenario").click()
+            page.get_by_label("A days", exact=True).fill("")
+            page.get_by_role("button", name="Run decision workflow").click()
+            expect(page.locator(".outcome")).to_have_text("Supplier B")
+            page.get_by_role("button", name="think", exact=True).click()
+            page.get_by_label("Operation", exact=True).select_option("understand")
+            page.get_by_role("button", name="Run operation").click()
+            expect(page.locator(".result pre")).to_contain_text("interpretations")
+            page.get_by_label("JSON input").fill("{}")
+            page.get_by_role("button", name="Run operation").click()
+            expect(page.locator(".error")).to_be_visible()
+            page.get_by_role("button", name="Reset example").click()
+            page.get_by_role("button", name="Run operation").click()
+            expect(page.locator(".result pre")).to_contain_text("interpretations")
+            page.keyboard.press("Control+k")
+            expect(page.locator("#search")).to_be_focused()
+            page.locator("#search").fill("learn")
+            expect(page.get_by_role("button", name="learn", exact=True)).to_be_visible()
+            page.locator("#search").fill("")
+            page.get_by_role("button", name="Dark mode").click()
+            expect(page.locator("body")).to_have_class("dark")
+            for width, height in [(390, 844), (768, 1024), (1440, 1000)]:
+                page.set_viewport_size({"width": width, "height": height})
+                page.get_by_role("button", name="Choice · decision workflow").click()
+                page.get_by_role("button", name="Run decision workflow").click()
+                expect(page.locator(".outcome")).to_have_text("Supplier A")
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            assert not errors, errors
+            browser.close()
+            print("Browser: static navigation, 25 entries, real Choice outcomes, Think JSON, reset/errors, keyboard and responsive viewports passed")
+    finally:
+        runner.shutdown(); runner.server_close()
+        static.shutdown(); static.server_close()
