@@ -1,0 +1,33 @@
+@import url("../../design/style.css");
+
+/* Reserve space for a single sticky row. Wrapped menus must scroll away. */
+@media (min-width: 72rem) and (min-height: 40rem) {
+  html { scroll-padding-top: 6rem }
+}
+@media (max-width: 72rem), (max-height: 40rem) {
+  body nav { position: static }
+}
+
+.manifesto{font-size:20px;line-height:1.8;color:var(--fg)} .relationship{max-width:480px} nav{display:flex;justify-content:center;flex-wrap:wrap;gap:8px} input{text-align:center}
+
+.principles{list-style:none;padding:0;margin:24px auto;max-width:640px}.principles li{padding:12px;border-bottom:1px solid var(--border)}hr{border:0;border-top:1px solid var(--border)}button[aria-pressed=true]{background:var(--fg);color:var(--bg)}main section+section:not([hidden]){border-top:1px solid var(--border);margin-top:32px;padding-top:32px}
+
+.ethos-prose{max-width:540px;margin:32px auto;text-align:center}.ethos-prose p{line-height:1.8;margin:0 0 28px}#ethos .relationship{display:block;margin:24px auto;width:100%}
+
+nav{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;margin:0;border-bottom:1px solid var(--border)} header p{margin:8px 0} .brand{text-decoration:none} h1,h2{font-weight:500;text-align:center;margin:0 0 8px} article{padding:16px 0} article p{margin:8px auto} .ethos-prose p{margin:0 0 24px;text-align:center} .aide{max-width:580px;margin:32px auto 0;text-align:center}.cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px auto}.cell{border:1px solid var(--border);padding:16px 4px;min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}.cell .aide-symbol{display:block;width:64px;height:64px;max-width:100%;flex:none;color:var(--fg)}.cell small{display:block}.options-caption{display:flex;align-items:center;justify-content:center;min-height:64px;padding:16px;text-align:center;margin:0} @media(max-width:350px){.cells{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.portfolio{max-width:720px;margin-inline:auto;text-align:center;overflow-wrap:anywhere}.portfolio details{border:1px solid var(--border);padding:16px;margin:8px 0;text-align:center}.portfolio summary{cursor:pointer;padding:8px}.portfolio-filters{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin:16px 0}.portfolio select{max-width:100%;font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--border);padding:8px}.portfolio a{display:inline-block;padding:8px}.portfolio :focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+
+/* ROGBP portfolio accents; darker equivalents for light surfaces. */
+.project-r{--project-accent:#ef9999}.project-o{--project-accent:#e1b68c}.project-g{--project-accent:#a8ce91}.project-b{--project-accent:#8da8e8}.project-p{--project-accent:#c2afd6}
+.project h2{color:var(--fg)}.project h2::before{content:"";display:block;width:32px;height:3px;margin:0 auto 8px;background:var(--project-accent)}
+
+/* ROSE-derived dark palette; accessible light-mode equivalents */
+.project-r{--project-secondary:#c2afd6}.project-o{--project-secondary:#8da8e8}.project-g{--project-secondary:#a8ce91}.project-b{--project-secondary:#e1b68c}.project-p{--project-secondary:#ef9999}
+.project h2{color:var(--project-accent)}.project .project-subheader{color:var(--project-secondary)}
+.tools-subheader{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}.tools-subheader span:nth-child(1){color:#c2afd6}.tools-subheader span:nth-child(2){color:#8da8e8}.tools-subheader span:nth-child(3){color:#a8ce91}.tools-subheader span:nth-child(4){color:#e1b68c}.tools-subheader span:nth-child(5){color:#ef9999}
+.light .project-r{--project-accent:#963f3f;--project-secondary:#65498b}.light .project-o{--project-accent:#805719;--project-secondary:#275d80}.light .project-g{--project-accent:#316749;--project-secondary:#316749}.light .project-b{--project-accent:#275d80;--project-secondary:#805719}.light .project-p{--project-accent:#65498b;--project-secondary:#963f3f}
+.light .tools-subheader span:nth-child(1){color:#65498b}.light .tools-subheader span:nth-child(2){color:#275d80}.light .tools-subheader span:nth-child(3){color:#316749}.light .tools-subheader span:nth-child(4){color:#805719}.light .tools-subheader span:nth-child(5){color:#963f3f}
+
+/* rcca: twelve canonical semantic colour tokens. */
+:root{--rose-x:#a0bdcf;--rose-y:#c2afd6;--rose-z:#e1b68c;--rose-v:#e6a38c;--rose-t:#83c5be;--rose-p:#ef9999;--rose-q:#a8ce91;--rose-m:#d4a4ce;--rose-n:#d4d49a;--rose-e:#dedede;--rose-c:#8da8e8;--rose-d:#d6a078}

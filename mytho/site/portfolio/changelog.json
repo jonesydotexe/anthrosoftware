@@ -1,0 +1,1615 @@
+[
+  {
+    "project": "main",
+    "version": "v0.4.7",
+    "date": "2026-12-10",
+    "category": "changed",
+    "summary": "Align dark-mode ROGBP and reciprocal PBGOR portfolio accents with ROSE; add eleven semantic colour tokens.",
+    "validation": [
+      "Portfolio validation passed for palette commit c3dc8eb."
+    ],
+    "limitations": [
+      "Browser visual review and final combined-commit CI pending; D colour unrecovered; light-mode variants retained."
+    ],
+    "reference": "https://github.com/jonesydotexe/mythosoftware/pull/5",
+    "validationStatus": "pending"
+  },
+  {
+    "project": "main",
+    "version": "v0.4.7",
+    "date": "2026-12-10",
+    "category": "changed",
+    "summary": "Reconcile anthro identity, five domains and products, reciprocal subheaders and tools; retain specialist nlhe.poker and historical aide geometry.",
+    "validation": [
+      "Historical SVG definitions compared before HTML commit."
+    ],
+    "limitations": [
+      "Post-migration CI pending; concept products unverified; domain and deployment unchanged."
+    ],
+    "reference": "https://github.com/jonesydotexe/mythosoftware/pull/4",
+    "validationStatus": "pending"
+  },
+  {
+    "project": "main",
+    "version": "v0.4.7",
+    "date": "2026-12-09",
+    "category": "changed",
+    "summary": "Introduce alea, ludus, praxis, gnosis and lexis portfolio identities and ROGBP accents; retain product names and historical aide geometry.",
+    "validation": [
+      "Five project entries and unchanged aide SVGs checked against main."
+    ],
+    "limitations": [
+      "CI and browser validation pending; concept projects are not verified implementations."
+    ],
+    "reference": "https://github.com/jonesydotexe/mythosoftware/pull/4",
+    "validationStatus": "pending"
+  },
+  {
+    "project": "main",
+    "version": "v0.4.6",
+    "date": "2026-12-07",
+    "category": "added",
+    "summary": "Public DevSecOps audit, filterable ecosystem changelog and validation workflow on feature branch; not released.",
+    "validation": [
+      "Structural checks, aggregation and five Chromium viewport checks passed"
+    ],
+    "limitations": [
+      "Full-site accessibility, physical devices and production deployment unverified"
+    ],
+    "reference": "https://github.com/jonesydotexe/mythosoftware/actions/runs/47881082170",
+    "validationStatus": "remote feature-branch validation"
+  },
+  {
+    "project": "main",
+    "version": "v0.4.5",
+    "date": "2026-12-07",
+    "category": "fixed",
+    "summary": "Clarified purpose diagram directional flow",
+    "validation": [
+      "Merge verified"
+    ],
+    "limitations": [
+      "Browser and accessibility validation outstanding"
+    ],
+    "reference": "https://github.com/jonesydotexe/mythosoftware/pull/1",
+    "validationStatus": "remote merge only"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v1.0.0-rc.3",
+    "date": null,
+    "category": null,
+    "summary": "responsive release validation; added repeatable viewport and active table overflow checks",
+    "validation": [
+      "90 tab viewport checks and 20 active table viewport checks passed in Chromium against rc.2"
+    ],
+    "limitations": [
+      "physical devices, touch targets, persistence, timers and accessibility not yet validated"
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v1.0.0-rc.2",
+    "date": null,
+    "category": null,
+    "summary": "browser regression repair; updated five browser scripts to current bundle; refreshed historical assertions",
+    "validation": [
+      "four Chromium scripts passed; extended browser regression did not finish within execution budget"
+    ],
+    "limitations": [
+      "full layout matrix, storage persistence, action timing, accessibility, security and standalone isolation pending"
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v1.0.0-rc.1",
+    "date": null,
+    "category": null,
+    "summary": "release candidate 1; feature freeze; release validation report",
+    "validation": [
+      "30 JavaScript scripts passed on v0.99; Chromium smoke test passed nine tabs and one RDI hand"
+    ],
+    "limitations": [
+      "four legacy browser scripts reference missing historical bundles; full accessibility, persistence, security and standalone isolation pending"
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.99",
+    "date": null,
+    "category": null,
+    "summary": "street progression and replay navigation; centre four street indicators in play; add navigation to recorded streets in review.",
+    "validation": [
+      "targeted street navigation assertions and JavaScript syntax checked."
+    ],
+    "limitations": [
+      "browser rendering not verified; replay can only navigate to recorded snapshots."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.98",
+    "date": null,
+    "category": null,
+    "summary": "methodology acronym headings; restore uppercase PBS, BENDS, RDI and AGF headings.",
+    "validation": [
+      "four heading source assertions; standalone build and archive integrity checked."
+    ],
+    "limitations": [
+      "browser visual validation not performed."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.97",
+    "date": null,
+    "category": null,
+    "summary": "hand history street alignment; centre street headings in play hand history; retain left-aligned action entries and community-card indicator.",
+    "validation": [
+      "source assertions and JavaScript syntax checked; standalone rebuilt."
+    ],
+    "limitations": [
+      "browser visual validation not performed."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.96",
+    "date": null,
+    "category": null,
+    "summary": "alphabetical cross-linked glossary; consolidate 67 definitions alphabetically; mark project terminology; link manual terms and glossary cross-references.",
+    "validation": [
+      "67 definitions preserved; alphabetical order and 160 generated links checked; fragment targets verified."
+    ],
+    "limitations": [
+      "browser navigation not tested; original PDF unchanged."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.95",
+    "date": null,
+    "category": null,
+    "summary": "betting street indicator; group street label with community cards; retain street label after settlement and show river for completed all-in runouts.",
+    "validation": [
+      "street label assertions; JavaScript syntax, standalone build and archive integrity."
+    ],
+    "limitations": [
+      "browser visual validation not performed."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.94",
+    "date": null,
+    "category": null,
+    "summary": "project terminology glossary; add 17 project-specific glossary entries; preserve existing definitions and uppercase acronyms.",
+    "validation": [
+      "source glossary assertions; standalone build and archive integrity."
+    ],
+    "limitations": [
+      "browser rendering and original PDF unchanged; no gameplay changes."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.93",
+    "date": null,
+    "category": null,
+    "summary": "manual capitalisation audit; lowercase manual prose, headings, tables and glossary; preserve poker notation and uppercase acronyms.",
+    "validation": [
+      "manual text and markup assertions; standalone build and archive integrity."
+    ],
+    "limitations": [
+      "embedded matrix and original PDF unchanged; browser rendering not tested."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.92",
+    "date": null,
+    "category": null,
+    "summary": "manual wordmark consistency; manual wordmark uses white nlhe and ruby .poker.",
+    "validation": [
+      "source markup assertion and standalone build."
+    ],
+    "limitations": [
+      "browser rendering not tested; original PDF unchanged."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.91",
+    "date": null,
+    "category": null,
+    "summary": "manual introductory typography; lowercase disclaimer, contents and manual usage text; preserve poker and methodology acronyms.",
+    "validation": [
+      "source text assertions, standalone build and archive integrity."
+    ],
+    "limitations": [
+      "browser rendering not tested; original PDF unchanged."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.90",
+    "date": null,
+    "category": null,
+    "summary": "lowercase methodology typography; Lowercase methodology and statistical acronyms in website manual, learning, play and review. Preserve stored identifiers and original pdf.",
+    "validation": [
+      "Source audit, JavaScript syntax and targeted regression tests."
+    ],
+    "limitations": [
+      "Browser rendering not tested; original pdf and embedded range image unchanged."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.89",
+    "date": null,
+    "category": null,
+    "summary": "pfr alignment; Placed pfr on its own full-width centred line for each training mode.",
+    "validation": [
+      "JavaScript syntax, analytics tests and standalone build checked."
+    ],
+    "limitations": [
+      "Browser visual validation not performed."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.88",
+    "date": null,
+    "category": null,
+    "summary": "recorded hand analytics; Added mode-separated hands, net virtual BB, BB/100, vpip and pfr from retained completed hands.",
+    "validation": [
+      "Targeted analytics assertions and JavaScript syntax checked."
+    ],
+    "limitations": [
+      "Rolling history, not lifetime or session-specific statistics. Browser rendering and full regression not tested."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.87",
+    "date": null,
+    "category": null,
+    "summary": "expanded outs range; Expanded mathematics laboratory outs range to 0–21, retaining default 5 and step 1. Added warning about large-draw approximation.",
+    "validation": [
+      "Targeted outs slider and calculation tests and JavaScript syntax checked."
+    ],
+    "limitations": [
+      "21 is a training limit, not a universal maximum. Browser and full regression tests not performed."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.86",
+    "date": null,
+    "category": null,
+    "summary": "outs range refinement; Changed the learn mathematics outs input to a 0–15 slider with default 5 and a live value display.",
+    "validation": [
+      "JavaScript syntax, slider boundary and calculation tests, standalone build and archive integrity checked."
+    ],
+    "limitations": [
+      "Browser visual and interaction validation not performed."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.85",
+    "date": null,
+    "category": null,
+    "summary": "adaptive recall layout; Moved recall mastery summary below the exercise controls.",
+    "validation": [
+      "Source element order and standalone build checked."
+    ],
+    "limitations": [
+      "Browser visual validation not performed."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.84",
+    "date": null,
+    "category": null,
+    "summary": "beginner mathematics; Added fundamentals before preflop, relocated pot odds reference, added mental maths laboratory and four adaptive recall skills.",
+    "validation": [
+      "JavaScript syntax, build and archive integrity checked."
+    ],
+    "limitations": [
+      "Browser interaction and full regression not tested. pdf retained unchanged."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.83",
+    "date": null,
+    "category": null,
+    "summary": "integrated manual; Converted all ten pdf pages into the manual tab; native headings, paragraphs, tables and chapter navigation.; Preserved original starting-hand matrix as embedded image.",
+    "validation": [
+      "Source extraction and HTML structure checked."
+    ],
+    "limitations": [
+      "Browser rendering not tested; original inline glossary hyperlinks not reproduced."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.82",
+    "date": null,
+    "category": null,
+    "summary": "persistent hand history and replay; Archive up to 100 completed solo hands with public action snapshots, local storage, replay, export and clear controls.",
+    "validation": [
+      "Engine replay assertions and JavaScript syntax checks."
+    ],
+    "limitations": [
+      "Browser persistence and rendering not verified. Automatic street transitions may share one action snapshot."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.81",
+    "date": null,
+    "category": null,
+    "summary": "transparent playing cards; Remove card face backgrounds in play and learn; retain borders and dark-surface suit colours in both appearance modes.",
+    "validation": [
+      "Build and JavaScript syntax checks."
+    ],
+    "limitations": [
+      "Light and dark card face modes now share transparent styling; browser rendering not verified."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.80",
+    "date": null,
+    "category": null,
+    "summary": "street-specific examination mastery; Track rdi mastery separately by street and classification skill; persist review dates locally.",
+    "validation": [
+      "Retention unit tests and examination regression."
+    ],
+    "limitations": [
+      "Due skills are displayed but not yet automatically selected; browser persistence untested."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.79",
+    "date": null,
+    "category": null,
+    "summary": "ruby and graphite colour hierarchy; Align interface surfaces and interaction accents to ruby branding; retain suit and positional colours. Separate winner indication from focus.",
+    "validation": [
+      "Source colour audit and JavaScript syntax checks."
+    ],
+    "limitations": [
+      "Browser visual validation pending."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.78",
+    "date": null,
+    "category": null,
+    "summary": "wordmark-only colour correction; Restore v0.76 palette and apply literal ruby colour to .poker only.",
+    "validation": [
+      "Exact baseline markup comparison except version and wordmark."
+    ],
+    "limitations": [
+      "Reported colour loss not reproduced in browser; visual validation pending."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.77",
+    "date": null,
+    "category": null,
+    "summary": "ruby brand palette; Separate ruby brand colour (#e05260) from teal functional accent; apply to wordmark and home review headline. Preserve suit and position colours.",
+    "validation": [
+      "Source assertions and standalone build checked."
+    ],
+    "limitations": [
+      "Browser visual validation not performed."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.76",
+    "date": null,
+    "category": null,
+    "summary": "global bold typography; Apply font weight 700 to all site text and controls; preserve alignment, sizes and colours.",
+    "validation": [
+      "Source rule, JavaScript syntax and standalone build checked."
+    ],
+    "limitations": [
+      "Browser visual validation not performed; native controls may vary by platform."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.75",
+    "date": null,
+    "category": null,
+    "summary": "global typography alignment audit; Inherit site font in native selects and textareas; centre bet amount and coach input; place footer after all views. Preserve native dropdown and functional log alignment.",
+    "validation": [
+      "Source inspection, JavaScript syntax, standalone build and archive integrity."
+    ],
+    "limitations": [
+      "Browser visual alignment not verified."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.74",
+    "date": null,
+    "category": null,
+    "summary": "learning review alignment; Centre learning review text; retain other log alignment.",
+    "validation": [
+      "Source CSS, JavaScript syntax and standalone build checked."
+    ],
+    "limitations": [
+      "Browser visual validation not performed."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.73",
+    "date": null,
+    "category": null,
+    "summary": "methodology typography; lowercase the opening word of the educational heuristics disclaimer.",
+    "validation": [
+      "source text and standalone build checked."
+    ],
+    "limitations": [
+      "browser visual validation not performed."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.72",
+    "date": null,
+    "category": null,
+    "summary": "frozen-flop examination practice; Add repeat flop to learn examination; preserve all hole cards and exact flop order while resampling turn and river.; Clarify rdi lobby description.",
+    "validation": [
+      "400 repeated runouts, 600 rdi hands, 9 examination street cases and frontend syntax checks."
+    ],
+    "limitations": [
+      "Browser interaction not tested. Repeat flop is limited to learn; play integration pending."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.71",
+    "date": null,
+    "category": null,
+    "summary": "roadmap dropdown rollback; Restore v0.69 native status dropdown styling while preserving the centred status heading and filter logic.",
+    "validation": [
+      "Static CSS comparison and standalone build."
+    ],
+    "limitations": [
+      "Browser visual alignment not tested."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.70",
+    "date": null,
+    "category": null,
+    "summary": "roadmap selected text alignment; Use symmetric horizontal padding and a custom decorative arrow on the native status select to centre the selected text, including all.",
+    "validation": [
+      "Static CSS and markup checks; standalone build and archive integrity."
+    ],
+    "limitations": [
+      "Browser visual alignment not tested. Native popup rendering remains platform-dependent."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.69",
+    "date": null,
+    "category": null,
+    "summary": "roadmap status alignment; Centre the roadmap status label and dropdown selection. Preserve filter options and logic.",
+    "validation": [
+      "Static markup, JavaScript syntax, standalone build and ZIP integrity checks."
+    ],
+    "limitations": [
+      "Native dropdown popup alignment is browser-dependent; browser visual validation not performed."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.68",
+    "date": null,
+    "category": null,
+    "summary": "codebase metrics; Add centred build-generated physical line counts to the changelog header.",
+    "validation": [
+      "Build, source count consistency, JavaScript syntax and archive integrity checks."
+    ],
+    "limitations": [
+      "Counts include comments and blank lines; generated bundles excluded. Browser visual validation not performed."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.67",
+    "date": null,
+    "category": null,
+    "summary": "centred methodology prose; Centre explanatory paragraphs beneath methodology subheadings while retaining the 65ch reading width.",
+    "validation": [
+      "Static markup, scoped CSS, JavaScript syntax and standalone build checks."
+    ],
+    "limitations": [
+      "Browser visual validation not performed. No gameplay changes."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.66",
+    "date": null,
+    "category": null,
+    "summary": "global central-axis alignment; Centre all view headings, disclosure headings, control rows and rdi question groups.; Preserve readable prose, logs, roadmap items and changelog lists; preserve configurable table axis.",
+    "validation": [
+      "Static source audit, JavaScript syntax and standalone build checks."
+    ],
+    "limitations": [
+      "Browser visual validation not established. No gameplay changes."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.65",
+    "date": null,
+    "category": null,
+    "summary": "centred rdi examination header; Centre the rdi examination disclosure header in learn.",
+    "validation": [
+      "Static markup, build and JavaScript syntax checks."
+    ],
+    "limitations": [
+      "Browser visual validation not performed. No gameplay changes."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.64",
+    "date": null,
+    "category": null,
+    "summary": "technology attribution and methodology; Add universal footer attribution: built with vanilla JavaScript.; Add methodology navigation and descriptions of pbs, bends, rdi and agf.",
+    "validation": [
+      "Static markup and build checks; JavaScript syntax checks."
+    ],
+    "limitations": [
+      "Browser interaction and visual validation not performed. No gameplay changes."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.63",
+    "date": null,
+    "category": null,
+    "summary": "shared deck toggle and centred recall; Add synchronised four-colour deck toggles to play and learn.; Centre adaptive recall summary, content, answer options and actions.",
+    "validation": [
+      "JavaScript syntax check passed; Chromium navigation blocked by environment policy."
+    ],
+    "limitations": [
+      "Browser interaction, persistence and visual alignment not verified."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.62",
+    "date": null,
+    "category": null,
+    "summary": "historical changelog reconstruction; Extend public changelog to v0.01–v0.62.; Preserve existing release records and explicitly mark missing historical evidence.",
+    "validation": [
+      "Check sequential version coverage and embedded release data."
+    ],
+    "limitations": [
+      "Historical notes are reconstructed, not exhaustive source diffs; prior validation reports are not rerun."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.61",
+    "date": null,
+    "category": null,
+    "summary": "shared deck appearance; shared card styling across play and learn; global light/dark and two/four-colour preferences",
+    "validation": [
+      "Previously recorded: Chromium computed-style comparison across both tabs, all four suits and four appearance combinations"
+    ],
+    "limitations": [
+      "full browser regression not performed"
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.60",
+    "date": null,
+    "category": null,
+    "summary": "opponent action pacing; action speed dropdown: instant, fast, slow; render each opponent action; lock HERO controls during opponent turns; cancel stale timers when restarting hands",
+    "validation": [
+      "Previously recorded: JavaScript syntax and engine regression scripts"
+    ],
+    "limitations": [
+      "browser timing validation pending",
+      "standalone academy isolation pending"
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.59",
+    "date": null,
+    "category": null,
+    "summary": "transparency and conditional opponents; public changelog navigation and release history; preflop weights depend on holding, pbs qualification, position and price; seat-specific bot card inputs; training stack reset preserves hand counter and rotating dealer",
+    "validation": [
+      "Previously recorded: 23 JavaScript test scripts exited successfully",
+      "Previously recorded: 600 rdi call-through hands passed",
+      "Previously recorded: 15 new conditional opponent assertions passed",
+      "Previously recorded: Chromium: changelog navigation, 375px width and one rdi hand passed"
+    ],
+    "limitations": [
+      "heuristic opponents; not gto",
+      "standalone academy isolation and manual flop freeze pending",
+      "legacy opponent test duplicates implementation; new conditional tests import actual module",
+      "fixed HERO position overrides dealer rotation",
+      "full visual and accessibility audit pending"
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.58",
+    "date": null,
+    "category": null,
+    "summary": "rdi integration; eight rank families, six permutations, rainbow and two-tone flops; positional colours replace profile labels",
+    "validation": [
+      "Previously recorded: rdi regression test included in source"
+    ],
+    "limitations": [
+      "historical test execution not independently recorded here"
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.57",
+    "date": null,
+    "category": null,
+    "summary": "examination; street classification examination and error retention",
+    "validation": [
+      "Previously recorded: examination test included in source"
+    ],
+    "limitations": [
+      "adaptive scheduling not complete"
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.56",
+    "date": null,
+    "category": null,
+    "summary": "assessment; made-hand and draw assessment module",
+    "validation": [
+      "Previously recorded: assessment test included in source"
+    ],
+    "limitations": [
+      "not range-weighted equity"
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.55",
+    "date": null,
+    "category": null,
+    "summary": "configurable QT7 scenarios; Reconstructed development note: configurable QT7 scenarios.; Surviving artifacts: nlhe-v055.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.54",
+    "date": null,
+    "category": null,
+    "summary": "conditioned QT7 engine; Reconstructed development note: conditioned QT7 engine.; Surviving artifacts: nlhe-v054.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.53",
+    "date": null,
+    "category": null,
+    "summary": "recovery inspection; Reconstructed development note: recovery inspection.; Surviving artifacts: nlhe-v053.zip; Additional surviving variants: store links, winner display and MVP validation archives.",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.52",
+    "date": null,
+    "category": null,
+    "summary": "journaled manager; Reconstructed development note: journaled manager.; Surviving artifacts: nlhe-v052.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.51",
+    "date": null,
+    "category": null,
+    "summary": "hash-chain journal; Reconstructed development note: hash-chain journal.; Surviving artifacts: nlhe-v051.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.50",
+    "date": null,
+    "category": null,
+    "summary": "wallet checkpoints; Reconstructed development note: wallet checkpoints.; Surviving artifacts: nlhe-v050.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.49",
+    "date": null,
+    "category": null,
+    "summary": "transaction rollback and governance; Reconstructed development note: transaction rollback and governance.; Surviving artifacts: nlhe-v049.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.48",
+    "date": null,
+    "category": null,
+    "summary": "economy conservation accounting; Reconstructed development note: economy conservation accounting.; Surviving artifacts: nlhe-v048.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.47",
+    "date": null,
+    "category": null,
+    "summary": "interface design integration; Reconstructed development note: interface design integration.; Surviving artifacts: nlhe-v047.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.46",
+    "date": null,
+    "category": null,
+    "summary": "wallet-table integration; Reconstructed development note: wallet-table integration.; Surviving artifacts: nlhe-v046.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.45",
+    "date": null,
+    "category": null,
+    "summary": "wallet ledger and upright layout; Reconstructed development note: wallet ledger and upright layout.; Surviving artifacts: nlhe-v045.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.44",
+    "date": null,
+    "category": null,
+    "summary": "managed network integration; Reconstructed development note: managed network integration.; Surviving artifacts: nlhe-v044.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.43",
+    "date": null,
+    "category": null,
+    "summary": "table manager; Reconstructed development note: table manager.; Surviving artifacts: nlhe-v043.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.42",
+    "date": null,
+    "category": null,
+    "summary": "session lifecycle; Reconstructed development note: session lifecycle.; Surviving artifacts: nlhe-v042.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.41",
+    "date": null,
+    "category": null,
+    "summary": "HTTP transport; Reconstructed development note: HTTP transport.; Surviving artifacts: nlhe-v041.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.40",
+    "date": null,
+    "category": null,
+    "summary": "authoritative multiplayer table; Reconstructed development note: authoritative multiplayer table.; Surviving artifacts: nlhe-v040.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.39",
+    "date": null,
+    "category": null,
+    "summary": "adversarial regression coverage; Reconstructed development note: adversarial regression coverage.; Surviving artifacts: nlhe-v039.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.38",
+    "date": null,
+    "category": null,
+    "summary": "randomness and seat-specific views; Reconstructed development note: randomness and seat-specific views.; Surviving artifacts: nlhe-v038.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.37",
+    "date": null,
+    "category": null,
+    "summary": "engine isolation; Reconstructed development note: engine isolation.; Surviving artifacts: nlhe-v037.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.36",
+    "date": null,
+    "category": null,
+    "summary": "modular source architecture; Reconstructed development note: modular source architecture.; Surviving artifacts: nlhe-v036.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.35",
+    "date": null,
+    "category": null,
+    "summary": "lowercase naming refactor; Reconstructed development note: lowercase naming refactor.; Surviving artifacts: nlhe_v035.html, nlhe_v035.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.34",
+    "date": null,
+    "category": null,
+    "summary": "pbs & bends opponent profile; Reconstructed development note: pbs & bends opponent profile.; Surviving artifacts: nlhe_v034.html, nlhe_v034.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.33",
+    "date": null,
+    "category": null,
+    "summary": "positional adjustments and sizing; Reconstructed development note: positional adjustments and sizing.; Surviving artifacts: nlhe_opponent_tests_v033.js, nlhe_v033.html, nlhe_v033.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.32",
+    "date": null,
+    "category": null,
+    "summary": "board-aware opponents; Reconstructed development note: board-aware opponents.; Surviving artifacts: nlhe_opponent_tests_v032.js, nlhe_v032.html, nlhe_v032.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.31",
+    "date": null,
+    "category": null,
+    "summary": "browser regression development; Reconstructed development note: browser regression development.; Surviving artifacts: nlhe_v031.html, nlhe_v031.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.30",
+    "date": null,
+    "category": null,
+    "summary": "structured roadmap; Reconstructed development note: structured roadmap.; Surviving artifacts: nlhe_roadmap_v030.json, nlhe_v030.html, nlhe_v030.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.29",
+    "date": null,
+    "category": null,
+    "summary": "consolidated HTML application; Reconstructed development note: consolidated HTML application.; Surviving artifacts: nlhe_v029.html, nlhe_v029.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.28",
+    "date": null,
+    "category": null,
+    "summary": "homepage and embedded simulator; Reconstructed development note: homepage and embedded simulator.; Surviving artifacts: nlhe_home_v028.html, nlhe_simulator_v028.html, nlhe_v028.zip",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.27",
+    "date": null,
+    "category": null,
+    "summary": "navigation and start controls; Reconstructed development note: navigation and start controls.",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.26",
+    "date": null,
+    "category": null,
+    "summary": "public roadmap concept; Reconstructed development note: public roadmap concept.",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.25",
+    "date": null,
+    "category": null,
+    "summary": "virtual wallet; Reconstructed development note: virtual wallet.; Surviving artifacts: PBS_BENDS_v025.html, pbs_wallet_v025.js",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.24",
+    "date": null,
+    "category": null,
+    "summary": "examination integrity; Reconstructed development note: examination integrity.; Surviving artifacts: PBS_BENDS_v024.html",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.23",
+    "date": null,
+    "category": null,
+    "summary": "learning module; Reconstructed development note: learning module.; Surviving artifacts: PBS_BENDS_v023.html, pbs_learning_tests_v023.js, pbs_learning_v023.js",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.22",
+    "date": null,
+    "category": null,
+    "summary": "browser test development; Reconstructed development note: browser test development.; Surviving artifacts: pbs_browser_v022.py",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.21",
+    "date": null,
+    "category": null,
+    "summary": "gameplay-linked learning; Reconstructed development note: gameplay-linked learning.; Surviving artifacts: PBS_BENDS_v021.html",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.20",
+    "date": null,
+    "category": null,
+    "summary": "adaptive learning; Reconstructed development note: adaptive learning.; Surviving artifacts: PBS_BENDS_v020.html",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.19",
+    "date": null,
+    "category": null,
+    "summary": "examination mode; Reconstructed development note: examination mode.; Surviving artifacts: PBS_BENDS_v019.html",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.18",
+    "date": null,
+    "category": null,
+    "summary": "board classification; Reconstructed development note: board classification.; Surviving artifacts: PBS_BENDS_v018.html",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.17",
+    "date": null,
+    "category": null,
+    "summary": "profile action probabilities; Reconstructed development note: profile action probabilities.; Surviving artifacts: PBS_BENDS_v017.html",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.16",
+    "date": null,
+    "category": null,
+    "summary": "action testing; Reconstructed development note: action testing.",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.15",
+    "date": null,
+    "category": null,
+    "summary": "opponent profiles; Reconstructed development note: opponent profiles.; Surviving artifacts: PBS_BENDS_v015.html",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.14",
+    "date": null,
+    "category": null,
+    "summary": "standalone browser prototype; Reconstructed development note: standalone browser prototype.; Surviving artifacts: PBS_BENDS_v014.html",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.13",
+    "date": null,
+    "category": null,
+    "summary": "opening bet and short all-in handling; Reconstructed development note: opening bet and short all-in handling.; Surviving artifacts: pbs_adversarial_v013.js, pbs_betting_v013.js, pbs_lifecycle_v013.js",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.12",
+    "date": null,
+    "category": null,
+    "summary": "historical record unavailable; No reliable version-specific change description available.",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Missing historical release documentation."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.11",
+    "date": null,
+    "category": null,
+    "summary": "betting and card regression revisions; Reconstructed development note: betting and card regression revisions.; Surviving artifacts: pbs_adversarial_v011.js, pbs_betting_v011.js, pbs_cards_v011.js, pbs_lifecycle_v011.js",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.10",
+    "date": null,
+    "category": null,
+    "summary": "adversarial betting and card cases; Reconstructed development note: adversarial betting and card cases.; Surviving artifacts: pbs_adversarial_v010.js",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.09",
+    "date": null,
+    "category": null,
+    "summary": "card evaluator; Reconstructed development note: card evaluator.; Surviving artifacts: pbs_cards_v09.js, pbs_lifecycle_v09.js",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.08",
+    "date": null,
+    "category": null,
+    "summary": "hand lifecycle; Reconstructed development note: hand lifecycle.; Surviving artifacts: pbs_lifecycle_v08.js",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.07",
+    "date": null,
+    "category": null,
+    "summary": "JavaScript betting logic; Reconstructed development note: JavaScript betting logic.; Surviving artifacts: pbs_betting_v07.js",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.06",
+    "date": null,
+    "category": null,
+    "summary": "integer chip accounting; Reconstructed development note: integer chip accounting.; Surviving artifacts: pbs_betting_v06.py",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.05",
+    "date": null,
+    "category": null,
+    "summary": "Python engine test development; Reconstructed development note: Python engine test development.",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.04",
+    "date": null,
+    "category": null,
+    "summary": "early engine prototype; Reconstructed development note: early engine prototype.",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Reconstructed from development history; not an exhaustive source diff."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.03",
+    "date": null,
+    "category": null,
+    "summary": "historical record unavailable; No reliable version-specific change description available.",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Missing historical release documentation."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.02",
+    "date": null,
+    "category": null,
+    "summary": "historical record unavailable; No reliable version-specific change description available.",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Missing historical release documentation."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  },
+  {
+    "project": "nlhe.poker",
+    "version": "v0.01",
+    "date": null,
+    "category": null,
+    "summary": "historical record unavailable; No reliable version-specific change description available.",
+    "validation": [
+      "Historical execution results not independently verified in this reconstruction."
+    ],
+    "limitations": [
+      "Missing historical release documentation."
+    ],
+    "reference": "https://github.com/jonesydotexe/nlhe-poker/blob/main/changelog.json",
+    "validationStatus": "project-reported"
+  }
+]

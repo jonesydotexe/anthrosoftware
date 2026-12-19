@@ -1,0 +1,54 @@
+name: desk launcher validation
+on:
+  workflow_dispatch:
+  push:
+    branches: [fork/desk]
+    paths:
+      - 'desk/launcher/**'
+      - '.github/workflows/desk-launcher.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends build-essential libx11-dev libxft-dev libxinerama-dev xvfb xauth
+      - name: Build pinned fuzzy launcher
+        run: |
+          python3 desk/launcher/build.py "$PWD/launcher-artifact"
+          launcher-artifact/desk-dmenu -v
+      - name: Install interaction test tools
+        run: sudo apt-get install -y --no-install-recommends xdotool
+      - name: Test interactive fuzzy selection
+        run: |
+          xvfb-run -a sh -eu <<'SH'
+          printf 'Firefox\nTerminal\nThunar\n' > choices.txt
+          launcher-artifact/desk-dmenu -i < choices.txt > selected.txt &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          sleep 1
+          xdotool type --delay 100 trm
+          xdotool key Return
+          timeout 5 tail --pid="$pid" -f /dev/null
+          wait "$pid"
+          test "$(cat selected.txt)" = Terminal
+          launcher-artifact/desk-dmenu < choices.txt > cancelled.txt &
+          pid=$!
+          sleep 1
+          xdotool key Escape
+          timeout 5 tail --pid="$pid" -f /dev/null
+          if wait "$pid"; then exit 1; fi
+          test ! -s cancelled.txt
+          SH
+      - name: Package validated candidate
+        run: |
+          cd launcher-artifact
+          sha256sum desk-dmenu desk-dmenu.LICENSE desk-dmenu-source/* > SHA256SUMS
+          tar -czf ../desk-launcher-linux-candidate.tar.gz desk-dmenu desk-dmenu.LICENSE desk-dmenu-source SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desk-launcher-linux-candidate
+          path: desk-launcher-linux-candidate.tar.gz
+          if-no-files-found: error

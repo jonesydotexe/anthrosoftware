@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "branch_prefix": "dev",
+  "scope": "module-audit",
+  "allowed_actions": ["inventory", "check"],
+  "approval": {"main_merge": "explicit-owner-review-required", "automatic_merge": false},
+  "write_root": "context/run",
+  "single_writer": true
+}

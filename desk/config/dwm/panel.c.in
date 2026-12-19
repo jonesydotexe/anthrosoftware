@@ -1,0 +1,107 @@
+/* Lightweight X11 desk launcher, no toolkit or compositor required. */
+#define _POSIX_C_SOURCE 200809L
+#include <X11/Xlib.h>
+#include <X11/Xft/Xft.h>
+#include <signal.h>
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#define WIDTH 104
+#define ROW 40
+#define PAD 8
+
+typedef struct {const char *label; const char *cmd; const char *arg; int action;} Item;
+static const Item items[] = {
+    {"Apps", "desk-launch", NULL, 0}, {"Terminal", "desk-menu", "terminal", 0},
+    {"Files", "desk-menu", "files", 0}, {"Browser", "desk-menu", "browser", 0},
+    {"Tile", NULL, NULL, 3}, {"Floating", NULL, NULL, 4}, {"Focus", NULL, NULL, 5},
+    {"Toggle float", NULL, NULL, 1}, {"Close window", NULL, NULL, 2},
+    {"System", "desk-control", NULL, 0}, {"Effects", "desk-menu", "effects", 0},
+    {"Exit desk", "desk-menu", "exit", 0},
+};
+static Display *d;
+static Window root, window;
+static XftDraw *draw;
+static XftFont *font;
+static XftColor bg, fg, border, accent;
+static int height, hover = -1;
+static int count = sizeof(items)/sizeof(items[0]);
+
+static int row_y(int i) {
+    if (i >= count-3) return height - (count-i)*ROW - PAD;
+    return 12 + i*ROW;
+}
+static int at(int y) {
+    for (int i=0; i<count; ++i)
+        if (y >= row_y(i) && y < row_y(i)+ROW) return i;
+    return -1;
+}
+static void redraw(void) {
+    XftDrawRect(draw, &bg, 0, 0, WIDTH, height);
+    XftDrawRect(draw, &border, WIDTH-1, 0, 1, height);
+    for (int i=0; i<count; ++i) {
+        int y=row_y(i);
+        if (i==hover) { XftDrawRect(draw, &border, PAD/2, y+3, WIDTH-PAD-1, ROW-6); XftDrawRect(draw, &accent, 0, y+3, 2, ROW-6); }
+        const Item *it=&items[i];
+        XftDrawStringUtf8(draw, &fg, font, PAD, y+25,
+                          (const FcChar8 *)it->label, (int)strlen(it->label));
+    }
+    XFlush(d);
+}
+static void activate(int i) {
+    if (i < 0) return;
+    const Item *it=&items[i];
+    if (it->action) {
+        XEvent ev={0};
+        ev.xclient.type=ClientMessage; ev.xclient.display=d;
+        ev.xclient.window=root; ev.xclient.message_type=XInternAtom(d,"_DESK_PANEL_ACTION",False);
+        ev.xclient.format=32; ev.xclient.data.l[0]=it->action;
+        XSendEvent(d,root,False,SubstructureRedirectMask|SubstructureNotifyMask,&ev);
+        XFlush(d);
+    } else {
+        pid_t child=fork();
+        if (child==0) {
+            close(ConnectionNumber(d));
+            if (it->arg) execlp(it->cmd,it->cmd,it->arg,(char*)NULL);
+            else execlp(it->cmd,it->cmd,(char*)NULL);
+            _exit(127);
+        }
+    }
+}
+int main(void) {
+    signal(SIGCHLD,SIG_IGN);
+    d=XOpenDisplay(NULL);
+    if (!d) {fputs("desk-panel: no display\n",stderr); return 1;}
+    int s=DefaultScreen(d);
+    root=RootWindow(d,s); height=DisplayHeight(d,s);
+    if (height < 540) {fputs("desk-panel: display too short\n",stderr);return 1;}
+    Visual *v=DefaultVisual(d,s); Colormap cm=DefaultColormap(d,s);
+    if (!XftColorAllocName(d,v,cm,"@BG@",&bg) || !XftColorAllocName(d,v,cm,"@FG@",&fg)
+        || !XftColorAllocName(d,v,cm,"@BORDER@",&border) || !XftColorAllocName(d,v,cm,"@DESK@",&accent))
+        return 1;
+    font=XftFontOpenName(d,s,"sans:size=9");
+    if (!font) return 1;
+    XSetWindowAttributes a={0}; a.override_redirect=True; a.background_pixel=bg.pixel;
+    a.event_mask=ExposureMask|ButtonPressMask|PointerMotionMask|LeaveWindowMask;
+    window=XCreateWindow(d,root,0,0,WIDTH,height,0,CopyFromParent,InputOutput,CopyFromParent,
+                         CWOverrideRedirect|CWBackPixel|CWEventMask,&a);
+    XStoreName(d,window,"desk-panel");
+    draw=XftDrawCreate(d,window,v,cm);
+    if (!draw) return 1;
+    XSelectInput(d,root,StructureNotifyMask);
+    XMapRaised(d,window);
+    for (;;) {
+        XEvent ev; XNextEvent(d,&ev);
+        switch(ev.type) {
+            case Expose: redraw(); break;
+            case MotionNotify: {int next=at(ev.xmotion.y);if(next!=hover){hover=next;redraw();}break;}
+            case LeaveNotify: hover=-1;redraw();break;
+            case ButtonPress: if(ev.xbutton.button==Button1) activate(at(ev.xbutton.y));break;
+            case ConfigureNotify:
+                if(ev.xconfigure.window==root && ev.xconfigure.height>=540) {
+                    height=ev.xconfigure.height;XResizeWindow(d,window,WIDTH,height);redraw();
+                }
+                break;
+        }
+    }
+}

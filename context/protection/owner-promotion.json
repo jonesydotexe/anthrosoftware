@@ -1,0 +1,28 @@
+{
+  "name": "AnthroSoftware / owner-promotion",
+  "target": "branch",
+  "source_type": "Repository",
+  "enforcement": "disabled",
+  "conditions": {
+    "ref_name": {
+      "exclude": [],
+      "include": [
+        "refs/heads/main",
+        "refs/heads/star/*",
+        "refs/heads/star/**/*"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "type": "update"
+    }
+  ],
+  "bypass_actors": [
+    {
+      "actor_id": 255946328,
+      "actor_type": "User",
+      "bypass_mode": "pull_request"
+    }
+  ]
+}

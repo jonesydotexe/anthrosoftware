@@ -1,0 +1,63 @@
+name: desk fork smoke
+on:
+  push:
+    branches: ["fork/desk"]
+    paths: ["desk/**", "mytho/design/core/parameters.css", ".github/workflows/desk.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  x11:
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Debian dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends python3 make gcc dpkg-dev pkg-config libc6-dev libx11-dev libxft-dev libxinerama-dev dwm suckless-tools xterm x11-utils x11-xserver-utils xauth xvfb xdotool picom fonts-dejavu-core xfonts-base patch ca-certificates libgtk-3-bin
+          printf 'deb-src http://deb.debian.org/debian trixie main\n' > /etc/apt/sources.list.d/desk-src.list
+          apt-get update
+      - name: Offline checks
+        run: make -C desk test
+      - name: Packaged baseline
+        run: xvfb-run -a -s '-screen 0 1280x800x24' python3 desk/tests/smoke.py
+      - name: Private nested Xvfb launch
+        run: python3 desk/tests/nested_smoke.py
+      - name: Build pinned fuzzy launcher
+        run: python3 desk/launcher/build.py /tmp/desk-launcher
+      - name: Custom build and hybrid smoke
+        run: |
+          sh desk/deploy/debian/build.sh dark /tmp/desk-dwm
+          cp -a /tmp/desk-launcher/. /tmp/desk-dwm/
+          xvfb-run -a -s '-screen 0 1280x800x24' python3 desk/tests/smoke.py --wm /tmp/desk-dwm/dwm --custom --effects --panel --fuzzy
+          sh desk/deploy/debian/build.sh light /tmp/desk-dwm-light
+          cp -a /tmp/desk-launcher/. /tmp/desk-dwm-light/
+          xvfb-run -a -s '-screen 0 1280x800x24' python3 desk/tests/smoke.py --wm /tmp/desk-dwm-light/dwm --custom --panel --fuzzy --xdg-launcher
+      - name: Native X11 session entry (non-root user)
+        run: |
+          python3 desk/deploy/debian/login.py register
+          useradd -m deskci
+          runuser -u deskci -- python3 desk/deploy/debian/login.py install --build /tmp/desk-dwm
+          test -f /usr/share/xsessions/commonworks-desk.desktop
+          runuser -u deskci -- python3 desk/deploy/debian/doctor.py --build /tmp/desk-dwm --offline
+          runuser -u deskci -- python3 desk/deploy/debian/doctor.py --offline
+          runuser -u deskci -- xvfb-run -a -s '-screen 0 1280x800x24' python3 desk/tests/smoke.py --login --custom --panel --fuzzy --xdg-launcher
+          python3 desk/deploy/debian/login.py unregister
+          test ! -e /usr/share/xsessions/commonworks-desk.desktop
+      - name: Build and validate portable trial archive
+        run: |
+          python3 desk/deploy/debian/package.py /tmp/desk-dwm /tmp/desk-dwm-light /tmp/desk-debian13-amd64-alpha.tar.gz
+          mkdir /tmp/desk-package
+          tar -xzf /tmp/desk-debian13-amd64-alpha.tar.gz -C /tmp/desk-package
+          cd /tmp/desk-package/desk-alpha
+          xvfb-run -a -s '-screen 0 1280x800x24' python3 desk/tests/smoke.py --wm "$PWD/build/dark/dwm" --custom --panel --effects --fuzzy --xdg-launcher
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desk-debian13-amd64-alpha
+          path: |
+            /tmp/desk-debian13-amd64-alpha.tar.gz
+            /tmp/desk-debian13-amd64-alpha.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 14
