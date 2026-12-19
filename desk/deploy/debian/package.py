@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[3]
 README = """desk — Debian 13 amd64 experimental build
 
 This archive includes the independently compiled dark and light dwm/panel binaries,
-runtime scripts, and their upstream source and licence. No system desktop is changed.
+the fuzzy dmenu launcher, runtime scripts, and upstream source and licences. No system desktop is changed.
 
 From this extracted directory on a Debian 13 x86-64 machine, run:
 
@@ -40,7 +40,9 @@ Original CommonWorks code licensing is unresolved; upstream LICENSE is preserved
 
 def bundle(dark, light, output):
     for src in (dark, light):
-        for name in ("dwm", "desk-panel", "desk-colors", "LICENSE", "dwm.c", "config.h", "desk-panel.c"):
+        for name in ("dwm", "desk-panel", "desk-colors", "LICENSE", "dwm.c", "config.h", "desk-panel.c",
+                     "desk-dmenu", "desk-dmenu.LICENSE", "desk-dmenu-source/sources.toml",
+                     "desk-dmenu-source/dmenu-5.3.tar.gz", "desk-dmenu-source/fuzzy.diff"):
             if not (src / name).is_file():
                 raise ValueError(f"incomplete build: {src / name}")
     if output.exists():

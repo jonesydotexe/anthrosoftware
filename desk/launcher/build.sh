@@ -12,10 +12,12 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 tar -xzf "$archive" -C "$work"
 cd "$work/dmenu-$version"
-for patchfile in "$here"/patches/*.patch; do
-    [ -f "$patchfile" ] || continue
+shift
+# Explicit patches are supplied by the checksum-verifying build driver.
+for patchfile do
     patch -p1 < "$patchfile"
 done
 make
 mkdir -p "$DESTDIR"
 install -m 755 dmenu "$DESTDIR/desk-dmenu"
+install -m 644 LICENSE "$DESTDIR/desk-dmenu.LICENSE"

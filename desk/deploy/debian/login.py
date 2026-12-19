@@ -53,6 +53,9 @@ def contents(build, base=BASE):
     candidate = build / "desk-dmenu"
     if candidate.is_file() and os.access(candidate, os.X_OK):
         files["desk/bin/desk-dmenu"] = candidate
+    notice = build / "desk-dmenu.LICENSE"
+    if notice.is_file():
+        files["build/desk-dmenu.LICENSE"] = notice
     return files
 
 def identity(files):

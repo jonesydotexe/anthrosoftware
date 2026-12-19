@@ -115,7 +115,7 @@ python3 desk/deploy/debian/login.py uninstall
 ```
 Unregister is system-wide; uninstall only clears this user's active native release pointers and retains the release files. `python3 desk/deploy/debian/login.py rollback` restores a previous native install when available. Do not remove XFCE during alpha testing.
 
-The Apps sidebar, Super+Space and native application menu now share desk-launch. It discovers desktop entries when gtk-launch is available, otherwise lists executable names through dmenu, without shell evaluation. The separately tested fuzzy dmenu binary can optionally be installed as desk-dmenu on PATH (not bundled by this registration change). XFCE key grabs and shared application services can still complicate nested sessions; the new login option avoids relying on Xephyr for daily testing.
+The Apps sidebar, Super+Space and native application menu now share desk-launch. It discovers desktop entries when gtk-launch is available, otherwise lists executable names through dmenu, without shell evaluation. The Debian trial archive includes a checksum-pinned dmenu 5.3 build with the upstream fuzzy-match patch, its source, patch and licence. Both themes and native login prefer the bundled `desk-dmenu`; source-only builds can still fall back to stock dmenu. Type non-contiguous letters of an application name to find it. The same picker handles keyboard and sidebar launches. Build it independently with `python3 desk/launcher/build.py /path/to/build`. XFCE key grabs and shared application services can still complicate nested sessions; the new login option avoids relying on Xephyr for daily testing.
 
 ## Native readiness and VirtualBox acceptance
 
