@@ -12,7 +12,7 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parent
 FILES = ("deskctl.py", "effects.py", "measure.py", "manifest.toml", "readme.md",
          "session/start.sh", "session/nested.sh", "bin/deskctl", "bin/desk-menu", "bin/desk-control")
-OPTIONAL_FILES = ("session/launch.sh", "session/launcher.py", "bin/desk-launch")
+OPTIONAL_FILES = ("session/launch.sh", "session/launcher.py", "bin/desk-launch", "bin/desk-capture")
 
 def runtime_files(base):
     return FILES + tuple(name for name in OPTIONAL_FILES if (base / name).is_file())
