@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory() as tmp:
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             requests = []
-            page.on("request", lambda request: requests.append(request.url))
+            page.context.on("request", lambda request: requests.append(request.url))
             page.goto(prefix)
             page.get_by_role("link", name="Application demos").click()
             expect(page.locator("#connection")).to_have_text("Catalog · local execution only")
@@ -37,6 +37,27 @@ with tempfile.TemporaryDirectory() as tmp:
             page.get_by_role("button", name="think", exact=True).click()
             expect(page.locator("#panel")).to_contain_text("L3")
             expect(page.locator("#panel")).to_contain_text("python3 demos/serve.py")
+            def check_think_launch():
+                link = page.get_by_role("link", name="Open structured thinking map")
+                expect(link).to_have_attribute("href", "../apps/think/")
+                expect(link).to_have_attribute("target", "_blank")
+                with page.expect_popup() as popup:
+                    link.click()
+                think = popup.value
+                think.on("pageerror", lambda error: errors.append(str(error)))
+                expect(think.locator("#rose-status")).to_contain_text("1042 vocabulary records")
+                think.locator("#example").click()
+                expect(think.locator("#mapview")).to_be_visible()
+                card = think.locator('#mapview [data-node-id="index"]')
+                editor = think.locator("#mapview .map-inspector textarea").first
+                editor.fill("Launcher integration check")
+                expect(card).to_contain_text("Launcher integration check")
+                before = card.evaluate("e => parseInt(e.style.left)")
+                card.focus()
+                card.press("Alt+ArrowRight")
+                assert card.evaluate("e => parseInt(e.style.left)") == before + 16
+                think.close()
+            check_think_launch()
             assert not any(url.endswith(("/session", "/run", "/fixtures.jsonl")) for url in requests), requests
             with page.expect_popup() as popup:
                 page.get_by_role("link", name="Mytho").click()
@@ -61,6 +82,7 @@ with tempfile.TemporaryDirectory() as tmp:
             page.get_by_role("button", name="Run decision workflow").click()
             expect(page.locator(".outcome")).to_have_text("Supplier B")
             page.get_by_role("button", name="think", exact=True).click()
+            check_think_launch()
             page.get_by_label("Operation", exact=True).select_option("understand")
             page.get_by_role("button", name="Run operation").click()
             expect(page.locator(".result pre")).to_contain_text("interpretations")

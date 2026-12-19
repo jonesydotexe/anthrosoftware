@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRose} from '../core/rose/index.mjs';
+const data=JSON.parse(readFileSync(new URL('../core/rose/vocabulary.json',import.meta.url),'utf8'));
+const rose=createRose(data);
+assert.equal(rose.size,1042);
+assert.equal(rose.operators.length,20);
+assert.equal(rose.byId('RV-001').word,'be');
+assert.equal(rose.byRank(1).word,'be');
+assert.equal(rose.lookup(' BE ')[0].word,'be');
+assert.equal(rose.acquisition(1024).length,1024);
+assert.equal(rose.byId('missing'),null);
+assert(rose.search('b',{stage:64}).every(e=>e.stage<=64&&e.word.startsWith('b')));
+assert.throws(()=>{rose.byRank(1).word='changed'},TypeError);
+for(const e of data.entries) assert.deepEqual(rose.byRank(e.rank),e);
+for(const op of rose.operators) if(op.existing_lexical_id) assert(rose.byId(op.existing_lexical_id));
+console.log('rose: all assertions passed');

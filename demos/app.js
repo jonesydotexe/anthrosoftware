@@ -12,10 +12,19 @@ async function run(app,operation,input){
   const response=await fetch("run",{method:"POST",headers:{"Content-Type":"application/json","X-Demo-Token":token},body:JSON.stringify({app,operation,input})});
   const payload=await response.json();if(!response.ok)throw Error(payload.error||"Engine request failed");return payload.result;
 }
+function appendThinkLaunch(c){
+  if(c?.name!=="think")return;
+  const box=node("section",undefined,"result");
+  const link=node("a","Open structured thinking map");
+  link.href="../apps/think/";link.target="_blank";link.rel="noopener";
+  box.append(node("h3","Interactive browser prototype"),node("p","Frame questions with 5W1H, investigate nodes recursively, and import Obsidian Canvas or export Markdown and Canvas. Save work in this browser or export it."),link);
+  panel.append(box);
+}
 function renderCatalog(c){
   panel.replaceChildren(node("h2",c?c.name:"Choice · decision workflow"),node("p",c?c.purpose:"Rank two suppliers, align delivery evidence, evaluate constraints, select an eligible option, then review a reported outcome."));
   panel.append(node("p","L3 · executable CLI prototype · local runner only","input-label"));
   if(c){const list=node("ul");for(const op of c.operations)list.append(node("li",op));panel.append(list)}
+  appendThinkLaunch(c);
   panel.append(node("h3","Run locally"),node("p","The public site is a catalog, not a Python execution service. From a local repository checkout with Python 3.11+, run:"),node("pre","python3 demos/serve.py"),node("p","Then open the address printed by the runner."));
   const link=node("a","Local runner guide");link.href="README.md";panel.append(link);
 }
@@ -33,6 +42,7 @@ function matrix(){
 function renderApp(c){
   if(!local){renderCatalog(c);return}
   panel.replaceChildren(node("h2",c.name),node("p",c.purpose));
+  appendThinkLaunch(c);
   const op=select(c.operations.map(o=>[o,o]));op.setAttribute("aria-label","Operation");
   const editor=node("textarea");editor.setAttribute("aria-label","JSON input");editor.spellcheck=false;
   const output=node("div");output.className="result";output.setAttribute("aria-live","polite");
