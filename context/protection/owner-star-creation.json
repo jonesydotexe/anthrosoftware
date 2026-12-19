@@ -1,0 +1,27 @@
+{
+  "name": "AnthroSoftware / owner-star-creation",
+  "target": "branch",
+  "source_type": "Repository",
+  "enforcement": "disabled",
+  "conditions": {
+    "ref_name": {
+      "exclude": [],
+      "include": [
+        "refs/heads/star/*",
+        "refs/heads/star/**/*"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "type": "creation"
+    }
+  ],
+  "bypass_actors": [
+    {
+      "actor_id": 255946328,
+      "actor_type": "User",
+      "bypass_mode": "always"
+    }
+  ]
+}

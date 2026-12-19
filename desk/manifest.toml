@@ -1,0 +1,15 @@
+id = "desk"
+version = "0.0.9-dev.4"
+status = "experimental"
+branch = "fork/desk"
+platform = "linux-x86_64"
+[dependencies]
+required = ["python3", "dwm", "suckless-tools", "xterm", "x11-utils", "x11-xserver-utils"]
+nested = ["xserver-xephyr", "xvfb", "xauth"]
+optional = ["picom >= 12", "nix"]
+[effects]
+corners = false
+shadows = false
+animations = false
+[validation]
+status = "headless CI verified; physical hardware and visual review pending"

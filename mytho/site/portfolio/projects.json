@@ -1,0 +1,91 @@
+[
+  {
+    "id": "main",
+    "name": "anthro.software",
+    "version": "v0.4.7",
+    "status": "source integrated",
+    "repository": "https://github.com/jonesydotexe/mythosoftware",
+    "deployment": "https://jonesydotexe.github.io/mythosoftware/",
+    "stack": [
+      "HTML",
+      "CSS",
+      "JavaScript"
+    ],
+    "next": "public audit and changelog"
+  },
+  {
+    "id": "choice",
+    "name": "judge · choice",
+    "version": null,
+    "status": "concept · implementation unverified",
+    "repository": null,
+    "deployment": null,
+    "stack": [],
+    "next": "validate decision matrix mvp"
+  },
+  {
+    "id": "nlhe.poker",
+    "name": "nlhe.poker",
+    "version": "v1.0.0-rc.3",
+    "status": "release candidate",
+    "repository": "https://github.com/jonesydotexe/nlhe-poker",
+    "deployment": "https://jonesydotexe.github.io/nlhe-poker/",
+    "stack": [
+      "HTML",
+      "CSS",
+      "JavaScript",
+      "Python build tooling"
+    ],
+    "next": "validate local multiplayer"
+  },
+  {
+    "id": "arcadia",
+    "name": "imagine · adventure",
+    "version": null,
+    "status": "concept · implementation unverified",
+    "repository": null,
+    "deployment": null,
+    "stack": [],
+    "next": null
+  },
+  {
+    "id": "praxis",
+    "name": "act · desk",
+    "version": null,
+    "status": "concept · implementation unverified",
+    "repository": null,
+    "deployment": null,
+    "stack": [],
+    "next": "validate PLT geometry and deterministic interaction"
+  },
+  {
+    "id": "mythos",
+    "name": "know · knowledge",
+    "version": null,
+    "status": "concept · implementation unverified",
+    "repository": null,
+    "deployment": null,
+    "stack": [],
+    "next": null
+  },
+  {
+    "id": "aide",
+    "name": "express · tools",
+    "version": null,
+    "status": "concept · implementation unverified",
+    "repository": null,
+    "deployment": null,
+    "stack": [],
+    "next": null
+  },
+  {
+    "id": "labs",
+    "name": "labs",
+    "version": null,
+    "status": "unverified",
+    "repository": null,
+    "deployment": null,
+    "stack": [],
+    "next": null
+  }
+]
