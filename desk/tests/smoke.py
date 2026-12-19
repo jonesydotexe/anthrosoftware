@@ -34,6 +34,7 @@ def main():
     p.add_argument("--login", action="store_true")
     p.add_argument("--fuzzy", action="store_true", help="exercise bundled picker with real typing")
     p.add_argument("--xdg-launcher", action="store_true", help="exercise real desktop entries with gtk-launch")
+    p.add_argument("--utilities", action="store_true", help="test real capture and application shortcuts")
     args = p.parse_args()
     import tempfile
     with tempfile.TemporaryDirectory() as prefs:
@@ -59,6 +60,19 @@ def main():
                 desktop = Path(local["XDG_DATA_HOME"]) / "applications" / "desk-probe-zz.desktop"
                 desktop.parent.mkdir(parents=True)
                 desktop.write_text(f"[Desktop Entry]\nType=Application\nName=Desk Probe Zulu Zulu\nExec={executable}\nTerminal=false\n")
+
+        if args.utilities:
+            utility_bin = Path(prefs) / "utility-bin"
+            utility_bin.mkdir()
+            utility_log = Path(prefs) / "utility-log"
+            screenshots = Path(prefs) / "screenshots"
+            for name in ("thunar", "mousepad", "firefox-esr"):
+                executable = utility_bin / name
+                executable.write_text('#!/bin/sh\nprintf "%s:%s\\n" "${0##*/}" "$DISPLAY" >> "$DESK_UTILITY_LOG"\n')
+                executable.chmod(0o755)
+            local |= {"PATH": str(utility_bin) + os.pathsep + local.get("PATH", os.environ["PATH"]),
+                      "DESK_UTILITY_LOG": str(utility_log), "DESK_SCREENSHOT_DIR": str(screenshots),
+                      "DESK_CAPTURE_FEEDBACK": "0"}
 
         command = ["/usr/local/bin/commonworks-desk-login"] if args.login else [sys.executable, str(BASE / "deskctl.py"), "start", "--wm", args.wm, "--terminal"] + (["--panel"] if args.panel else [])
         proc = subprocess.Popen(command, env=local,
@@ -127,6 +141,22 @@ def main():
                     run("xdotool", "mousemove", "50", "312", "click", "1")
                     time.sleep(.25)
                     assert run("xdotool", "getwindowgeometry", "--shell", window) == geometry
+            if args.utilities:
+                for key, name in (("super+e", "thunar"), ("super+shift+e", "mousepad"), ("super+shift+b", "firefox-esr")):
+                    run("xdotool", "key", key)
+                    wait_for(lambda: utility_log.exists() and name + ":" + local["DISPLAY"] in utility_log.read_text().splitlines())
+                if args.panel:
+                    run("xdotool", "mousemove", "50", "110", "click", "1")
+                    wait_for(lambda: utility_log.read_text().splitlines().count("thunar:" + local["DISPLAY"]) == 2)
+                run("xdotool", "key", "Print")
+                files = wait_for(lambda: list(screenshots.glob("*.png")))
+                assert len(files) == 1
+                data = files[0].read_bytes()
+                assert data[:8] == b"\x89PNG\r\n\x1a\n"
+                assert int.from_bytes(data[16:20], "big") == 1280
+                assert int.from_bytes(data[20:24], "big") == 800
+                assert files[0].stat().st_mode & 0o777 == 0o600
+                print("utility shortcuts and private screen capture passed")
             if args.effects:
                 assert ctl("effects", "corners", "on")["compositor_running"]
                 assert ctl("effects", "shadows", "on")["compositor_running"]
