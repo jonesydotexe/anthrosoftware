@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRose} from '../core/rose/index.mjs';
+import {createComplete} from '../core/complete/index.mjs';
+const rose=createRose(JSON.parse(readFileSync(new URL('../core/rose/vocabulary.json',import.meta.url),'utf8')));
+const complete=createComplete(rose);
+assert.equal(complete.suggest()[0].word,'be');
+assert.deepEqual(complete.suggest(),complete.suggest());
+assert(complete.suggest({prefix:'b',stage:64}).every(x=>x.word.startsWith('b')&&x.stage<=64));
+assert.equal(complete.suggest({limit:0}).length,0);
+assert.throws(()=>complete.suggest({limit:-1}));
+assert.throws(()=>createComplete(rose,{pointers:[{from:'missing',to:'RV-001'}]}));
+const target=rose.byId('RV-025');const id=target.canonical_id??target.extension_id;
+assert(id);
+const linked=createComplete(rose,{pointers:[{from:'RV-001',to:id}]});
+assert.equal(linked.suggest({context:['RV-001']})[0].id,id);
+assert(linked.suggest({context:['RV-001']})[0].reasons.includes('explicit pointer'));
+assert(complete.suggest({sector:'education',limit:5}).every(x=>rose.byRank(x.rank).sector_memberships.includes('education')||rose.byRank(x.rank).primary_sector==='education'));
+console.log('complete: all assertions passed');
+console.log(complete.suggest({prefix:'th',limit:5}));
+assert.notDeepEqual(complete.suggest({text:'I'}),complete.suggest({text:'I can'}));
+assert.notDeepEqual(complete.suggest({text:'I can'}),complete.suggest({text:'I can learn from'}));
+assert(complete.suggest({text:'I can',prefix:'l'}).every(x=>x.word.startsWith('l')));
+console.log('context: changing suggestions verified');
+for(const text of ['I','I can','I can learn','I can learn from'])console.log(text,complete.suggest({text,limit:6}).map(x=>x.word));
+
+for(const text of ['I can','we must','I can not']){const words=complete.suggest({text,limit:1042}).map(x=>x.word);for(const w of ['had','did','is','was','has'])assert(!words.includes(w));assert(words.includes('be'));}
+assert(!complete.suggest({text:'I',prefix:'is'}).some(x=>x.word==='is'));
+assert(complete.suggest({text:'I',prefix:'is',unrestricted:true}).some(x=>x.word==='is'));
+console.log('morphology constraints passed');
