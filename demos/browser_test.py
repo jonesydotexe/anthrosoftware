@@ -31,6 +31,7 @@ with tempfile.TemporaryDirectory() as tmp:
             requests = []
             page.context.on("request", lambda request: requests.append(request.url))
             page.goto(prefix)
+            expect(page.get_by_role("link", name="Think demo", exact=True)).to_have_attribute("href", "apps/think/")
             page.get_by_role("link", name="Application demos").click()
             expect(page.locator("#connection")).to_have_text("Catalog · local execution only")
             expect(page.locator(".apps button")).to_have_count(25)
@@ -64,6 +65,8 @@ with tempfile.TemporaryDirectory() as tmp:
             mytho = popup.value
             expect(mytho.get_by_role("link", name="AnthroSoftware applications")).to_have_attribute("href", "../../")
             expect(mytho.get_by_role("link", name="Application demos")).to_have_attribute("href", "../../demos/")
+            mytho.get_by_role("link", name="development", exact=True).click()
+            expect(mytho.get_by_role("link", name="Think demo", exact=True)).to_have_attribute("href", "../../apps/think/")
             mytho.close()
             page.goto(live)
             expect(page.locator("#connection")).to_have_text("Local engine connected")
