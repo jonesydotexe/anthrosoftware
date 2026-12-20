@@ -48,3 +48,74 @@ checks. Browser testing alone cannot establish WCAG conformance.
   downloads before adding file import or persistent history.
 - Operations — Review the proposed order and local-only scope before scheduling
   any public application release. No change to the taxonomy or Pages allowlist.
+
+## Semantic audit evidence
+
+Use the existing two-token CLI key as the stable reference here. Its first token
+owns the operation. Infrastructure owns any permanent registry and validation.
+The shared [stream contract](cli.md) applies throughout. Each row inherits its
+application constraints. Exclusions limit responsibility, even where the current
+parser tolerates unused fields. Positive fixtures and rejection cases run in
+tests/portfolio.py. Invalid records exit 3 without emitting a result.
+
+- Create takes a nonblank brief up to 512 characters and optional constraints
+  per [Create](create.md). Each operation constructs a fresh world_specification
+  with its own stage and all earlier fields. No operation mutates a previous draft.
+- Explore takes a valid world_specification and existing starting_point (explicit
+  or inherited). Graphs carry 1–64 unique place IDs and valid undirected links,
+  without loops or duplicates. All queries leave the map unchanged.
+- Inhabit takes world_state with that graph, participant and action. Each success
+  returns next_state with turn incremented once and events with one entry.
+  Existing participants are required except on entry. Other actors are unchanged.
+- Simulate uses integer model.initial and model.delta, optional seed (default 0)
+  and parameters per [commands](commands.md). Runs produce synthetic state_history
+  including initial values and outcome_summary with finals and extrema per delta.
+  Model only returns settings. No output verifies an observation.
+- Portray takes a scene with the graph directly or under world_specification.
+  presentation_mode selects names (default) or ids. Each output is representation.
+  Route operations require 1–257 adjacent valid IDs or default to the starting place.
+
+| CLI key and owner | Additional precondition | Result | Excludes |
+| --- | --- | --- | --- |
+| create invent | Brief | Title and premise | Places |
+| create design | Valid layout | Place IDs and start | Naming |
+| create compose | Optional unique matching names | Named places | Links |
+| create build | Ring needs at least three places | Connected links | Event prompts |
+| create generate | Valid build inputs | Event per place | Acting on events |
+| explore discover | Start only | Reachable IDs in breadth-first order | Target path |
+| explore navigate | Known target | One shortest path or empty paths | Participant movement |
+| explore search | Nonblank query | Reachable ID, name or event matches with paths | General text retrieval |
+| explore investigate | Start only | Reachable IDs with distances and neighbours | Scene prose |
+| explore wander | 0–256 steps, optional integer seed | One seeded walk stopping at isolation | Shortest route guarantee |
+| inhabit embody | New actor, valid start, role | Actor at start | Re-entry |
+| inhabit interact | Adjacent move | New place and prior location in event | Route planning |
+| inhabit experience | Empty action | Local name, exits and prompt | Moving |
+| inhabit adapt | Nonblank role | Role assignment and previous role | New participant |
+| inhabit roleplay | Nonblank say | Speech recorded in event | Drafting or sending messages |
+| simulate model | No runs or deltas | Normalised settings | Stepping |
+| simulate predict | No runs or deltas | One trajectory | Repeated trials |
+| simulate vary | At least two distinct deltas | One trajectory per supplied rate | Multiple seeds |
+| simulate repeat | 1–32 runs, no deltas | One rate with successive seeds | Rate sweep |
+| simulate experiment | Valid vary and run count | Same seed schedule across rates | Causal inference |
+| portray describe | Graph | Connection sentences | Distance calculation |
+| portray draw | Graph | Line coordinates and label anchors | Topology creation |
+| portray animate | Valid route | Highlight frames every 500 ms | Video encoding |
+| portray depict | Graph | Place cards with captions and exits | Route chronology |
+| portray narrate | Valid route | Ordered arrival prose | Inventing a path |
+
+### Open questions for shared review
+
+- Operations — Decide whether Explore navigate and Relate trace remain separate
+  adapters over one shortest-path service. Both use sorted breadth-first search.
+  World places and tagged entities have different contracts and unreachable results.
+- Infrastructure — Assess that shared traversal and whether Portray should expose
+  explicit endpoint identities for renderers. The preview currently matches unique
+  grid coordinates. It delegates geometry to draw and never computes reachability.
+- Operations — Confirm the boundary between Explore investigate (reachable graph),
+  Inhabit experience (one actor turn) and Portray describe (whole scene).
+  Keep cue retrieval in Recall, audience drafts in Speak, collection changes in
+  Store and document edits in Work. Browser download exports the submitted input
+  without changing a Store collection.
+- Operations — Confirm single-run repeat and experiment semantics. Their results
+  can coincide with predict and vary. Preserve allowed run counts pending review.
+- ROSE — Review vocabulary mappings only after ownership decisions. No aliases added.
