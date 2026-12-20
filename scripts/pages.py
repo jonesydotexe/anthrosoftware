@@ -1,5 +1,6 @@
 """Stage only reviewed, committed, regular blobs in a fresh Pages directory."""
 from pathlib import Path
+import hashlib
 import json
 import posixpath
 import subprocess
@@ -48,6 +49,42 @@ PUBLIC = (
 CONDITIONAL = frozenset({"apps/think/notes.mjs", "apps/think/discovery.mjs"})
 
 
+# Keep the old frontend publishable until the PWA entry points are present.
+# Never use manifest-supplied names to expand the publication boundary.
+PWA = frozenset("apps/think/" + path for path in (
+    "manifest.webmanifest", "offline.mjs", "sw.js", "think-192.png", "think-512.png"
+))
+
+
+def requires_pwa(data):
+    manifest = b"manifest.webmanifest" in data
+    client = b"offline.mjs" in data
+    if manifest != client:
+        raise ValueError("Incomplete Think PWA entry points")
+    return manifest
+
+
+def verify_shell(folder, staged):
+    # Parse the generated data line only. Never run the worker or follow its paths.
+    line = next((s for s in (folder / "sw.js").read_text().splitlines()
+                 if s.startswith("const assets=") and s.endswith(";")), "")
+    if not line:
+        raise ValueError("Missing Think offline inventory")
+    expected = json.loads(line[len("const assets="):-1])
+    actual = {}
+    for name in staged:
+        if name.startswith("apps/think/") and name != "apps/think/sw.js":
+            path = name[len("apps/think/"):]
+            key = "./" if path == "index.html" else path
+            actual[key] = hashlib.sha256((folder / path).read_bytes()).hexdigest()
+    if expected != actual:
+        raise ValueError("Think offline inventory differs from staged runtime")
+    manifest = json.loads((folder / "manifest.webmanifest").read_bytes())
+    if (manifest.get("scope") != "./" or manifest.get("start_url") != "./"
+            or {icon["src"] for icon in manifest["icons"]} != {"think-192.png", "think-512.png"}):
+        raise ValueError("Invalid Think manifest scope or icons")
+
+
 def dependencies(name, data):
     raw = subprocess.check_output(
         ["node", "--experimental-vm-modules", str(ROOT / "scripts/module-imports.mjs"), name],
@@ -84,11 +121,15 @@ def stage(output, root=ROOT):
         target = output / name
         target.parent.mkdir(parents=True, exist_ok=True)
         data = git("cat-file", "blob", oid)
+        if name == "apps/think/index.html" and requires_pwa(data):
+            pending.extend(PWA)
         if name.endswith(".mjs"):
             pending.extend(dependencies(name, data))
         with target.open("xb") as stream:
             stream.write(data)
         staged.add(name)
+    if staged & PWA:
+        verify_shell(output / "apps/think", staged)
     print(f"Staged {len(staged)} public files from {commit}")
     return staged
 

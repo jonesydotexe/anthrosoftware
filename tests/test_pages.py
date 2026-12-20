@@ -30,14 +30,69 @@ class PagesTests(unittest.TestCase):
         self.assertEqual(actual, inventory)
         self.assertEqual(len(pages.PUBLIC), 34)
         self.assertTrue(set(pages.PUBLIC) <= actual)
-        self.assertLessEqual(actual - set(pages.PUBLIC), {"apps/think/notes.mjs", "apps/think/discovery.mjs"})
+        offline = {"apps/think/" + p for p in ("offline.mjs", "manifest.webmanifest", "sw.js",
+                                                "think-192.png", "think-512.png")}
+        self.assertEqual(pages.PWA, offline)
+        if not pages.requires_pwa((self.out / "apps/think/index.html").read_bytes()):
+            offline = set()
+        self.assertEqual(actual & pages.PWA, offline)
+        self.assertLessEqual(actual - set(pages.PUBLIC) - offline, {"apps/think/notes.mjs", "apps/think/discovery.mjs"})
         for name in actual:
             self.assertFalse(name.startswith(("tests/", "scripts/", "context/", "workstations/")))
+            if name in offline:
+                continue
             self.assertIn(Path(name).suffix, {".html", ".css", ".js", ".mjs", ".md", ".json"})
         workflow = (ROOT / ".github/workflows/validate.yml").read_text()
         self.assertEqual(workflow.count("actions/upload-pages-artifact@"), 1)
         self.assertIn("uses: actions/upload-pages-artifact@v3\n        with:\n          path: ${{ runner.temp }}/pages-public\n", workflow)
         self.assertIn("run: python3 tests/test_pages.py", workflow)
+
+    def test_offline_inventory(self):
+        import hashlib
+        import json
+        def git(*args):
+            subprocess.run(["git", *args], cwd=self.root, check=True)
+        def build(label):
+            git("add", "apps")
+            git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", label)
+            return pages.stage(self.root / label, self.root)
+
+        git("init", "-q")
+        folder = self.root / "apps/think"
+        folder.mkdir(parents=True)
+        entry = folder / "index.html"
+        with patch.object(pages, "PUBLIC", ("apps/think/index.html",)):
+            entry.write_text("<title>Think</title>")
+            (folder / "offline.mjs").write_text("export const enabled = true")
+            (folder / "backup.think.json").write_text("private fixture")
+            self.assertEqual(build("legacy"), set(pages.PUBLIC))
+            entry.write_text('<link rel="manifest" href="manifest.webmanifest">')
+            with self.assertRaisesRegex(ValueError, "entry points"):
+                build("partial")
+            entry.write_text(entry.read_text() + '<script type="module" src="offline.mjs"></script>')
+            with self.assertRaisesRegex(ValueError, "Missing or non-regular"):
+                build("missing")
+            icons = ["think-192.png", "think-512.png"]
+            for name in icons:
+                (folder / name).write_bytes(b"fixture")
+            (folder / "manifest.webmanifest").write_text(json.dumps({
+                "scope": "./", "start_url": "./", "icons": [{"src": s} for s in icons]}))
+            inventory = {}
+            for name in ["index.html", "offline.mjs", "manifest.webmanifest", *icons]:
+                key = "./" if name == "index.html" else name
+                inventory[key] = hashlib.sha256((folder / name).read_bytes()).hexdigest()
+            worker = folder / "sw.js"
+            worker.write_text("const assets=" + json.dumps(inventory) + ";")
+            self.assertEqual(build("complete"), set(pages.PUBLIC) | pages.PWA)
+            (folder / "think-512.png").write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "differs"):
+                build("mixed")
+            inventory["backup.think.json"] = "unexpected"
+            (folder / "think-512.png").write_bytes(b"fixture")
+            worker.write_text("const assets=" + json.dumps(inventory) + ";")
+            with self.assertRaisesRegex(ValueError, "differs"):
+                build("unexpected")
+            self.assertFalse((self.root / "unexpected/apps/think/backup.think.json").exists())
 
     def test_runtime_graph(self):
         def git(*args):
