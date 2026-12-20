@@ -1,3 +1,4 @@
+import {scaleCheck} from './scale-browser.mjs';
 import {offlineCheck} from './offline-browser.mjs';
 import './offline.mjs';
 import {mobileRestore} from './workspace-browser.mjs';
@@ -176,6 +177,7 @@ try {
   await page.close();
   await benchmark(browser,base);
   await offlineCheck(browser,base);
+  await scaleCheck(browser,base);
 } finally {
   await browser?.close();
   if(server.exitCode===null){server.kill();await once(server,'exit').catch(()=>{})}

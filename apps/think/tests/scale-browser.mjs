@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {fixture} from './fixture.mjs';
+
+export async function scaleCheck(browser,base){
+ const source=await readFile(new URL('../app.mjs',import.meta.url),'utf8');
+ const guard='nodes.length>1500||edges.length>6000';
+ assert.equal(source.split(guard).length,2);
+ for(const width of [1440,390])for(const count of [1500,3000,5000,10000]){
+  const page=await browser.newPage({viewport:{width,height:900},serviceWorkers:'block'});
+  try{
+   // Only this disposable page receives a higher fixture ceiling.
+   if(count>1500)await page.route(new URL('app.mjs',base).href,route=>route.fulfill({
+    contentType:'text/javascript',body:source.replace(guard,'nodes.length>10000||edges.length>40000')
+   }));
+   const errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   await page.goto(base);
+   await page.waitForFunction(()=>document.querySelector('#rose-status')?.textContent.includes('1042 vocabulary records'));
+   const cdp=await page.context().newCDPSession(page);
+   async function heap(){
+    await cdp.send('HeapProfiler.collectGarbage');
+    return (await cdp.send('Runtime.getHeapUsage')).usedSize;
+   }
+   const before=await heap();
+   const raw=fixture(count);
+   const result=await page.evaluate(async graph=>{
+    const {importCanvas,individualCanvas}=await import('./app.mjs');
+    const frame=()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())));
+    const start=performance.now();
+    importCanvas(graph,'scale.canvas',true);
+    await frame();
+    const ready=performance.now()-start;
+    if(graph.nodes.length===1500){
+     for(const key of ['nodes','edges']){
+      const tooBig={...graph,[key]:[...graph[key],{...graph[key][0],id:'extra'}]};
+      let rejected=false;
+      try{importCanvas(tooBig,'oversize.canvas',true)}catch(e){rejected=e.message.includes('size limit')}
+      if(!rejected)throw Error('Missing production limit for '+key);
+     }
+    }
+    const card=document.querySelector('[data-node-id="import-0001"]');
+    card.focus();
+    const left=parseFloat(card.style.left),samples=[];
+    for(let i=0;i<30;i++){
+     const t=performance.now();
+     card.dispatchEvent(new KeyboardEvent('keydown',{key:i%2?'ArrowLeft':'ArrowRight',altKey:true,bubbles:true,cancelable:true}));
+     await frame();
+     samples.push(performance.now()-t);
+     if(parseFloat(card.style.left)!==left+(i%2?0:16))throw Error('Incorrect movement');
+    }
+    samples.sort((a,b)=>a-b);
+    const canvas=individualCanvas('root',false);
+    document.querySelector('#save').click();
+    const saved=localStorage.getItem('think.reasoning.v1');
+    return {ready,p95:samples[28],canvas,elements:document.querySelectorAll('.map-world *').length,
+     savedChars:saved?.length??0,status:document.querySelector('#status').textContent};
+   },raw);
+   const {canvas,...metrics}=result;
+   assert.deepEqual(canvas,raw);
+   if(metrics.savedChars)assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem("think.reasoning.v1")).canvas),raw);
+   assert.deepEqual(errors,[]);
+   if(count===1500)assert(metrics.savedChars>0);
+   const heapMiB=((await heap())-before)/1048576;
+   console.log('THINK017 '+JSON.stringify({width,count,heapMiB,...metrics}));
+  }finally{await page.close()}
+ }
+}
