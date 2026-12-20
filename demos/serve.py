@@ -13,6 +13,11 @@ FILES = {"/demos/": (DEMO / "index.html", "text/html; charset=utf-8"), "/demos/s
 THINK = ROOT / "apps/think"
 for route, filename, mime in (
     ("/apps/think/", "index.html", "text/html; charset=utf-8"),
+    ("/apps/think/sw.js", "sw.js", "text/javascript"),
+    ("/apps/think/offline.mjs", "offline.mjs", "text/javascript"),
+    ("/apps/think/manifest.webmanifest", "manifest.webmanifest", "application/manifest+json"),
+    ("/apps/think/think-192.png", "think-192.png", "image/png"),
+    ("/apps/think/think-512.png", "think-512.png", "image/png"),
     ("/apps/think/style.css", "style.css", "text/css; charset=utf-8"),
     ("/apps/think/app.mjs", "app.mjs", "text/javascript"),
     ("/apps/think/notes.mjs", "notes.mjs", "text/javascript"),
@@ -39,7 +44,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control","no-store")
         self.send_header("X-Content-Type-Options","nosniff")
         self.send_header("Referrer-Policy","no-referrer")
-        self.send_header("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+        extra = "; manifest-src 'self'; worker-src 'self'" if self.path == "/apps/think/" else ""
+        self.send_header("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" + extra)
         self.end_headers(); self.wfile.write(body)
     def send_json(self,status,obj):
         self.send_bytes(status,json.dumps(obj).encode(),"application/json")

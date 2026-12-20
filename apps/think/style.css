@@ -66,3 +66,6 @@ body.map-primary .map-viewport{height:min(70vh,680px)}
 @media(any-pointer:coarse){
  #workspace-backup,#restore-workspace,#undo-restore,#save{min-height:44px}
 }
+.offline-bar{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;padding:6px 20px;font-size:.875rem;color:var(--muted)}
+#install-think{min-height:44px}
+#install-think[hidden]{display:none}

@@ -1,3 +1,5 @@
+import {offlineCheck} from './offline-browser.mjs';
+import './offline.mjs';
 import {mobileRestore} from './workspace-browser.mjs';
 import {searchBenchmark,mobileDiscovery} from './discovery-browser.mjs';
 import {benchmark} from './performance-browser.mjs';
@@ -173,6 +175,7 @@ try {
   await mobileDiscovery(browser,base);
   await page.close();
   await benchmark(browser,base);
+  await offlineCheck(browser,base);
 } finally {
   await browser?.close();
   if(server.exitCode===null){server.kill();await once(server,'exit').catch(()=>{})}
