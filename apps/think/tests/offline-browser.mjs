@@ -1,3 +1,4 @@
+import {current as persisted,rows} from './read-store.mjs';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
@@ -11,7 +12,8 @@ export async function offlineCheck(browser,base){
   const editor=page.getByLabel('Note · first line is the title',{exact:true});
   await editor.fill('Offline test #local');
   await page.locator('#save').tap();
-  const saved=await page.evaluate(()=>localStorage.getItem('think.reasoning.v1'));
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Entire investigation'));
+  const saved=await persisted(page);
   assert.equal(JSON.parse(saved).notes[0].text,'Offline test #local');
   await page.close();
   await context.setOffline(true);
@@ -21,12 +23,13 @@ export async function offlineCheck(browser,base){
   const response=await cold.goto(base);
   assert(response.fromServiceWorker());
   await cold.waitForFunction(()=>document.querySelector('#rose-status').textContent.includes('1042 vocabulary records'));
-  assert.equal(await cold.evaluate(()=>localStorage.getItem('think.reasoning.v1')),saved);
+  assert.equal(await persisted(cold),saved);
   await cold.getByRole('button',{name:'Find notes'}).tap();
   await cold.getByRole('searchbox').fill('#local');
   await cold.locator('.search-results button').first().tap();
   await cold.getByLabel('Note · first line is the title',{exact:true}).fill('Edited without a network');
   await cold.locator('#save').tap();
+  await cold.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Entire investigation'));
   await cold.reload();
   await cold.locator('.map-card').filter({hasText:'Edited without a network'}).first().waitFor();
   assert.equal(await cold.evaluate(async()=>{try{await fetch('tests/browser.mjs');return false}catch{return true}}),true);
@@ -35,7 +38,7 @@ export async function offlineCheck(browser,base){
   const bytes=await readFile(await download.path());
   const backup=JSON.parse(bytes);
   assert.equal(backup.tree.notes[0].text,'Edited without a network');
-  const storage=()=>cold.evaluate(()=>localStorage.getItem('think.reasoning.v1'));
+  const storage=()=>persisted(cold);
   const previous=await storage();
   await cold.locator('#new').tap();
   const pick=async buffer=>{
@@ -46,19 +49,21 @@ export async function offlineCheck(browser,base){
   await cold.getByText(/Restore failed\./).waitFor();
   assert.equal(await storage(),previous);
   await cold.locator('#save').tap();
+  await cold.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Entire investigation'));
   const empty=await storage();
   assert(!JSON.parse(empty).notes?.length);
   await pick(bytes);
   await cold.locator('#undo-restore').waitFor();
   assert.equal(await storage(),empty);
   await cold.locator('#save').tap();
+  await cold.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Entire investigation'));
   assert.deepEqual(JSON.parse(await storage()),backup.tree);
   await cold.close();
   const reopened=await context.newPage();
   reopened.on('pageerror',e=>errors.push(e.message));
   assert((await reopened.goto(base)).fromServiceWorker());
   await reopened.locator('.map-card').filter({hasText:'Edited without a network'}).first().waitFor();
-  assert.deepEqual(await reopened.evaluate(()=>JSON.parse(localStorage.getItem('think.reasoning.v1'))),backup.tree);
+  assert.deepEqual(JSON.parse(await persisted(reopened)),backup.tree);
   assert.deepEqual(errors,[]);
   console.log('THINK013 offline cold tab, save, damaged backup rejection, restore and second offline open passed');
  }finally{await context.close()}

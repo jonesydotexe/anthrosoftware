@@ -2,7 +2,7 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 const root=new URL('../',import.meta.url);
-const paths=['./','app.mjs','style.css','notes.mjs','discovery.mjs','offline.mjs',
+const paths=['./','app.mjs','storage.mjs','migration.mjs','style.css','notes.mjs','discovery.mjs','offline.mjs',
  'manifest.webmanifest','think-192.png','think-512.png','core/rose/index.mjs',
  'core/rose/rcca.mjs','core/rose/vocabulary.json','core/complete/index.mjs','core/complete/context.mjs'];
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
