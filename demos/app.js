@@ -8,7 +8,14 @@ const select=opts=>{let s=node("select");for(let [v,t] of opts){let o=node("opti
 const pre=obj=>node("pre",JSON.stringify(obj,null,2));
 let domains=[],fixtures={},token="",selection="choice",busy=false;
 const local=document.body.dataset.mode==="local";
-async function run(app,operation,input){
+// The runner admits one CLI process at a time, including live previews.
+let queue=Promise.resolve();
+function run(app,operation,input){
+  const pending=queue.then(()=>request(app,operation,input));
+  queue=pending.catch(()=>{});
+  return pending;
+}
+async function request(app,operation,input){
   const response=await fetch("run",{method:"POST",headers:{"Content-Type":"application/json","X-Demo-Token":token},body:JSON.stringify({app,operation,input})});
   const payload=await response.json();if(!response.ok)throw Error(payload.error||"Engine request failed");return payload.result;
 }
@@ -34,14 +41,26 @@ function matrix(){
     const match=d.categories.filter(c=>[c.name,c.purpose,d.product,d.name].join(" ").toLowerCase().includes(q));
     if(!match.length)continue;
     const section=node("section",undefined,"domain");section.dataset.domain=d.name;section.append(node("h3",d.product));const apps=node("div",undefined,"apps");
-    for(const c of match){let b=btn(c.name,()=>{if(!busy){selection=c.name;renderApp(c);matrix()}});b.setAttribute("aria-pressed",String(selection===c.name));apps.append(b)}
+    for(const c of match){let b=btn(c.name,()=>openDemo(c.name));b.setAttribute("aria-pressed",String(selection===c.name));apps.append(b)}
     section.append(apps);target.append(section);
   }
   $("#workflow").setAttribute("aria-pressed",String(selection==="choice"));
 }
-function renderApp(c){
+function openDemo(name,previous){
+  if(busy)return;
+  selection=name;
+  renderApp(domains.flatMap(d=>d.categories).find(c=>c.name===name),previous);
+  matrix();
+  const heading=panel.querySelector("h2");
+  heading.tabIndex=-1;
+  heading.focus({preventScroll:true});
+  if(matchMedia("(max-width:850px)").matches || heading.getBoundingClientRect().top<0)
+    heading.scrollIntoView({block:"start"});
+}
+function renderApp(c,previous){
   if(!local){renderCatalog(c);return}
   panel.replaceChildren(node("h2",c.name),node("p",c.purpose));
+  panel.append(playground(c.name,previous));
   appendThinkLaunch(c);
   const op=select(c.operations.map(o=>[o,o]));op.setAttribute("aria-label","Operation");
   const editor=node("textarea");editor.setAttribute("aria-label","JSON input");editor.spellcheck=false;
@@ -58,7 +77,9 @@ function renderApp(c){
   const reset=btn("Reset example",()=>{if(!busy)load()});
   const copy=btn("Copy result",async()=>{if(last===null)return;try{await navigator.clipboard.writeText(JSON.stringify(last,null,2));copy.textContent="Copied";setTimeout(()=>copy.textContent="Copy result",1500)}catch{copy.textContent="Clipboard unavailable"}});
   const controls=node("div",undefined,"controls");controls.append(execute,reset,copy);
-  panel.append(labelled("Operation",op),node("label","Input · editable JSON","input-label"),editor,controls,output);load();
+  const advanced=node("details");
+  advanced.append(node("summary","All operations · JSON editor"),labelled("Operation",op),node("label","Input · editable JSON","input-label"),editor,controls,output);
+  panel.append(advanced);load();
 }
 function renderChoice(){
   if(!local){renderCatalog(null);return}
@@ -119,6 +140,10 @@ $("#theme").onclick=()=>{const enabled=document.body.classList.toggle("dark");$(
     domains=taxonomy.domains;
     if(local){const [examples,session]=await Promise.all([fetch("fixtures.jsonl").then(r=>{if(!r.ok)throw Error("Examples unavailable");return r.text()}),fetch("session").then(r=>{if(!r.ok)throw Error("Session unavailable");return r.json()})]);fixtures=Object.fromEntries(examples.trim().split("\n").map(line=>{const v=JSON.parse(line);return[v.command,v.input]}));token=session.token;$("#connection").textContent="Local engine connected";document.querySelector(".brand").href="https://anthro.software/";const links=document.querySelectorAll("nav a");links[0].href="https://anthro.software/mytho/site/";links[1].href="https://anthro.software/dashboard/"}
     else $("#connection").textContent="Catalog · local execution only";
-    renderChoice();matrix()
+    if(local){
+      selection="weigh";
+      renderApp(domains.flatMap(d=>d.categories).find(c=>c.name===selection));
+    }else renderChoice();
+    matrix()
   }catch(e){$("#connection").textContent="Connection failed";panel.replaceChildren(node("p","Unable to load demo: "+e.message,"error"))}
 })();
