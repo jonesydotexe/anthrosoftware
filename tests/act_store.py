@@ -12,7 +12,11 @@ ROOT = Path(__file__).resolve().parents[1]
 def boundary(url):
     def post(app, expected, token):
         record = {"collection": {}, "object_id": "a", "storage_request": {"value": "text"}}
-        body = json.dumps({"app": app, "operation": "save", "input": record}).encode()
+        operation = "save"
+        if app == "work":
+            operation = "write"
+            record = {"document": "A", "instructions": {"append": "B"}}
+        body = json.dumps({"app": app, "operation": operation, "input": record}).encode()
         request = urllib.request.Request(url + "demos/run", body, headers={
             "Origin": url.rstrip("/"), "Content-Type": "application/json", "X-Demo-Token": token})
         try:
@@ -127,16 +131,26 @@ def test_ui(browser, url, width):
       const send = window.fetch;
       window.fetch = async (...args) => {
         const response = await send(...args);
-        if (args[0] === '/demos/run') await new Promise(resolve => window.release = resolve);
+        if (args[0] === '/demos/run') {
+          await new Promise(resolve => {
+            window.release = resolve;
+            document.body.dataset.waiting = 'yes';
+          });
+          const result = await response.json();
+          return {ok:response.ok, json:async () => {
+            requestAnimationFrame(() => document.body.dataset.finished = 'yes');
+            return result;
+          }};
+        }
         return response;
       };
     }""")
     target("key").fill("c")
     click("preview")
-    page.wait_for_function("typeof window.release === 'function'")
+    page.locator('body[data-waiting="yes"]').wait_for()
     target("key").fill("d")
     page.evaluate("window.release()")
-    page.wait_for_load_state("networkidle")
+    page.locator('body[data-finished="yes"]').wait_for()
     expect(target("review")).to_be_hidden()
     assert snapshot() == backup
     assert not errors, errors
