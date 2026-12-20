@@ -129,6 +129,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 tests/test_release_gate.py
+      - run: python3 tests/test_pages.py
       - name: Require every validation result
         env:
           RESULTS: ${{ toJSON(needs) }}
@@ -160,10 +161,13 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
+      - name: Stage reviewed public files
+        run: python3 scripts/pages.py "$RUNNER_TEMP/pages-public"
+
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: ${{ runner.temp }}/pages-public
 
       - name: Reject superseded or mismatched commits
         env:
