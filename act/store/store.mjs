@@ -7,8 +7,10 @@ const versions = [];
 let state = {items:{}, archive:{}};
 let revision = 0;
 let pending = null;
+let fromWork = false;
 
 function invalidate() {
+  fromWork = false;
   revision++;
   pending = null;
   el('review').hidden = true;
@@ -174,3 +176,34 @@ el('theme').onclick = () => el('theme').setAttribute('aria-pressed',
   String(document.documentElement.classList.toggle('dark')));
 controls();
 render();
+
+// An optional Work caller can propose a save. The collection stays Store-owned.
+export function cancelDocument() {
+  if (fromWork) {
+    invalidate();
+    show('Work changed. Request a fresh Store preview.');
+  }
+}
+export function previewDocument(id, value) {
+  if (!validId(id)) throw Error('Choose a nonblank Store item ID.');
+  if (pending || el('value').value || el('key').value || el('to').value)
+    throw Error('Finish or clear the existing Store edit before sending a copy.');
+  const replace = Object.hasOwn(state.items, id);
+  const task = attempt(async () => {
+    const result = await run('save', id, {value, replace});
+    return () => review(result.object_state, 'save', replace
+      ? 'Overwrite the existing text for ' + JSON.stringify(id) : '');
+  });
+  fromWork = true;
+  el('status').scrollIntoView();
+  return task;
+}
+
+el('clear-editor').onclick = () => {
+  if ((el('key').value || el('value').value || el('to').value) &&
+      !window.confirm('Clear the item editor and its draft? Saved items will stay unchanged.')) return;
+  invalidate();
+  el('editor').reset();
+  controls();
+  el('key').focus();
+};
