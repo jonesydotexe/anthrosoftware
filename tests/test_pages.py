@@ -19,7 +19,7 @@ class PagesTests(unittest.TestCase):
         self.out = self.root / "public"
 
     def test_site(self):
-        pages.stage(self.out)
+        inventory = pages.stage(self.out)
         actual = set()
         for file in self.out.rglob("*"):
             self.assertFalse(file.is_symlink())
@@ -27,8 +27,10 @@ class PagesTests(unittest.TestCase):
                 path = file.relative_to(self.out)
                 actual.add(path.as_posix())
                 self.assertEqual(file.read_bytes(), (ROOT / path).read_bytes())
-        self.assertEqual(actual, set(pages.PUBLIC))
-        self.assertEqual(len(actual), 34)
+        self.assertEqual(actual, inventory)
+        self.assertEqual(len(pages.PUBLIC), 34)
+        self.assertTrue(set(pages.PUBLIC) <= actual)
+        self.assertLessEqual(actual - set(pages.PUBLIC), {"apps/think/notes.mjs", "apps/think/discovery.mjs"})
         for name in actual:
             self.assertFalse(name.startswith(("tests/", "scripts/", "context/", "workstations/")))
             self.assertIn(Path(name).suffix, {".html", ".css", ".js", ".mjs", ".md", ".json"})
@@ -36,6 +38,42 @@ class PagesTests(unittest.TestCase):
         self.assertEqual(workflow.count("actions/upload-pages-artifact@"), 1)
         self.assertIn("uses: actions/upload-pages-artifact@v3\n        with:\n          path: ${{ runner.temp }}/pages-public\n", workflow)
         self.assertIn("run: python3 tests/test_pages.py", workflow)
+
+    def test_runtime_graph(self):
+        def git(*args):
+            subprocess.run(["git", *args], cwd=self.root, check=True)
+        git("init", "-q")
+        folder = self.root / "apps/think"
+        folder.mkdir(parents=True)
+        entry = folder / "app.mjs"
+        notes = folder / "notes.mjs"
+        discovery = folder / "discovery.mjs"
+
+        def build(label):
+            git("add", "apps")
+            git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", label)
+            return pages.stage(self.root / label, self.root)
+
+        with patch.object(pages, "PUBLIC", ("apps/think/app.mjs",)):
+            entry.write_text("// import './notes.mjs';\nthrow Error('must never execute')")
+            notes.write_text("export const id = 1")
+            self.assertEqual(build("unused"), set(pages.PUBLIC))
+            entry.write_text("import {\n id\n} from './discovery.mjs'")
+            with self.assertRaisesRegex(ValueError, "discovery.mjs"):
+                build("missing-direct")
+            discovery.write_text("export {id} from './notes.mjs'")
+            notes.unlink()
+            with self.assertRaisesRegex(ValueError, "notes.mjs"):
+                build("missing-transitive")
+            notes.write_text("import './discovery.mjs'; export const id = 2")
+            self.assertEqual(build("cycle"), set(pages.PUBLIC) | pages.CONDITIONAL)
+            (folder / "private.mjs").write_text("export const secret = 1")
+            entry.write_text("import './private.mjs'")
+            with self.assertRaisesRegex(ValueError, "Unapproved"):
+                build("unapproved")
+            entry.write_text("import 'https://example.invalid/code.mjs'")
+            with self.assertRaisesRegex(ValueError, "Unsupported"):
+                build("remote")
 
     def test_unlisted_and_unsafe(self):
         def git(*args):

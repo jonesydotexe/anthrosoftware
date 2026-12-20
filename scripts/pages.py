@@ -1,5 +1,7 @@
 """Stage only reviewed, committed, regular blobs in a fresh Pages directory."""
 from pathlib import Path
+import json
+import posixpath
 import subprocess
 import sys
 
@@ -42,13 +44,35 @@ PUBLIC = (
 )
 
 
+# These files are public only when reached from an approved runtime module.
+CONDITIONAL = frozenset({"apps/think/notes.mjs", "apps/think/discovery.mjs"})
+
+
+def dependencies(name, data):
+    raw = subprocess.check_output(
+        ["node", "--experimental-vm-modules", str(ROOT / "scripts/module-imports.mjs"), name],
+        input=data, timeout=15)
+    for spec in json.loads(raw):
+        if not spec.startswith(("./", "../")):
+            raise ValueError(f"Unsupported runtime import: {name} -> {spec}")
+        target = posixpath.normpath(posixpath.join(posixpath.dirname(name), spec))
+        if target not in PUBLIC and target not in CONDITIONAL:
+            raise ValueError(f"Unapproved runtime import: {name} -> {spec}")
+        yield target
+
+
 def stage(output, root=ROOT):
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=root)
 
     output.mkdir()  # Refuse reused output, including a directory symlink.
     commit = git("rev-parse", "HEAD").strip().decode()
-    for name in PUBLIC:
+    pending = list(PUBLIC)
+    staged = set()
+    while pending:
+        name = pending.pop()
+        if name in staged:
+            continue
         if any(not part or part.startswith(".") or not part.isascii()
                or not all(c.isalnum() or c in "-_." for c in part)
                for part in name.split("/")):
@@ -59,9 +83,14 @@ def stage(output, root=ROOT):
         oid = record.split(b"\t")[0].split()[2].decode()
         target = output / name
         target.parent.mkdir(parents=True, exist_ok=True)
+        data = git("cat-file", "blob", oid)
+        if name.endswith(".mjs"):
+            pending.extend(dependencies(name, data))
         with target.open("xb") as stream:
-            stream.write(git("cat-file", "blob", oid))
-    print(f"Staged {len(PUBLIC)} public files from {commit}")
+            stream.write(data)
+        staged.add(name)
+    print(f"Staged {len(staged)} public files from {commit}")
+    return staged
 
 
 if __name__ == "__main__":
