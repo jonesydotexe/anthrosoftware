@@ -1,5 +1,6 @@
 name: Think demo
 on:
+  workflow_call:
   push:
     paths:
       - 'apps/think/**'

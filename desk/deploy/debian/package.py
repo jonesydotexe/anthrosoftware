@@ -20,11 +20,11 @@ From this extracted directory on a Debian 13 x86-64 machine, run:
 
 Use build/light/dwm instead for the light variant.
 Optional: sh desk/deploy/debian/install.sh --effects
-Optional: sh desk/deploy/debian/install.sh --apps
+Optional: sh desk/deploy/debian/install.sh --apps\nOptional: sh desk/deploy/debian/install.sh --utilities\nPreview utility dependencies with sh desk/deploy/debian/utilities.sh --check
 
 Inside desk: Super+Space launches applications, Super+Enter opens a terminal,
 Super+Shift+Space floats the focused window, Super+Q closes it. The sidebar has
-mouse controls. Use deskctl profile enhanced or deskctl effects all off to toggle
+mouse controls. Super+E opens Files, Super+Shift+E opens the editor,\nSuper+Shift+B opens the browser. Print Screen captures the display;\nShift+Print and Alt+Print capture a region or focused window (scrot required).\nSystem > Utilities provides pointer access. Screenshots stay local. Use deskctl profile enhanced or deskctl effects all off to toggle
 the compositor. Exit desk via the sidebar, or close the nested window.
 
 This is a headless-tested alpha. To register a separate X11 login choice alongside XFCE:
