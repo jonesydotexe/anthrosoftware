@@ -295,7 +295,33 @@ function renderMap(){
   trackEdge(rel.from,edge);
   if(rel.from!==rel.to)trackEdge(rel.to,edge);
   if(rel.label){const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('class','edge-label');t.setAttribute('text-anchor','middle');t.setAttribute('x',(a.x+a.w/2+b.x+b.w/2)/2);t.setAttribute('y',(a.y+a.h/2+b.y+b.h/2)/2-5);t.textContent=rel.label;lineGroup.append(t);edge.t=t}}
- const redraw=id=>{resizeMapLayout(layout);world.style.width=layout.width+'px';world.style.height=layout.height+'px';svg.setAttribute('width',layout.width);svg.setAttribute('height',layout.height);svg.setAttribute('viewBox','0 0 '+layout.width+' '+layout.height);for(const {rel,p,t} of incident.get(id)??[]){const a=layout.positions.get(rel.from),b=layout.positions.get(rel.to);p.setAttribute('d',rel.raw?importedEdgePath(a,b,rel.raw):edgePath(a,b));if(t){t.setAttribute('x',(a.x+a.w/2+b.x+b.w/2)/2);t.setAttribute('y',(a.y+a.h/2+b.y+b.h/2)/2-5)}}frame=mapDisplayFrame(layout,frame);applyZoom()};
+ // Only a card on the outer boundary can shrink the world. Avoid resetting
+ // the SVG viewport on every move, which invalidates even unrelated edges.
+ const redraw=(id,oldRight,oldBottom)=>{
+  const pos=layout.positions.get(id);
+  const x=pos.x+layout.ox,y=pos.y+layout.oy;
+  const right=x+pos.w,bottom=y+pos.h;
+  const {width,height}=layout;
+  if((oldRight===width && right+140<width)||(oldBottom===height && bottom+140<height)){
+   resizeMapLayout(layout);
+  }else{
+   layout.width=Math.max(width,right+140);
+   layout.height=Math.max(height,bottom+140);
+  }
+  if(width!==layout.width||height!==layout.height){
+   world.style.width=layout.width+'px';
+   world.style.height=layout.height+'px';
+   svg.setAttribute('width',layout.width);
+   svg.setAttribute('height',layout.height);
+   svg.setAttribute('viewBox','0 0 '+layout.width+' '+layout.height);
+  }
+  for(const {rel,p,t} of incident.get(id)??[]){const a=layout.positions.get(rel.from),b=layout.positions.get(rel.to);p.setAttribute('d',rel.raw?importedEdgePath(a,b,rel.raw):edgePath(a,b));if(t){t.setAttribute('x',(a.x+a.w/2+b.x+b.w/2)/2);t.setAttribute('y',(a.y+a.h/2+b.y+b.h/2)/2-5)}}
+  // The display frame grows monotonically between refits.
+  if(x-48<frame.left||y-48<frame.top||right+48>frame.right||bottom+48>frame.bottom){
+   frame=mapDisplayFrame(layout,frame);
+   applyZoom();
+  }
+ };
  world.append(svg);const cards=new Map();
  const noteIndex=indexNotes(state.notes??[]);
  const noteOptions=new Map();
@@ -634,7 +660,9 @@ function renderMap(){
   },'map-card');
   c.dataset.nodeId=n.id;c.style.left=(pos.x+layout.ox)+'px';c.style.top=(pos.y+layout.oy)+'px';if(n.raw?.type==='group')c.classList?.add('import-group');c.style.width=pos.w+'px';c.style.height=pos.h+'px';c.style.setProperty('--node-color',n.color);c.title='Click to edit · Drag to move · Alt + arrow keys to move';c.append(node('b','',n.title),node('span','',n.body));
   const count=branches.filter(b=>b.parent===currentId&&b.anchor===n.anchor).length;if(count)c.append(node('small','',count+' nested question'+(count===1?'':'s')));
-  const move=(x,y)=>{const updated=writePosition(state,n.anchor,Math.max(-layout.ox,x),Math.max(-layout.oy,y));Object.assign(pos,updated);c.style.left=(pos.x+layout.ox)+'px';c.style.top=(pos.y+layout.oy)+'px';if(n.raw?.type==='group')c.classList?.add('import-group');redraw(n.id)};
+  const move=(x,y)=>{
+   const oldRight=pos.x+pos.w+140+layout.ox,oldBottom=pos.y+pos.h+140+layout.oy;
+   const updated=writePosition(state,n.anchor,Math.max(-layout.ox,x),Math.max(-layout.oy,y));Object.assign(pos,updated);c.style.left=(pos.x+layout.ox)+'px';c.style.top=(pos.y+layout.oy)+'px';if(n.raw?.type==='group')c.classList?.add('import-group');redraw(n.id,oldRight,oldBottom)};
   touchCards.set(c,{pos,move});
   c.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button!==0||drag)return;pointers++;drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:pos.x,top:pos.y,sx:view.scrollLeft||0,sy:view.scrollTop||0,origin:world.getBoundingClientRect?.(),moved:false};c.setPointerCapture?.(e.pointerId)});
   c.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<5)return;if(!drag.moved){drag.moved=true;c.classList?.add('dragging')}e.preventDefault();const r=view.getBoundingClientRect?.();if(r){if(e.clientX>r.right-35)view.scrollLeft+=14;else if(e.clientX<r.left+35)view.scrollLeft-=14;if(e.clientY>r.bottom-35)view.scrollTop+=14;else if(e.clientY<r.top+35)view.scrollTop-=14}const origin=world.getBoundingClientRect?.(),shiftX=origin&&drag.origin?drag.origin.left-origin.left:(view.scrollLeft||0)-drag.sx,shiftY=origin&&drag.origin?drag.origin.top-origin.top:(view.scrollTop||0)-drag.sy;move(drag.left+(dx+shiftX)/zoom,drag.top+(dy+shiftY)/zoom)});

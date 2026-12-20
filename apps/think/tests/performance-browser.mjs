@@ -21,6 +21,10 @@ export async function benchmark(browser,base){
    const card=document.querySelector('[data-node-id="import-0001"]');
    card.focus();
    const samples=[],initial=parseInt(card.style.left);
+   // This card moves inside existing bounds. Never invalidate the SVG viewport.
+   const viewport=new MutationObserver(records=>{writes+=records.length});
+   let writes=0;
+   viewport.observe(document.querySelector('.map-lines'),{attributes:true});
    let moved=true;
    for(let i=0;i<30;i++){
     const t=performance.now();
@@ -29,10 +33,12 @@ export async function benchmark(browser,base){
     samples.push(performance.now()-t);
     moved &&= parseInt(card.style.left)===initial+(i%2?0:16);
    }
-   return {ready,samples,moved,canvas:individualCanvas('root',false)};
+   viewport.disconnect();
+   return {ready,samples,moved,writes,canvas:individualCanvas('root',false)};
   },raw);
   assert.deepEqual(result.canvas,raw);
   assert.deepEqual(errors,[]);
+  assert.equal(result.writes,0,'Interior moves rewrote the SVG viewport');
   assert(result.moved,'Each keyboard movement must change the card position');
   const values=result.samples.sort((a,b)=>a-b);
   const p95=values[Math.ceil(values.length*.95)-1];
