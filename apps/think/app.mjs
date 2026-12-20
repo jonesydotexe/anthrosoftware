@@ -1,3 +1,5 @@
+import {catalogue} from './discovery.mjs';
+import {indexNotes,noteName,linkNotes,removeNote,appendNotes} from './notes.mjs';
 import {loadRose} from './core/rose/index.mjs';
 import {classify,colours} from './core/rose/rcca.mjs';
 import {createComplete} from './core/complete/index.mjs';
@@ -12,6 +14,10 @@ let state=blank(), index=0, active=null, rose=null, complete=null, roseEnabled=f
 const saveKey='think.reasoning.v1';
 const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 function validateInvestigation(d){
+ if(d?.notes!==undefined){
+  if(d.canvas)throw Error('Unexpected notes in imported Canvas');
+  indexNotes(d.notes);
+ }
  const strings=(o,keys)=>record(o)&&keys.every(k=>typeof o[k]==='string');
  if(!strings(d,['question','conclusion','uncertainty','nextAction'])||d.version!==1||
     !strings(d.frame,prompts.map(([key])=>key)))throw Error('Unsupported investigation');
@@ -197,6 +203,7 @@ function edgePath(a,b){const ax=a.x+a.w/2,ay=a.y+a.h/2,bx=b.x+b.w/2,by=b.y+b.h/2
 }
 function recordByAnchor(anchor){const i=anchor.indexOf(':');if(i<0)return null;const arr=anchor.slice(0,i),id=anchor.slice(i+1);if(!['alternatives','assumptions','evidence','tests'].includes(arr))return null;const item=state[arr].find(x=>x.id===id);return item?{arr,item}:null}
 function mapNodeBinding(n){
+ if(n.zettel)return {label:'Note · first line is the title',get:()=>n.zettel.text,set:v=>n.zettel.text=v};
  if(n.raw){const r=n.raw,key={text:'text',file:'file',link:'url',group:'label'}[r.type];return {label:n.title,get:()=>r[key]||'',set:v=>r[key]=v}}
  if(n.branchId){const b=branches.find(x=>x.id===n.branchId);return {label:'Nested question',get:()=>b.data.question,set:v=>b.data.question=v}}
  if(n.anchor==='index')return {label:'Central question',get:()=>state.question,set:v=>state.question=v};
@@ -290,7 +297,187 @@ function renderMap(){
   if(rel.label){const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('class','edge-label');t.setAttribute('text-anchor','middle');t.setAttribute('x',(a.x+a.w/2+b.x+b.w/2)/2);t.setAttribute('y',(a.y+a.h/2+b.y+b.h/2)/2-5);t.textContent=rel.label;lineGroup.append(t);edge.t=t}}
  const redraw=id=>{resizeMapLayout(layout);world.style.width=layout.width+'px';world.style.height=layout.height+'px';svg.setAttribute('width',layout.width);svg.setAttribute('height',layout.height);svg.setAttribute('viewBox','0 0 '+layout.width+' '+layout.height);for(const {rel,p,t} of incident.get(id)??[]){const a=layout.positions.get(rel.from),b=layout.positions.get(rel.to);p.setAttribute('d',rel.raw?importedEdgePath(a,b,rel.raw):edgePath(a,b));if(t){t.setAttribute('x',(a.x+a.w/2+b.x+b.w/2)/2);t.setAttribute('y',(a.y+a.h/2+b.y+b.h/2)/2-5)}}frame=mapDisplayFrame(layout,frame);applyZoom()};
  world.append(svg);const cards=new Map();
+ const noteIndex=indexNotes(state.notes??[]);
+ const noteOptions=new Map();
+ const noteLabel=note=>noteName(note)+' · '+note.id.slice(-8);
+ function changedNotes(message,edit=false){
+  renderMap();
+  $('status').textContent=message+' Save locally to keep changes.';
+  const target=edit?root.querySelector('textarea'):root.querySelector('.map-card[aria-pressed=true]');
+  target?.focus();
+ }
+ if(!state.canvas){
+  addBar.append(button('+ Note',()=>{
+   const note={id:'z-'+uid(),text:'',links:[]};
+   (state.notes??=[]).push(note);
+   selectedMap=note.id;
+   changedNotes('Note created.',true);
+  }));
+  if(noteIndex.byId.size){
+   const picker=node('select');
+   picker.setAttribute('aria-label','Browse notes and orphans');
+   const populate=()=>{
+    picker.replaceChildren();
+    const add=(label,value)=>{const option=node('option','',label);option.value=value;picker.append(option);if(value)noteOptions.set(value,option)};
+    add('Notes ('+noteIndex.byId.size+') · Orphans ('+noteIndex.orphans.length+')','');
+    const isolated=new Set(noteIndex.orphans);
+    for(const note of [...isolated,...state.notes.filter(n=>!isolated.has(n))])
+     add((isolated.has(note)?'Orphan · ':'')+noteLabel(note),note.id);
+    picker.value='';
+   };
+   populate();
+
+   picker.onchange=()=>{if(picker.value)focusCard(picker.value);picker.value=''};
+   addBar.append(picker);
+  }
+ }
+ function resetHighlight(){
+  for(const card of cards.values())delete card.dataset.near;
+  clearHighlights.hidden=true;
+ }
+ const clearHighlights=button('Clear neighbourhood',()=>{
+  resetHighlight();
+  focusCard(selectedMap);
+ });
+ clearHighlights.hidden=true;
+ function openDiscovery(mode='all',source=selectedMap){
+  const db=catalogue(state.notes??[]);
+  const origin=noteIndex.byId.get(source);
+  const dialog=node('dialog','discovery');
+  dialog.id='note-search';
+  dialog.setAttribute('aria-labelledby','search-heading');
+  const title=node('h2','',origin?'Explore from '+noteName(origin):'Find notes');
+  title.id='search-heading';
+  const query=node('input');
+  query.type='search';query.placeholder='Title, text, ID or #tag';
+  query.setAttribute('aria-label','Search notes');
+  const selectBox=(label,items)=>{
+   const box=node('select');box.setAttribute('aria-label',label);
+   for(const [value,name] of items){
+    const option=node('option','',name);option.value=value;box.append(option);
+   }
+   box.value=items[0][0];return box;
+  };
+  const modes=[['all','All notes'],['orphans','Orphans']];
+  if(origin)modes.push(['related','Related notes'],['mentions','Unlinked mentions'],['near','Neighbourhood']);
+  const filter=selectBox('Discovery mode',modes);
+  filter.value=mode;
+  const tag=selectBox('Filter by tag',[['','All tags'],...db.tags.map(t=>[t,'#'+t])]);
+  const depth=selectBox('Maximum distance',[['1','1 hop'],['2','2 hops'],['3','3 hops']]);
+  depth.value='2';
+  const count=node('p','hint'),list=node('div','search-results');
+  count.setAttribute('role','status');
+  const close=()=>{dialog.close();dialog.remove()};
+  dialog.addEventListener('close',()=>dialog.remove());
+  const controls=node('div','row');controls.append(filter,tag,depth);
+  const highlight=button('Highlight on map',()=>{
+   for(const card of cards.values())delete card.dataset.near;
+   for(const hit of hits)cards.get(hit.id).dataset.near='neighbour';
+   cards.get(source).dataset.near='origin';
+   clearHighlights.hidden=false;
+   close();focusCard(source);
+   $('status').textContent=hits.length+' nearby notes highlighted.';
+  });
+  dialog.append(title,button('Close',close),query,controls,highlight,count,list);
+  root.append(dialog);
+  let hits=[],cursor=0;
+  function select(i){
+   if(!hits.length)return;
+   list.children[cursor]?.removeAttribute('aria-current');
+   cursor=(i+hits.length)%hits.length;
+   const item=list.children[cursor];
+   item.setAttribute('aria-current','true');
+   item.scrollIntoView?.({block:'nearest'});
+   count.textContent=(cursor+1)+' of '+hits.length+' · '+hits[cursor].name;
+  }
+  function go(id){close();focusCard(id)}
+  function update(){
+   highlight.hidden=depth.hidden=filter.value!=='near';
+   hits=db.search(query.value,{source,mode:filter.value,tag:tag.value,depth:Number(depth.value)});
+   list.replaceChildren();cursor=0;
+   for(const hit of hits){
+    const item=button(hit.name+' · '+hit.id.slice(-8),()=>go(hit.id));
+    const detail=hit.reason||hit.tags.map(t=>'#'+t).join(' ');
+    if(detail)item.append(node('small','',detail));
+    list.append(item);
+   }
+   if(hits.length)select(0);
+   else count.textContent='No matching notes';
+  }
+  for(const box of [filter,tag,depth])box.onchange=update;
+  query.addEventListener('input',update);
+  query.addEventListener('keydown',e=>{
+   if(e.isComposing)return;
+   if(e.key==='Enter'&&hits.length){e.preventDefault();go(hits[cursor].id)}
+   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();select(cursor+(e.key==='ArrowDown'?1:-1))}
+  });
+  dialog.showModal();query.focus();update();
+ }
+ if(!state.canvas){
+  const find=button('Find notes',()=>openDiscovery());
+  find.id='find-notes';
+  find.setAttribute('aria-keyshortcuts','Control+k Meta+k');
+  find.title='Quick open (Ctrl or Command + K)';
+  addBar.append(find,clearHighlights);
+ }
+ function showLinks(note){
+  const section=node('div','note-links');
+  section.append(node('small','hint',note.id),node('p','hint','Add #tags in the note text. Ctrl or Command + K opens search.'));
+  for(const [mode,label] of [['related','Related notes'],['mentions','Unlinked mentions'],['near','Neighbourhood']])
+   section.append(button(label,()=>openDiscovery(mode,note.id)));
+  if(!note.links.length&&!noteIndex.backlinks.get(note.id).length)
+   section.append(node('p','hint','Orphan note. No incoming or outgoing note links.'));
+  const target=node('select');
+  target.setAttribute('aria-label','Link to note');
+  for(const other of state.notes){
+   if(other===note||note.links.includes(other.id))continue;
+   const option=node('option','',noteLabel(other));option.value=other.id;target.append(option);
+  }
+  if(target.children.length){
+   const connect=both=>{
+    linkNotes(state.notes,note.id,target.value,both);
+    changedNotes('Link added.');
+   };
+   section.append(target,button('Link',()=>connect(false)),button('Link both ways',()=>connect(true)));
+  }
+  for(const [heading,ids] of [['Outgoing',note.links],['Backlinks',noteIndex.backlinks.get(note.id)]]){
+   section.append(node('h3','',heading+' ('+ids.length+')'));
+   for(const id of ids){
+    const other=noteIndex.byId.get(id),row=node('div','row');
+    row.append(button(noteLabel(other),()=>focusCard(id)));
+    if(heading==='Outgoing'){
+     const unlink=button('Unlink',()=>{
+      note.links=note.links.filter(x=>x!==id);
+      changedNotes('Outgoing link removed.');
+     });
+     unlink.setAttribute('aria-label','Unlink '+noteLabel(other));
+     row.append(unlink);
+    }
+    section.append(row);
+   }
+  }
+  section.append(button('Delete note',()=>{
+   if(!confirm('Delete this note and all its links? Nested investigations keep their original snapshot.'))return;
+   removeNote(state,note.id);
+   selectedMap='index';
+   changedNotes('Note deleted.');
+  },'ghost danger'));
+  inspector.append(section);
+ }
  const refresh=(n)=>{
+  if(n.zettel){
+   if(!clearHighlights.hidden)resetHighlight();
+   n.title=noteName(n.zettel);
+   n.body=n.zettel.text;
+   const option=noteOptions.get(n.id);
+   if(option)option.textContent=(noteIndex.orphans.includes(n.zettel)?'Orphan · ':'')+noteLabel(n.zettel);
+   const card=cards.get(n.id);
+   card.querySelector('b').textContent=n.title;
+   card.querySelector('span').textContent=n.body;
+   inspector.querySelector('h2').textContent=n.title;
+   inspector.setAttribute('aria-label','Inspector for '+n.title);
+   return;
+  }
   const next=localMapGraph().notes.get(n.id);if(!next)return;Object.assign(n,next);
   const card=cards.get(n.id);if(card){const span=card.querySelector('span');if(span)span.textContent=n.body;}
  };
@@ -317,6 +504,7 @@ function renderMap(){
       select(inspector,'Status',[['planned','Planned'],['completed','Completed']],rec.item.state,v=>{rec.item.state=v;refresh(n)});
     }
    }else inspector.append(node('div','node-body',n.body));
+   if(n.zettel)showLinks(n.zettel);
    if(n.branchId)inspector.append(button('Open nested investigation',()=>openInvestigation(n.branchId,true),'primary'));
    else{
      const kids=branches.filter(b=>b.parent===currentId&&b.anchor===n.anchor);
@@ -480,7 +668,15 @@ function placeRose(){const p=$('rose-inline');p.hidden=!roseEnabled||!active;if(
 function toggleRose(){roseEnabled=!roseEnabled;$('rose-toggle').textContent='ROSE: '+(roseEnabled?'on':'off');$('rose-toggle').setAttribute('aria-pressed',String(roseEnabled));placeRose();updateRose()}
 $('rose-toggle').onclick=toggleRose;$('rose-close').onclick=toggleRose;
 function updateRose(){if(!roseEnabled)return;const target=active?.el, text=target?.value??'', preview=$('rose-preview');$('focus-label').textContent=active?active.label:'Select a writing field';preview.replaceChildren();if(!target)preview.append(node('span','hint','The active field will appear here.'));else{let offset=0;for(const tok of classify(text)){preview.append(document.createTextNode(text.slice(offset,tok.offset)));const s=node('span',tok.colour?'':'unresolved',tok.word);if(tok.colour)s.style.color=tok.colour;s.title=tok.class?names[tok.class]:'Unresolved'+(tok.candidates.length?' · '+tok.candidates.join('/'):'');preview.append(s);offset=tok.offset+tok.word.length}preview.append(document.createTextNode(text.slice(offset)))}const root=$('suggestions');root.replaceChildren();if(!target||!complete||!roseEnabled)return;const cursor=typeof target.selectionStart==='number'?target.selectionStart:text.length;for(const item of complete.suggest({prefix:$('prefix').value,text:text.slice(0,cursor),stage:Number($('stage').value),unrestricted:$('unrestricted').checked,limit:12})){const b=button(item.word,()=>{const from=target.selectionStart??target.value.length,to=target.selectionEnd??from;const before=target.value.slice(0,from),after=target.value.slice(to);const value=(before&&!/\s$/.test(before)?' ':'')+item.word+(after&&!/^\s|^[.,!?;:]/.test(after)?' ':'');target.setRangeText(value,from,to,'end');target.dispatchEvent(new Event('input',{bubbles:true}));$('prefix').value='';target.focus();updateRose()});b.title=item.reasons.join(' · ');const t=classify(text.slice(0,cursor)+' '+item.word).at(-1);if(t?.colour)b.style.color=t.colour;root.append(b)}}
-function markdown(state){if(state.canvas){const g=importedGraph(state,true);return [...g.notes.values()].map(n=>'# '+n.title+'\n\n'+n.body+'\n\n'+n.links.map(([id,label])=>'- '+label+': '+g.notes.get(id).title).join('\n')).join('\n\n')}const l=['# '+(state.question||'Untitled question'),'','## 5W1H',...prompts.map(([k,v])=>'- **'+v+':** '+(state.frame[k]||'Not recorded'))];for(const [label,arr] of [['Alternatives','alternatives'],['Assumptions','assumptions'],['Evidence','evidence'],['Tests','tests']]){l.push('','## '+label);for(const x of state[arr]){l.push('- '+x.text);if(arr==='assumptions')l.push('  - Status: '+x.state);if(arr==='evidence')l.push('  - Source: '+(x.source||'Not recorded'),'  - Alternative: '+(state.alternatives.find(a=>a.id===x.target)?.text||'Not linked'),'  - Relationship: '+x.stance);if(arr==='tests')l.push('  - Criterion: '+x.criterion,'  - Status: '+x.state)}}l.push('','## Working conclusion',state.conclusion||'Not recorded','','## Remaining uncertainty',state.uncertainty||'Not recorded','','## Next action',state.nextAction||'Not recorded');return l.join('\n')}
+function markdown(state){if(state.canvas){const g=importedGraph(state,true);return [...g.notes.values()].map(n=>'# '+n.title+'\n\n'+n.body+'\n\n'+n.links.map(([id,label])=>'- '+label+': '+g.notes.get(id).title).join('\n')).join('\n\n')}const l=['# '+(state.question||'Untitled question'),'','## 5W1H',...prompts.map(([k,v])=>'- **'+v+':** '+(state.frame[k]||'Not recorded'))];for(const [label,arr] of [['Alternatives','alternatives'],['Assumptions','assumptions'],['Evidence','evidence'],['Tests','tests']]){l.push('','## '+label);for(const x of state[arr]){l.push('- '+x.text);if(arr==='assumptions')l.push('  - Status: '+x.state);if(arr==='evidence')l.push('  - Source: '+(x.source||'Not recorded'),'  - Alternative: '+(state.alternatives.find(a=>a.id===x.target)?.text||'Not linked'),'  - Relationship: '+x.stance);if(arr==='tests')l.push('  - Criterion: '+x.criterion,'  - Status: '+x.state)}}l.push('','## Working conclusion',state.conclusion||'Not recorded','','## Remaining uncertainty',state.uncertainty||'Not recorded','','## Next action',state.nextAction||'Not recorded');
+ if(state.notes?.length){
+  const graph=wikiGraph(state);
+  for(const note of state.notes){
+   const n=graph.notes.get(note.id);
+   l.push('','## '+n.title+' ('+n.id+')',n.body,...n.links.map(([id,label])=>'- '+label+' [['+id+']]'));
+  }
+ }
+ return l.join('\n')}
 function save(recover=false){
  const status=$('status');
  if(blocked&&(recover!==true||typeof snapshot!=='string')){
@@ -547,6 +743,7 @@ function wikiGraph(s){if(s.canvas)return importedGraph(s,true);
  make('uncertainty','Remaining uncertainty',text(s.uncertainty),colours.Q,'review');
  make('next-action','Next action',text(s.nextAction),colours.V,'review');
  connect('index','conclusion','Conclusion');connect('conclusion','uncertainty','Uncertainty');connect('conclusion','next-action','Next action');
+ appendNotes(s.notes??[],notes,relations,colours.E);
  return {notes,relations};
 }
 
@@ -567,7 +764,7 @@ function fullGraph(){
  return {notes,relations,isFull:true};
 }
 function fullMarkdown(){return [markdown(rootState),...branches.map(b=>'---\n\n# Nested investigation\n\nParent investigation: '+(dataFor(b.parent)?.question||'Untitled question')+'\n\nParent node: '+b.originTitle+'\n\nOriginal content: '+b.originText+'\n\n'+markdown(b.data))].join('\n\n')}
-function noteMarkdown(n,graph){return '# '+n.title+'\n\n'+n.body+'\n\n## Connections\n\n'+n.links.map(([id,label])=>'- '+label+': [['+id+'|'+graph.notes.get(id).title+']]').join('\n')+'\n'}
+function noteMarkdown(n,graph){return '# '+n.title+'\n\n'+n.body+'\n\n## Connections\n\n'+n.links.map(([id,label])=>'- '+label+': [['+id+'|'+(graph.notes.get(id).zettel?graph.notes.get(id).title.replace(/[|\[\]]/g,' '):graph.notes.get(id).title)+']]').join('\n')+'\n'}
 
 function canvasEdges(relations,nodes){const pos=new Map(nodes.map(n=>[n.id,n])),used=new Set(relations.filter(e=>e.raw).map(e=>e.raw.id));return relations.filter(e=>pos.has(e.from)&&pos.has(e.to)).map((e,i)=>{if(e.raw)return {...e.raw,fromNode:e.from,toNode:e.to};let eid='edge-'+(i+1);while(used.has(eid))eid+='-new';used.add(eid);const a=pos.get(e.from),b=pos.get(e.to),dx=b.x+b.width/2-a.x-a.width/2,dy=b.y+b.height/2-a.y-a.height/2,h=Math.abs(dx)>Math.abs(dy);return {id:eid,fromNode:e.from,toNode:e.to,fromSide:h?(dx>0?'right':'left'):(dy>=0?'bottom':'top'),toSide:h?(dx>0?'left':'right'):(dy>=0?'top':'bottom'),toEnd:'arrow',label:e.label}})}
 function canvasPrefix(id){return id==='root'?'':'b-'+id+'-'}
@@ -620,7 +817,13 @@ function replace(s){if((JSON.stringify({...rootState,layout:undefined})!==JSON.s
 $('new').onclick=()=>replace(blank());$('example').onclick=()=>replace(example());$('save').onclick=save;$('export').onclick=exportNotes;$('back').onclick=()=>go(index-1);$('next').onclick=()=>index===steps.length-1?exportNotes():go(index+1);
 for(const [c,color] of Object.entries(colours)){const n=node('span','',c+' · '+names[c]);n.style.color=color;$('legend').append(n)}
 $('prefix').addEventListener('input',updateRose);$('stage').addEventListener('change',updateRose);$('unrestricted').addEventListener('change',updateRose);
-document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save()}});
+document.addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&!e.isComposing&&e.key.toLowerCase()==='k'&&mapMode&&!state.canvas){
+  e.preventDefault();
+  if(!document.querySelector?.('#note-search[open]'))$('find-notes')?.click();
+  return;
+ }
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save()}});
 render();try{rose=await loadRose();complete=createComplete(rose);$('rose-status').textContent=rose.size+' vocabulary records · candidate ROSE dataset';updateRose()}catch{$('rose-status').textContent='ROSE unavailable; structured editor remains usable.'}
 
 

@@ -50,6 +50,8 @@ await boot(JSON.stringify({...tree,branches:[branch]}));assert(!panel);
 console.log('PASS empty, existing and nested investigations');
 for(const raw of ['', '{broken','null',...[
  {version:2},{frame:null},{layout:{index:{x:null,y:0}}},{evidence:[null]},
+ {notes:null},{notes:[{id:"z-a",text:"A",links:["z-missing"]}]},{notes:[{id:"z-a",text:"A",links:["z-a"]}]},
+ {notes:Array(2).fill({id:"z-a",text:"A",links:[]})},{notes:[{id:"../note",text:"A",links:[]}]},
  {canvas:{nodes:[],edges:[]}},{branches:[null]},{branches:[branch,branch]},
  {branches:[{...branch,parent:'a'}]},{branches:[{...branch,parent:'missing'}]}
 ].map(change=>JSON.stringify({...tree,...change}))]){
