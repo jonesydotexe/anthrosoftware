@@ -677,12 +677,109 @@ function markdown(state){if(state.canvas){const g=importedGraph(state,true);retu
   }
  }
  return l.join('\n')}
+const crc32=bytes=>{let crc=0xffffffff;for(const b of bytes){crc^=b;for(let k=0;k<8;k++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}return (crc^0xffffffff)>>>0};
+// A portable envelope around the existing v1 tree. CRC detects accidental damage only.
+const maxBackupBytes=16*1024*1024;
+const checksum=tree=>crc32(new TextEncoder().encode(JSON.stringify(tree)));
+function inspectWorkspace(tree){
+ const maps=[tree,...(tree.branches??[]).map(b=>b.data)];
+ let notes=0,links=0,records=0,canvasNodes=0;
+ for(const b of tree.branches??[]){
+  if(!/^[A-Za-z0-9_-]+$/.test(b.id)||typeof b.originTitle!=='string'||typeof b.originText!=='string')
+   throw Error('Invalid branch metadata');
+ }
+ for(const d of maps){
+  if(d.canvas&&!d.canvas.nodes.length)throw Error('Empty Canvas');
+  canvasNodes+=d.canvas?.nodes.length??0;
+  for(const n of d.notes??[]){notes++;links+=n.links.length}
+  for(const group of ['alternatives','assumptions','evidence','tests'])records+=d[group].length;
+ }
+ return {maps:maps.length,notes,links,records,canvasNodes};
+}
+function workspaceBackup(){
+ const tree=readTree(JSON.stringify({...rootState,branches}));
+ inspectWorkspace(tree);
+ const raw=JSON.stringify({format:'think.workspace',version:2,crc32:checksum(tree),tree});
+ if(new Blob([raw]).size>maxBackupBytes)throw Error('Workspace exceeds the 16 MiB backup limit.');
+ return raw;
+}
+function decodeWorkspace(raw){
+ if(typeof raw!=='string'||new Blob([raw]).size>maxBackupBytes)throw Error('Invalid file size');
+ const source=JSON.parse(raw);
+ const legacy=record(source)&&source.version===1&&!Object.hasOwn(source,'format');
+ if(!legacy){
+  if(source?.format!=='think.workspace'||source.version!==2||!record(source.tree))
+   throw Error('Unsupported backup format');
+  if(source.crc32!==checksum(source.tree))throw Error('Checksum mismatch');
+ }
+ const tree=readTree(legacy?raw:JSON.stringify(source.tree));
+ tree.branches??=[];
+ return {tree,legacy,counts:inspectWorkspace(tree)};
+}
+let priorWorkspace=null,readingBackup=false;
+function swapWorkspace(next){
+ const prior={rootState,branches,currentId,state,index,mapMode,selectedMap,zoom,fitMode};
+ const apply=workspace=>{
+  ({rootState,branches,currentId,state,index,mapMode,selectedMap,zoom,fitMode}=workspace);
+  viewportOwner=state;
+  render();
+ };
+ try{apply(next)}catch(error){apply(prior);throw error}
+ return prior;
+}
+function restoreWorkspace(raw){
+ if(priorWorkspace)throw Error('Restore already pending');
+ const {tree,legacy,counts:c}=decodeWorkspace(raw);
+ const summary=[legacy?'Legacy v1 save (no checksum)':'Think workspace v2 · checksum verified',
+  c.maps+' investigations · '+c.records+' reasoning records',
+  c.notes+' notes · '+c.links+' note links · '+c.canvasNodes+' Canvas nodes',
+  'Open this backup in memory? Your browser save will stay unchanged until you save locally.'].join('\n');
+ if(!confirm(summary))return false;
+ const children=tree.branches;
+ delete tree.branches;
+ priorWorkspace=swapWorkspace({rootState:tree,state:tree,branches:children,currentId:'root',
+  index:0,mapMode:true,selectedMap:'index',zoom:.85,fitMode:'map'});
+ $('undo-restore').hidden=false;
+ $('status').textContent='Backup opened in memory. Save locally to keep it or undo restore before leaving.';
+ return true;
+}
+$('workspace-backup').onclick=()=>{
+ try{
+  const raw=workspaceBackup();
+  download('think-'+new Date().toISOString().replace(/[:.]/g,'-')+'.think.json',new Blob([raw],{type:'application/json'}));
+  $('status').textContent='Unencrypted workspace backup prepared. Store the file privately.';
+ }catch{$('status').textContent='Backup failed. Check the workspace and the 16 MiB limit. Your existing save is unchanged.'}
+};
+$('restore-workspace').onclick=()=>{
+ if(priorWorkspace){$('status').textContent='Save locally or undo the pending restore first.';return}
+ if(!readingBackup)$('workspace-file').click();
+};
+$('workspace-file').addEventListener('change',async()=>{
+ const input=$('workspace-file'),file=input.files?.[0];
+ if(!file||readingBackup)return;
+ input.value='';
+ readingBackup=true;
+ try{
+  if(file.size>maxBackupBytes)throw Error('Too large');
+  const raw=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+  if(!restoreWorkspace(raw))$('status').textContent='Restore cancelled. Workspace unchanged.';
+ }catch{$('status').textContent='Restore failed. Check the file format, integrity and 16 MiB limit. Browser save unchanged.'}
+ finally{readingBackup=false}
+});
+$('undo-restore').onclick=()=>{
+ if(!priorWorkspace||!confirm('Discard changes since restore and return to your previous workspace?'))return;
+ swapWorkspace(priorWorkspace);
+ priorWorkspace=null;
+ $('undo-restore').hidden=true;
+ $('status').textContent='Previous workspace restored in memory. Browser save unchanged.';
+};
 function save(recover=false){
  const status=$('status');
  if(blocked&&(recover!==true||typeof snapshot!=='string')){
   status.textContent='Save blocked. Export your work or use the recovery controls.';
   return;
  }
+ if(priorWorkspace&&!confirm('Save the restored workspace and end the undo period? This replaces your browser save and discards the previous in-memory workspace.'))return;
  let next;
  try{
   for(const id of ['root',...branches.map(b=>b.id)])mapLayout(localMapGraph(id),dataFor(id));
@@ -706,6 +803,8 @@ function save(recover=false){
   }
   localStorage.setItem(saveKey,next);
   snapshot=next;
+  priorWorkspace=null;
+  $('undo-restore').hidden=true;
   blocked=false;
   recoveryPanel?.remove();
   recoveryPanel=undefined;
@@ -791,7 +890,6 @@ function individualCanvas(id,files=true){const c=localCanvas(id,files);return {n
 // Store-only ZIP (UTF-8 names, CRC32, no external dependency).
 function zipFiles(entries){
  const enc=new TextEncoder(),parts=[],central=[];let offset=0,centralSize=0;
- const crc32=bytes=>{let crc=0xffffffff;for(const b of bytes){crc^=b;for(let k=0;k<8;k++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}return (crc^0xffffffff)>>>0};
  const record=(length,write)=>{const a=new Uint8Array(length),d=new DataView(a.buffer);write((o,v)=>d.setUint16(o,v,true),(o,v)=>d.setUint32(o,v,true));return a};
  for(const [filename,value] of entries){
   const name=enc.encode(filename),bytes=enc.encode(value),crc=crc32(bytes);
