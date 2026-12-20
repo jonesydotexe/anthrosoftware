@@ -54,6 +54,7 @@ export async function mobileDiscovery(browser,base){
     await page.getByLabel('Note · first line is the title',{exact:true}).fill(text);
    }
    await page.locator('#save').tap();
+   await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Entire investigation'));
    await page.reload();
    await open('Find notes');
    await dialog.getByLabel('Filter by tag').selectOption('study');

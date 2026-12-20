@@ -1,3 +1,4 @@
+import {current as persisted,rows} from './read-store.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {fixture} from './fixture.mjs';
@@ -72,19 +73,35 @@ export async function scaleCheck(browser,base){
      if(document.activeElement!==card||paths[0].style.display==='none')throw Error('Home did not restore first connection');
     }
     const canvas=individualCanvas('root',false);
-    document.querySelector('#save').click();
-    const saved=localStorage.getItem('think.reasoning.v1');
+    await document.querySelector('#save').onclick();
+
     return {ready,p95:samples[28],canvas,elements:document.querySelectorAll('.map-world *').length,
-     savedChars:saved?.length??0,status:document.querySelector('#status').textContent};
+     status:document.querySelector('#status').textContent};
    },raw);
    const {canvas,...metrics}=result;
+   metrics.savedChars=(await persisted(page))?.length??0;
    assert.deepEqual(canvas,raw);
-   if(metrics.savedChars)assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem("think.reasoning.v1")).canvas),raw);
+   if(metrics.savedChars)assert.deepEqual(JSON.parse(await persisted(page)).canvas,raw);
    assert.deepEqual(errors,[]);
    if(count===1500)assert(metrics.savedChars>0);
    const heapMiB=((await heap())-before)/1048576;
    console.log('THINK017 '+JSON.stringify({width,count,heapMiB,...metrics}));
    if([1500,3000,5000].includes(count)){
+    // The preceding checks use real IndexedDB. Replay the Web Storage
+    // regression with the legacy writer and exactly the same saved bytes.
+    const seed=await persisted(page);
+    assert(seed);
+    await page.evaluate(value=>localStorage.setItem('think.reasoning.v1',value),seed);
+    await page.route(new URL('storage.mjs',base).href,route=>route.fulfill({
+     contentType:'text/javascript',body:`
+      import {openWriter,saveKey} from './tests/legacy-writer.mjs';
+      export function session(){
+       const current=()=>localStorage.getItem(saveKey);
+       return {current,load:()=>({raw:current()}),commit:openWriter()};
+      }`
+    }));
+    await page.reload();
+    await page.waitForFunction(()=>document.querySelector('#rose-status')?.textContent.includes('1042'));
     await quotaRecovery(page,raw,width);
     assert.deepEqual(errors,[]);
    }
@@ -111,9 +128,9 @@ async function quotaRecovery(page,raw,width){
  },larger);
  const unchanged=async()=>assert(await page.evaluate(([k,value])=>localStorage.getItem(k)===value,[key,original]));
  const status=()=>page.locator('#status').textContent();
- await page.locator('#check-storage').click();
+ await page.evaluate(()=>document.querySelector('#check-storage').onclick());
  assert.match(await status(),/UTF-16.*Backup .*MiB/);
- await page.locator('#save').click();
+ await page.evaluate(()=>document.querySelector('#save').onclick());
  assert.match(await status(),/storage limit reached/);
  await unchanged();
  const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#workspace-backup').click()]);
@@ -124,19 +141,21 @@ async function quotaRecovery(page,raw,width){
   assert.deepEqual(actual,expected);
  };
  await page.reload();
+ await page.waitForFunction(()=>document.querySelector('#rose-status')?.textContent.includes('1042'));
  await check(raw);
  page.on('dialog',dialog=>dialog.accept());
  await page.locator('#workspace-file').setInputFiles({name:'recovery.think.json',mimeType:'application/json',buffer:file});
  await page.locator('#undo-restore').waitFor({state:'visible'});
  await check(larger);
- await page.locator('#save').click();
+ await page.evaluate(()=>document.querySelector('#save').onclick());
  assert.match(await status(),/storage limit reached/);
  await unchanged();
  assert(await page.locator('#undo-restore').isVisible());
  await page.evaluate(n=>{for(let i=0;i<n;i++)localStorage.removeItem('fixture-'+i)},blocks);
- await page.locator('#save').click();
+ await page.evaluate(()=>document.querySelector('#save').onclick());
  assert.match(await status(),/saved in this browser/);
  await page.reload();
+ await page.waitForFunction(()=>document.querySelector('#rose-status')?.textContent.includes('1042'));
  await check(larger);
  console.log('THINK019 '+JSON.stringify({width,nodes:raw.nodes.length,backupBytes:file.length,blocks}));
 }

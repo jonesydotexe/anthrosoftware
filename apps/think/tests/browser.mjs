@@ -1,3 +1,4 @@
+import {current as persisted,rows} from './read-store.mjs';
 import {scaleCheck} from './scale-browser.mjs';
 import {offlineCheck} from './offline-browser.mjs';
 import './offline.mjs';
@@ -56,7 +57,8 @@ try {
   await page.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2);await page.mouse.down();
   await page.mouse.move(bb.x+bb.width/2+42,bb.y+bb.height/2+35,{steps:8});await page.mouse.up();
   await page.locator('#save').click();
-  const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('think.reasoning.v1')));
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Entire investigation'));
+  const stored=JSON.parse(await persisted(page));
   assert(stored.layout.index.x>before.x+16);
   const canvas=await (async()=>{await page.locator('#export-format').selectOption('canvas');const downloaded=page.waitForEvent('download');await page.locator('#export').click();return JSON.parse(await readFile(await (await downloaded).path(),'utf8'))})();
   assert.deepEqual([canvas.nodes.find(n=>n.id==='index').x,canvas.nodes.find(n=>n.id==='index').y],[stored.layout.index.x,stored.layout.index.y]);
@@ -86,7 +88,11 @@ try {
   assert.deepEqual(restored,raw);
   await page.locator('#canvas-file').setInputFiles({name:'bad.canvas',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({nodes:raw.nodes,edges:[{id:'bad',fromNode:'custom-a',toNode:'missing'}]}))});
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Import failed'));assert.equal(await page.locator('#mapview .map-card').count(),2);
-  await page.evaluate(()=>localStorage.setItem('think.reasoning.v1','{broken'));
+  await page.evaluate(()=>new Promise((resolve,reject)=>{
+   const r=indexedDB.deleteDatabase('anthrosoftware.think.workspace');
+   r.onerror=()=>reject(r.error);
+   r.onsuccess=()=>{localStorage.setItem('think.reasoning.v1','{broken');resolve()};
+  }));
   await page.reload();
   const warning=page.getByRole('alert').filter({hasText:'original is protected'});
   await warning.waitFor({state:'visible'});
@@ -99,11 +105,12 @@ try {
   await page.locator('#example').click();
   await warning.getByText('Back up original and save current workspace').click();
   await warning.waitFor({state:'detached'});
-  assert(await page.evaluate(()=>Object.keys(localStorage).some(key=>
-    key.startsWith('think.reasoning.v1.recovery.')&&localStorage.getItem(key)==='{broken')));
+  assert(Object.entries(await rows(page)).some(([key,value])=>
+    key.startsWith('think.reasoning.v1.recovery.')&&value==='{broken'));
+  assert.equal(await page.evaluate(()=>localStorage.getItem('think.reasoning.v1')),'{broken');
   await page.reload();
   assert.equal(await page.getByRole('alert').count(),0);
-  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('think.reasoning.v1')).alternatives.length),3);
+  assert.equal(JSON.parse(await persisted(page)).alternatives.length,3);
   const addNote=map.getByRole('button',{name:'+ Note',exact:true});
   const noteEditor=map.getByLabel('Note · first line is the title',{exact:true});
   const browse=map.getByLabel('Browse notes and orphans');
@@ -121,6 +128,7 @@ try {
   await map.getByRole('heading',{name:'Backlinks (1)',exact:true}).waitFor();
   await noteEditor.fill('Renamed');
   await page.locator('#save').click();
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Entire investigation'));
   await page.reload();
   await browse.selectOption(beta);
   await map.getByRole('button',{name:/^Renamed · /}).click();
@@ -152,22 +160,23 @@ try {
   await page.locator('#workspace-backup').click();
   const nativeBytes=await readFile(await (await nativeDownload).path());
   const workspaceFile={name:'workspace.think.json',mimeType:'application/json',buffer:nativeBytes};
-  const oldSave=await page.evaluate(()=>localStorage.getItem('think.reasoning.v1'));
+  const oldSave=await persisted(page);
   await page.locator('#new').click();
   await page.locator('#workspace-file').setInputFiles({...workspaceFile,buffer:Buffer.from('{invalid')});
   await page.getByText(/Restore failed\./).waitFor();
   await page.locator('#workspace-file').setInputFiles(workspaceFile);
   await page.locator('#undo-restore').waitFor();
-  assert.equal(await page.evaluate(()=>localStorage.getItem('think.reasoning.v1')),oldSave);
+  assert.equal(await persisted(page),oldSave);
   assert.equal(await map.locator('[data-node-id^="z-"]').count(),2);
   await page.locator('#undo-restore').click();
   assert.equal(await map.locator('[data-node-id^="z-"]').count(),0);
   await page.locator('#workspace-file').setInputFiles(workspaceFile);
   await page.locator('#undo-restore').waitFor();
   await page.locator('#save').click();
+  await page.locator('#undo-restore').waitFor({state:'hidden'});
   await page.reload();
   await map.locator('[data-node-id^="z-"]').first().waitFor();
-  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('think.reasoning.v1')).notes),JSON.parse(nativeBytes).tree.notes);
+  assert.deepEqual(JSON.parse(await persisted(page)).notes,JSON.parse(nativeBytes).tree.notes);
   assert.deepEqual(errors,[]);
   console.log("THINK009 desktop passed");
   console.log("THINK011 desktop restore passed");

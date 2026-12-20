@@ -1,10 +1,15 @@
+import './node-storage.mjs';
 import fs from 'node:fs'; import assert from 'node:assert/strict';
+// Simulate asynchronous acquisition. Browser tests exercise real contention.
+Object.defineProperty(globalThis,'navigator',{configurable:true,value:{
+ locks:{request:async (key,options,fn)=>{await Promise.resolve();return fn()}}
+}});
 const data=fs.readFileSync(new URL('../core/rose/vocabulary.json',import.meta.url),'utf8');
 assert.equal(JSON.parse(data).entries.length,1042);
 globalThis.fetch=async url=>({ok:true,json:async()=>JSON.parse(data)});
 class E {
  constructor(tag='div'){this.tag=tag;this.children=[];this.style={setProperty(k,v){this[k]=v}};this.dataset={};this.value='';this.events={};this.textContent='';this.classList={add(){},toggle(){},remove(){}};this.checked=false;this.selectionStart=0;this.selectionEnd=0;this.disabled=false;}
- append(...x){this.children.push(...x)} replaceChildren(...x){this.children=x} addEventListener(n,f){this.events[n]=f} focus(){this.events.focus?.()} click(){this.onclick?.()} setAttribute(k,v){if(k==="d")writes++;(this.attrs??={})[k]=v}
+ append(...x){this.children.push(...x)} replaceChildren(...x){this.children=x} addEventListener(n,f){this.events[n]=f} focus(){this.events.focus?.()} click(){return this.onclick?.()} setAttribute(k,v){if(k==="d")writes++;(this.attrs??={})[k]=v}
  find(fn){for(const child of this.children){if(!(child instanceof E))continue;if(fn(child))return child;const x=child.find(fn);if(x)return x}}
  querySelector(s){return this.find(x=>s.startsWith('[data-id=')?x.dataset.id===s.split('"')[1]:x.tag===s)}
  querySelectorAll(s){const results=[];const scan=n=>{for(const x of n.children)if(x instanceof E){if(x.tag===s)results.push(x);scan(x)}};scan(this);return results}
@@ -39,7 +44,13 @@ writes=0;
 const move=measure(key,100);
 const pathsPerMove=writes/100;
 assert.deepEqual(individualCanvas('root',false),raw);
-const save=measure(()=>el('save').click(),11);
+async function measureAsync(fn,count){
+ const list=[];
+ for(let i=0;i<count;i++){const start=performance.now();await fn(i);list.push(performance.now()-start)}
+ list.sort((a,b)=>a-b);
+ return [0.5,0.95].map(p=>+list[Math.ceil(count*p)-1].toFixed(3));
+}
+const save=await measureAsync(()=>el('save').click(),11);
 assert.deepEqual(JSON.parse(store.get('think.reasoning.v1')).canvas,raw);
 console.log(JSON.stringify({n,edges:raw.edges.length,build,layout,move,save,heapMiB,pathsPerMove}));
 if(process.argv.includes('--check')){

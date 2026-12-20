@@ -24,7 +24,7 @@ def post(app, op, record, token, origin=base):
 try:
     assert b'data-mode="local"' in get("/demos/")
     assert b"<title>think" in get("/apps/think/")
-    for path in ("sw.js", "offline.mjs", "manifest.webmanifest", "think-192.png", "think-512.png",
+    for path in ("sw.js", "offline.mjs", "storage.mjs", "migration.mjs", "manifest.webmanifest", "think-192.png", "think-512.png",
                  "style.css", "app.mjs", "notes.mjs", "discovery.mjs",
                  "core/rose/index.mjs", "core/rose/rcca.mjs",
                  "core/rose/vocabulary.json", "core/complete/index.mjs", "core/complete/context.mjs"):

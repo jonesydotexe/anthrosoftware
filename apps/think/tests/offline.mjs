@@ -51,7 +51,7 @@ function worker(code){
 const old=worker(source);
 await old('install');await old('activate');
 const original=[...stores.keys()].at(-1);
-assert.equal(stores.get(original).size,14);
+assert.equal(stores.get(original).size,16);
 network=false;
 for(const path of ['', 'index.html','?launch=1'])assert.match(await (await old('fetch',path)).text(),/<title>think/);
 for(const url of stores.get(original).keys())assert.equal((await old('fetch',url,'cors')).status,200);
