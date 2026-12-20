@@ -15,6 +15,8 @@ for route, filename, mime in (
     ("/apps/think/", "index.html", "text/html; charset=utf-8"),
     ("/apps/think/style.css", "style.css", "text/css; charset=utf-8"),
     ("/apps/think/app.mjs", "app.mjs", "text/javascript"),
+    ("/apps/think/notes.mjs", "notes.mjs", "text/javascript"),
+    ("/apps/think/discovery.mjs", "discovery.mjs", "text/javascript"),
     ("/apps/think/core/rose/index.mjs", "core/rose/index.mjs", "text/javascript"),
     ("/apps/think/core/rose/rcca.mjs", "core/rose/rcca.mjs", "text/javascript"),
     ("/apps/think/core/rose/vocabulary.json", "core/rose/vocabulary.json", "application/json"),
