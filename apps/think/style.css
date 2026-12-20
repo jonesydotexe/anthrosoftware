@@ -41,3 +41,8 @@ body.map-primary .map-viewport{height:min(70vh,680px)}
 
 .touch-help{display:none}
 @media(any-pointer:coarse){.touch-help{display:block}}
+.map-keys{line-height:1.5;max-width:88ch}
+.map-viewport:focus-visible,.map-inspector :focus-visible,.map-zoom button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.map-card:focus-visible{outline:4px solid var(--accent);outline-offset:3px;z-index:5}
+@media(forced-colors:active){.map-card:focus-visible,.map-viewport:focus-visible{outline-color:Highlight}}
+@media(prefers-reduced-motion:reduce){#mapview,#mapview *{transition:none;animation:none;scroll-behavior:auto}}
