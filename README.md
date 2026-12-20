@@ -4,7 +4,7 @@
 
 ## Play with all 25 prototypes
 
-Run `python3 demos/serve.py` (Windows `py -3 demos/serve.py`) with Python 3.11 or later. The [local playground](demos/README.md) opens in your browser. Change the travel priorities in Weigh, send the ranking to Decide and review your choice. Every application has its own working example.
+The DEV Pages build runs the original Python prototypes in your browser using Pyodide. Open `/demos/#weigh` on a staged site, change the travel priorities, then send the ranking to Decide and review your choice. See the [playground guide](demos/README.md) for static preview and native runner instructions.
 
 ## Try the five-domain workflow
 

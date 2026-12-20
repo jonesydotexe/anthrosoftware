@@ -1,13 +1,30 @@
-"""Browser acceptance for project-prefix static catalog and private runner."""
+"""Browser acceptance for project-prefix Pyodide demos and private runner."""
 import functools
 import json
-import shutil
+import sys
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import tempfile
 import threading
 from playwright.sync_api import sync_playwright, expect
-from serve import make_server, ROOT
+from serve import make_server, ROOT, COMMANDS, invoke
+
+sys.path.insert(0, str(ROOT / "scripts"))
+from pages import stage
+
+
+def parity(page, examples):
+    rows = [json.loads(line) for line in examples.splitlines()]
+    assert len(rows) == len(COMMANDS) == 125
+    assert {tuple(row["command"].split()) for row in rows} == COMMANDS
+    assert page.evaluate("fixtures") == {row["command"]: row["input"] for row in rows}
+    for row in rows:
+        app, op = row["command"].split()
+        expected = invoke(app, op, row["input"])
+        actual = page.evaluate("([app,op,input]) => run(app,op,input)", [app, op, row["input"]])
+        assert json.dumps(actual, sort_keys=True) == json.dumps(expected, sort_keys=True), (app, op, actual, expected)
+    print("125/125 Pyodide results match native CLI JSON", flush=True)
+
 
 class QuietStatic(SimpleHTTPRequestHandler):
     def log_message(self, *args):
@@ -20,12 +37,7 @@ def start(server):
 with tempfile.TemporaryDirectory() as tmp:
     # Mirror GitHub Pages project-prefix deployment; links must stay relative.
     project = Path(tmp) / "anthrosoftware"
-    try:
-        project.symlink_to(ROOT, target_is_directory=True)
-    except OSError as exc:
-        if getattr(exc, "winerror", None) != 1314:
-            raise
-        shutil.copytree(ROOT, project, ignore=shutil.ignore_patterns(".git", "node_modules"))
+    stage(project)
     static = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(QuietStatic, directory=tmp))
     runner = make_server(0)
     prefix = start(static) + "/anthrosoftware/"
@@ -41,11 +53,25 @@ with tempfile.TemporaryDirectory() as tmp:
             page.goto(prefix)
             expect(page.get_by_role("link", name="Think demo", exact=True)).to_have_attribute("href", "apps/think/")
             page.get_by_role("link", name="Application demos").click()
-            expect(page.locator("#connection")).to_have_text("Catalog · local execution only")
+            expect(page.locator("#connection")).to_have_text("Python ready · in browser", timeout=90000)
+            expect(page.locator(".headline")).to_contain_text("leads")
+            parity(page, runner.fixtures)
+            expect(page.locator("#offline")).to_have_text("Demos available offline", timeout=30000)
+            page.context.set_offline(True)
+            try:
+                page.reload()
+                expect(page.locator(".headline")).to_contain_text("leads", timeout=30000)
+                page.get_by_text("Try another", exact=True).click()
+                expect(page.locator(".headline")).to_have_text("Train leads")
+                print("Offline reload and edited ranking passed", flush=True)
+            finally:
+                page.context.set_offline(False)
             expect(page.locator(".apps button")).to_have_count(25)
             page.get_by_role("button", name="think", exact=True).click()
-            expect(page.locator("#panel")).to_contain_text("L3")
-            expect(page.locator("#panel")).to_contain_text("python3 demos/serve.py")
+            expect(page.locator(".signal")).to_have_text("think question")
+            assert page.url.endswith("/demos/#think")
+            page.reload()
+            expect(page.locator(".signal")).to_have_text("think question", timeout=90000)
             def check_think_launch():
                 link = page.get_by_role("link", name="Open structured thinking map")
                 expect(link).to_have_attribute("href", "../apps/think/")
@@ -76,9 +102,6 @@ with tempfile.TemporaryDirectory() as tmp:
             mytho.get_by_role("link", name="development", exact=True).click()
             expect(mytho.get_by_role("link", name="Think demo", exact=True)).to_have_attribute("href", "../../apps/think/")
             mytho.close()
-            page.goto(live)
-            expect(page.locator("#connection")).to_have_text("Local engine connected")
-            expect(page.locator(".apps button")).to_have_count(25)
             def preview(name):
                 expect(page.locator(".play > details")).to_be_visible()
                 calls = json.loads(page.locator(".play pre").text_content())
@@ -86,6 +109,26 @@ with tempfile.TemporaryDirectory() as tmp:
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
                 return page.locator(".display").inner_html()
 
+            def check_all_demos():
+                page.set_viewport_size({"width": 390, "height": 844})
+                for name in page.locator(".apps button").all_text_contents():
+                    page.get_by_role("button", name=name, exact=True).click()
+                    before = preview(name)
+                    page.get_by_text("Try another", exact=True).click()
+                    assert preview(name) != before, name
+                    page.get_by_text("Reset demo", exact=True).click()
+                    assert preview(name) == before, name
+                page.set_viewport_size({"width": 1440, "height": 1000})
+
+            check_all_demos()
+            page.locator("#workflow").click()
+            page.get_by_role("button", name="Run decision workflow").click()
+            expect(page.locator(".outcome")).to_have_text("Supplier A")
+            assert not any(url.endswith(("/session", "/run", "/fixtures.jsonl")) for url in requests)
+            print("25/25 static demos changed and reset successfully", flush=True)
+            page.goto(live)
+            expect(page.locator("#connection")).to_have_text("Local engine connected")
+            expect(page.locator(".apps button")).to_have_count(25)
             preview("weigh")
             page.get_by_text("Try another", exact=True).click()
             preview("weigh")
@@ -98,15 +141,7 @@ with tempfile.TemporaryDirectory() as tmp:
             with page.expect_download() as download:
                 page.get_by_text("Save run", exact=True).click()
             assert json.loads(download.value.path().read_text("utf8"))[0]["input"]["decision"]["option"] == "Train"
-            page.set_viewport_size({"width": 390, "height": 844})
-            for name in page.locator(".apps button").all_text_contents():
-                page.get_by_role("button", name=name, exact=True).click()
-                before = preview(name)
-                page.get_by_text("Try another", exact=True).click()
-                assert preview(name) != before, name
-                page.get_by_text("Reset demo", exact=True).click()
-                assert preview(name) == before, name
-            page.set_viewport_size({"width": 1440, "height": 1000})
+            check_all_demos()
             page.locator("#workflow").click()
             page.get_by_role("button", name="Run decision workflow").click()
             expect(page.locator(".outcome")).to_have_text("Supplier A")
@@ -148,7 +183,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert not errors, errors
             browser.close()
-            print("Browser: static navigation, 25 entries, real Choice outcomes, Think JSON, reset/errors, keyboard and responsive viewports passed")
+            print("Browser: Pyodide, private runner, Choice, Think, JSON, errors, keyboard and responsive checks passed")
     finally:
         runner.shutdown(); runner.server_close()
         static.shutdown(); static.server_close()
