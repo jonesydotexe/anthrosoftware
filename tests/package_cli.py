@@ -20,6 +20,20 @@ with tempfile.TemporaryDirectory(prefix="anthro clean ") as tmp:
         archive.extractall(directory)
     package = directory / builder["NAME"]
 
+    # Exercise the extracted contract without site packages or inherited PYTHONPATH.
+    session = package / "core/session"
+    assert {p.name for p in session.iterdir()} == {"README.md", "demo.jsonl", "v1.json"}
+    for path in session.iterdir():
+        assert path.read_bytes() == (root / "core/session" / path.name).read_bytes().replace(b"\r\n", b"\n")
+    demo = subprocess.run(
+        [sys.executable, "-E", "-S", "-B", "-m", "tools.session"], cwd=package,
+        input=(session / "demo.jsonl").read_bytes(), capture_output=True, timeout=30, check=True)
+    assert not demo.stderr, demo.stderr
+    events = [json.loads(line)["event"] for line in demo.stdout.splitlines()]
+    assert [e["kind"] for e in events] == ["outcome"] * 3 + ["rejected", "recovered"]
+    assert events[-1]["retry_of"] == events[-2]["step"] == 4
+    print("Packaged session demo and recovery passed")
+
     def launch(script, *args, code=0):
         p = subprocess.run([sys.executable, "-I", "-B", str(package / script), *args],
                            cwd=directory, capture_output=True, timeout=120)

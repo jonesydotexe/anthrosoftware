@@ -16,6 +16,14 @@ The [field trip](../examples/route.py) is synthetic. It builds a three-stop map,
 
 The [command guide](commands.md) explains the record formats. Only the portfolio tests are included in the ZIP. Run the other regression scripts from a full checkout.
 
+## Optional local session
+
+From the extracted folder, run `python3 -m tools.session < core/session/demo.jsonl`.
+The five synthetic requests end with a rejected request and a successful retry.
+See the [session guide](../core/session/README.md) and [JSON schema](../core/session/v1.json).
+Keep output private. Use a new session for each owner and workflow. Ending the process
+discards in-memory results. Event eviction alone leaves the latest successful outputs in memory.
+
 ## Build from a checkout
 
 ```sh

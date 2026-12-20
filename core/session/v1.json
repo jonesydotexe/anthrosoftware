@@ -1,0 +1,1105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "event": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "run": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "step": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "source": {
+          "enum": [
+            "adventure.create.build",
+            "adventure.create.compose",
+            "adventure.create.design",
+            "adventure.create.generate",
+            "adventure.create.invent",
+            "adventure.explore.discover",
+            "adventure.explore.investigate",
+            "adventure.explore.navigate",
+            "adventure.explore.search",
+            "adventure.explore.wander",
+            "adventure.inhabit.adapt",
+            "adventure.inhabit.embody",
+            "adventure.inhabit.experience",
+            "adventure.inhabit.interact",
+            "adventure.inhabit.roleplay",
+            "adventure.portray.animate",
+            "adventure.portray.depict",
+            "adventure.portray.describe",
+            "adventure.portray.draw",
+            "adventure.portray.narrate",
+            "adventure.simulate.experiment",
+            "adventure.simulate.model",
+            "adventure.simulate.predict",
+            "adventure.simulate.repeat",
+            "adventure.simulate.vary",
+            "choice.assess.estimate",
+            "choice.assess.evaluate",
+            "choice.assess.identify",
+            "choice.assess.measure",
+            "choice.assess.observe",
+            "choice.compare.contrast",
+            "choice.compare.distinguish",
+            "choice.compare.eliminate",
+            "choice.compare.match",
+            "choice.compare.test",
+            "choice.decide.accept",
+            "choice.decide.commit",
+            "choice.decide.defer",
+            "choice.decide.reject",
+            "choice.decide.select",
+            "choice.review.check",
+            "choice.review.confirm",
+            "choice.review.reconsider",
+            "choice.review.reflect",
+            "choice.review.revise",
+            "choice.weigh.balance",
+            "choice.weigh.prioritise",
+            "choice.weigh.rank",
+            "choice.weigh.score",
+            "choice.weigh.value",
+            "desk.arrange.align",
+            "desk.arrange.group",
+            "desk.arrange.move",
+            "desk.arrange.resize",
+            "desk.arrange.tile",
+            "desk.command.automate",
+            "desk.command.control",
+            "desk.command.direct",
+            "desk.command.execute",
+            "desk.command.stop",
+            "desk.launch.close",
+            "desk.launch.open",
+            "desk.launch.resume",
+            "desk.launch.start",
+            "desk.launch.switch",
+            "desk.store.archive",
+            "desk.store.copy",
+            "desk.store.delete",
+            "desk.store.load",
+            "desk.store.save",
+            "desk.work.calculate",
+            "desk.work.edit",
+            "desk.work.process",
+            "desk.work.produce",
+            "desk.work.write",
+            "knowledge.connect.integrate",
+            "knowledge.connect.join",
+            "knowledge.connect.link",
+            "knowledge.connect.merge",
+            "knowledge.connect.synthesise",
+            "knowledge.define.clarify",
+            "knowledge.define.classify",
+            "knowledge.define.explain",
+            "knowledge.define.name",
+            "knowledge.define.specify",
+            "knowledge.infer.conclude",
+            "knowledge.infer.deduce",
+            "knowledge.infer.derive",
+            "knowledge.infer.generalise",
+            "knowledge.infer.induce",
+            "knowledge.relate.associate",
+            "knowledge.relate.contextualise",
+            "knowledge.relate.correlate",
+            "knowledge.relate.map",
+            "knowledge.relate.trace",
+            "knowledge.verify.authenticate",
+            "knowledge.verify.cite",
+            "knowledge.verify.inspect",
+            "knowledge.verify.prove",
+            "knowledge.verify.validate",
+            "tools.learn.apply",
+            "tools.learn.master",
+            "tools.learn.practise",
+            "tools.learn.read",
+            "tools.learn.study",
+            "tools.plan.allocate",
+            "tools.plan.intend",
+            "tools.plan.prepare",
+            "tools.plan.schedule",
+            "tools.plan.sequence",
+            "tools.recall.recognise",
+            "tools.recall.reconstruct",
+            "tools.recall.recount",
+            "tools.recall.remember",
+            "tools.recall.retrieve",
+            "tools.speak.answer",
+            "tools.speak.ask",
+            "tools.speak.discuss",
+            "tools.speak.say",
+            "tools.speak.tell",
+            "tools.think.consider",
+            "tools.think.interpret",
+            "tools.think.question",
+            "tools.think.reason",
+            "tools.think.understand"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "outcome",
+            "rejected",
+            "fault",
+            "recovered"
+          ]
+        },
+        "code": {
+          "type": "string"
+        },
+        "retry_of": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "version",
+        "run",
+        "step",
+        "revision",
+        "source",
+        "kind",
+        "code",
+        "retry_of"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "kind": {
+              "const": "outcome"
+            },
+            "code": {
+              "enum": [
+                "limit_missed",
+                "missing_evidence",
+                "ok",
+                "practice_miss",
+                "review_gap",
+                "schedule_conflict"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "rejected"
+            },
+            "code": {
+              "enum": [
+                "invalid_binding",
+                "invalid_record",
+                "invalid_retry",
+                "stale_revision"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "fault"
+            },
+            "code": {
+              "enum": [
+                "handler_failure"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "recovered"
+            },
+            "code": {
+              "enum": [
+                "retry_ok"
+              ]
+            }
+          }
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "recovered"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "retry_of": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "state": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "run": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "step": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "latest": {
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "arrange.align",
+              "arrange.group",
+              "arrange.move",
+              "arrange.resize",
+              "arrange.tile",
+              "assess.estimate",
+              "assess.evaluate",
+              "assess.identify",
+              "assess.measure",
+              "assess.observe",
+              "command.automate",
+              "command.control",
+              "command.direct",
+              "command.execute",
+              "command.stop",
+              "compare.contrast",
+              "compare.distinguish",
+              "compare.eliminate",
+              "compare.match",
+              "compare.test",
+              "connect.integrate",
+              "connect.join",
+              "connect.link",
+              "connect.merge",
+              "connect.synthesise",
+              "create.build",
+              "create.compose",
+              "create.design",
+              "create.generate",
+              "create.invent",
+              "decide.accept",
+              "decide.commit",
+              "decide.defer",
+              "decide.reject",
+              "decide.select",
+              "define.clarify",
+              "define.classify",
+              "define.explain",
+              "define.name",
+              "define.specify",
+              "explore.discover",
+              "explore.investigate",
+              "explore.navigate",
+              "explore.search",
+              "explore.wander",
+              "infer.conclude",
+              "infer.deduce",
+              "infer.derive",
+              "infer.generalise",
+              "infer.induce",
+              "inhabit.adapt",
+              "inhabit.embody",
+              "inhabit.experience",
+              "inhabit.interact",
+              "inhabit.roleplay",
+              "launch.close",
+              "launch.open",
+              "launch.resume",
+              "launch.start",
+              "launch.switch",
+              "learn.apply",
+              "learn.master",
+              "learn.practise",
+              "learn.read",
+              "learn.study",
+              "plan.allocate",
+              "plan.intend",
+              "plan.prepare",
+              "plan.schedule",
+              "plan.sequence",
+              "portray.animate",
+              "portray.depict",
+              "portray.describe",
+              "portray.draw",
+              "portray.narrate",
+              "recall.recognise",
+              "recall.reconstruct",
+              "recall.recount",
+              "recall.remember",
+              "recall.retrieve",
+              "relate.associate",
+              "relate.contextualise",
+              "relate.correlate",
+              "relate.map",
+              "relate.trace",
+              "review.check",
+              "review.confirm",
+              "review.reconsider",
+              "review.reflect",
+              "review.revise",
+              "simulate.experiment",
+              "simulate.model",
+              "simulate.predict",
+              "simulate.repeat",
+              "simulate.vary",
+              "speak.answer",
+              "speak.ask",
+              "speak.discuss",
+              "speak.say",
+              "speak.tell",
+              "store.archive",
+              "store.copy",
+              "store.delete",
+              "store.load",
+              "store.save",
+              "think.consider",
+              "think.interpret",
+              "think.question",
+              "think.reason",
+              "think.understand",
+              "verify.authenticate",
+              "verify.cite",
+              "verify.inspect",
+              "verify.prove",
+              "verify.validate",
+              "weigh.balance",
+              "weigh.prioritise",
+              "weigh.rank",
+              "weigh.score",
+              "weigh.value",
+              "work.calculate",
+              "work.edit",
+              "work.process",
+              "work.produce",
+              "work.write"
+            ]
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "step": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "result": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "step",
+              "result"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "version",
+        "run",
+        "revision",
+        "step",
+        "latest"
+      ],
+      "additionalProperties": false
+    },
+    "error": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/event"
+        },
+        {
+          "properties": {
+            "kind": {
+              "enum": [
+                "fault",
+                "rejected",
+                "recovered"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "request": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "app": {
+          "type": "string"
+        },
+        "operation": {
+          "type": "string"
+        },
+        "record": {
+          "type": "object"
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "retry_of": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "bindings": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "enum": [
+                  "arrange.align",
+                  "arrange.group",
+                  "arrange.move",
+                  "arrange.resize",
+                  "arrange.tile",
+                  "assess.estimate",
+                  "assess.evaluate",
+                  "assess.identify",
+                  "assess.measure",
+                  "assess.observe",
+                  "command.automate",
+                  "command.control",
+                  "command.direct",
+                  "command.execute",
+                  "command.stop",
+                  "compare.contrast",
+                  "compare.distinguish",
+                  "compare.eliminate",
+                  "compare.match",
+                  "compare.test",
+                  "connect.integrate",
+                  "connect.join",
+                  "connect.link",
+                  "connect.merge",
+                  "connect.synthesise",
+                  "create.build",
+                  "create.compose",
+                  "create.design",
+                  "create.generate",
+                  "create.invent",
+                  "decide.accept",
+                  "decide.commit",
+                  "decide.defer",
+                  "decide.reject",
+                  "decide.select",
+                  "define.clarify",
+                  "define.classify",
+                  "define.explain",
+                  "define.name",
+                  "define.specify",
+                  "explore.discover",
+                  "explore.investigate",
+                  "explore.navigate",
+                  "explore.search",
+                  "explore.wander",
+                  "infer.conclude",
+                  "infer.deduce",
+                  "infer.derive",
+                  "infer.generalise",
+                  "infer.induce",
+                  "inhabit.adapt",
+                  "inhabit.embody",
+                  "inhabit.experience",
+                  "inhabit.interact",
+                  "inhabit.roleplay",
+                  "launch.close",
+                  "launch.open",
+                  "launch.resume",
+                  "launch.start",
+                  "launch.switch",
+                  "learn.apply",
+                  "learn.master",
+                  "learn.practise",
+                  "learn.read",
+                  "learn.study",
+                  "plan.allocate",
+                  "plan.intend",
+                  "plan.prepare",
+                  "plan.schedule",
+                  "plan.sequence",
+                  "portray.animate",
+                  "portray.depict",
+                  "portray.describe",
+                  "portray.draw",
+                  "portray.narrate",
+                  "recall.recognise",
+                  "recall.reconstruct",
+                  "recall.recount",
+                  "recall.remember",
+                  "recall.retrieve",
+                  "relate.associate",
+                  "relate.contextualise",
+                  "relate.correlate",
+                  "relate.map",
+                  "relate.trace",
+                  "review.check",
+                  "review.confirm",
+                  "review.reconsider",
+                  "review.reflect",
+                  "review.revise",
+                  "simulate.experiment",
+                  "simulate.model",
+                  "simulate.predict",
+                  "simulate.repeat",
+                  "simulate.vary",
+                  "speak.answer",
+                  "speak.ask",
+                  "speak.discuss",
+                  "speak.say",
+                  "speak.tell",
+                  "store.archive",
+                  "store.copy",
+                  "store.delete",
+                  "store.load",
+                  "store.save",
+                  "think.consider",
+                  "think.interpret",
+                  "think.question",
+                  "think.reason",
+                  "think.understand",
+                  "verify.authenticate",
+                  "verify.cite",
+                  "verify.inspect",
+                  "verify.prove",
+                  "verify.validate",
+                  "weigh.balance",
+                  "weigh.prioritise",
+                  "weigh.rank",
+                  "weigh.score",
+                  "weigh.value",
+                  "work.calculate",
+                  "work.edit",
+                  "work.process",
+                  "work.produce",
+                  "work.write"
+                ]
+              },
+              "field": {
+                "type": "string"
+              },
+              "step": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "from",
+              "field",
+              "step"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "version",
+        "app",
+        "operation",
+        "record"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "app": {
+              "const": "arrange"
+            },
+            "operation": {
+              "enum": [
+                "align",
+                "group",
+                "move",
+                "resize",
+                "tile"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "app": {
+              "const": "assess"
+            },
+            "operation": {
+              "enum": [
+                "estimate",
+                "evaluate",
+                "identify",
+                "measure",
+                "observe"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "app": {
+              "const": "command"
+            },
+            "operation": {
+              "enum": [
+                "automate",
+                "control",
+                "direct",
+                "execute",
+                "stop"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "app": {
+              "const": "compare"
+            },
+            "operation": {
+              "enum": [
+                "contrast",
+                "distinguish",
+                "eliminate",
+                "match",
+                "test"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "app": {
+              "const": "connect"
+            },
+            "operation": {
+              "enum": [
+                "integrate",
+                "join",
+                "link",
+                "merge",
+                "synthesise"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "app": {
+              "const": "create"
+            },
+            "operation": {
+              "enum": [
+                "build",
+                "compose",
+                "design",
+                "generate",
+                "invent"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "app": {
+              "const": "decide"
+            },
+            "operation": {
+              "enum": [
+                "accept",
+                "commit",
+                "defer",
+                "reject",
+                "select"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "app": {
+              "const": "define"
+            },
+            "operation": {
+              "enum": [
+                "clarify",
+                "classify",
+                "explain",
+                "name",
+                "specify"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "app": {
+              "const": "explore"
+            },
+            "operation": {
+              "enum": [
+                "discover",
+                "investigate",
+                "navigate",
+                "search",
+                "wander"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "app": {
+              "const": "infer"
+            },
+            "operation": {
+              "enum": [
+                "conclude",
+                "deduce",
+                "derive",
+                "generalise",
+                "induce"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "app": {
+              "const": "inhabit"
+            },
+            "operation": {
+              "enum": [
+                "adapt",
+                "embody",
+                "experience",
+                "interact",
+                "roleplay"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "app": {
+              "const": "launch"
+            },
+            "operation": {
+              "enum": [
+                "close",
+                "open",
+                "resume",
+                "start",
+                "switch"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "app": {
+              "const": "learn"
+            },
+            "operation": {
+              "enum": [
+                "apply",
+                "master",
+                "practise",
+                "read",
+                "study"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "app": {
+              "const": "plan"
+            },
+            "operation": {
+              "enum": [
+                "allocate",
+                "intend",
+                "prepare",
+                "schedule",
+                "sequence"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "app": {
+              "const": "portray"
+            },
+            "operation": {
+              "enum": [
+                "animate",
+                "depict",
+                "describe",
+                "draw",
+                "narrate"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "app": {
+              "const": "recall"
+            },
+            "operation": {
+              "enum": [
+                "recognise",
+                "reconstruct",
+                "recount",
+                "remember",
+                "retrieve"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "app": {
+              "const": "relate"
+            },
+            "operation": {
+              "enum": [
+                "associate",
+                "contextualise",
+                "correlate",
+                "map",
+                "trace"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "app": {
+              "const": "review"
+            },
+            "operation": {
+              "enum": [
+                "check",
+                "confirm",
+                "reconsider",
+                "reflect",
+                "revise"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "app": {
+              "const": "simulate"
+            },
+            "operation": {
+              "enum": [
+                "experiment",
+                "model",
+                "predict",
+                "repeat",
+                "vary"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "app": {
+              "const": "speak"
+            },
+            "operation": {
+              "enum": [
+                "answer",
+                "ask",
+                "discuss",
+                "say",
+                "tell"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "app": {
+              "const": "store"
+            },
+            "operation": {
+              "enum": [
+                "archive",
+                "copy",
+                "delete",
+                "load",
+                "save"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "app": {
+              "const": "think"
+            },
+            "operation": {
+              "enum": [
+                "consider",
+                "interpret",
+                "question",
+                "reason",
+                "understand"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "app": {
+              "const": "verify"
+            },
+            "operation": {
+              "enum": [
+                "authenticate",
+                "cite",
+                "inspect",
+                "prove",
+                "validate"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "app": {
+              "const": "weigh"
+            },
+            "operation": {
+              "enum": [
+                "balance",
+                "prioritise",
+                "rank",
+                "score",
+                "value"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "app": {
+              "const": "work"
+            },
+            "operation": {
+              "enum": [
+                "calculate",
+                "edit",
+                "process",
+                "produce",
+                "write"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "reply": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "event": {
+              "$ref": "#/$defs/event"
+            },
+            "result": {
+              "type": [
+                "object",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "event",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "error": {
+              "const": "invalid_envelope"
+            }
+          },
+          "required": [
+            "version",
+            "error"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "error_log": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/error"
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/reply"
+    },
+    {
+      "$ref": "#/$defs/state"
+    },
+    {
+      "$ref": "#/$defs/event"
+    },
+    {
+      "$ref": "#/$defs/error_log"
+    }
+  ]
+}
