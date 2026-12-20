@@ -46,3 +46,15 @@ for bad in ({"X": []}, {"A": "pending"}, {"A": ["", ""]}, None):
 assert run("decide select", []) == []
 assert run("decide rank", [row], 2) == []
 print("decide passed five operations, blocked choices, invalid streams and weigh handoff")
+
+selected, deferred = results[1]["decision"], results[2]["decision"]
+observed = {"option": "A", "goal_met": True}
+reviews = run("review reconsider", [
+    {"decision": selected, "outcome": observed},
+    {"decision": deferred, "outcome": observed},
+    {"decision": deferred, "outcome": dict(observed, option=None)},
+    {"decision": selected, "outcome": {}},
+])
+assert [r["recommendations"]["next"] for r in reviews] == [
+    "retain", "reopen", "remain_deferred", "gather_evidence"]
+assert reviews[1]["discrepancies"] == ["acted_during_deferral"]

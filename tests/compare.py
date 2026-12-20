@@ -50,3 +50,13 @@ for bad in (record([{}], []), record([], [{"id": False}]), record(left, left * 2
     assert p.stdout.splitlines() == [b'{"matches":[3,1]}']
 assert len(invoke("compare match", data * 100, 0).stdout.splitlines()) == 100
 print("compare passed all five operations, usage, invalid input and stream cases")
+
+snapshot = {"match_key": "sku", "records": [
+    [{"sku": "1", "x": None}, {"sku": 1, "info": {"ready": False}}],
+    [{"sku": 1, "info": {"ready": 0}}, {"sku": "1", "y": None}]]}
+payload = (json.dumps(snapshot) + "\n").encode()
+assert json.loads(invoke("compare distinguish", payload).stdout) == {
+    "differences": [{"key": "1", "fields": ["x", "y"]}, {"key": 1, "fields": ["info"]}]}
+for op in ("match", "contrast", "distinguish"):
+    for rows in ((left * 2, []), ([], right * 2)):
+        assert not invoke("compare " + op, record(*rows), 3).stdout
