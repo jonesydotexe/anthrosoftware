@@ -1,3 +1,4 @@
+import {current as persisted,rows} from './read-store.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {fixture} from './fixture.mjs';
@@ -72,14 +73,15 @@ export async function scaleCheck(browser,base){
      if(document.activeElement!==card||paths[0].style.display==='none')throw Error('Home did not restore first connection');
     }
     const canvas=individualCanvas('root',false);
-    document.querySelector('#save').click();
-    const saved=localStorage.getItem('think.reasoning.v1');
+    await document.querySelector('#save').onclick();
+
     return {ready,p95:samples[28],canvas,elements:document.querySelectorAll('.map-world *').length,
-     savedChars:saved?.length??0,status:document.querySelector('#status').textContent};
+     status:document.querySelector('#status').textContent};
    },raw);
    const {canvas,...metrics}=result;
+   metrics.savedChars=(await persisted(page))?.length??0;
    assert.deepEqual(canvas,raw);
-   if(metrics.savedChars)assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem("think.reasoning.v1")).canvas),raw);
+   if(metrics.savedChars)assert.deepEqual(JSON.parse(await persisted(page)).canvas,raw);
    assert.deepEqual(errors,[]);
    if(count===1500)assert(metrics.savedChars>0);
    const heapMiB=((await heap())-before)/1048576;
