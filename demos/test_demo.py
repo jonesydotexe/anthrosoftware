@@ -24,7 +24,8 @@ def post(app, op, record, token, origin=base):
 try:
     assert b'data-mode="local"' in get("/demos/")
     assert b"<title>think" in get("/apps/think/")
-    for path in ("style.css", "app.mjs", "core/rose/index.mjs", "core/rose/rcca.mjs",
+    for path in ("style.css", "app.mjs", "notes.mjs", "discovery.mjs",
+                 "core/rose/index.mjs", "core/rose/rcca.mjs",
                  "core/rose/vocabulary.json", "core/complete/index.mjs", "core/complete/context.mjs"):
         with urllib.request.urlopen(base + "/apps/think/" + path, timeout=10) as response:
             assert response.read()
@@ -33,7 +34,9 @@ try:
                 assert response.headers.get_content_type() == "text/javascript"
             elif path.endswith(".json"):
                 assert response.headers.get_content_type() == "application/json"
-    for path in ("/apps/think/README.md", "/apps/think/tests/browser.mjs", "/AGENTS.md"):
+    for path in ("/apps/think/README.md", "/apps/think/tests/browser.mjs",
+                 "/apps/think/tests/discovery-browser.mjs", "/apps/think/tests/notes.md",
+                 "/AGENTS.md"):
         try:
             get(path)
             raise AssertionError("Unexpected static exposure: " + path)
