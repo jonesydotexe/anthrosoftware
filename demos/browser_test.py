@@ -95,6 +95,29 @@ with tempfile.TemporaryDirectory() as tmp:
             page.get_by_role("button", name="Reset example").click()
             page.get_by_role("button", name="Run operation").click()
             expect(page.locator(".result pre")).to_contain_text("interpretations")
+            page.get_by_role("button", name="assess", exact=True).click()
+            readings = page.get_by_label("Readings", exact=True)
+            page.get_by_label("Maximum", exact=True).fill("10")
+            check = page.get_by_role("button", name="Check readings")
+            report = page.locator("#panel [role=status]")
+            for width, values, expected in [
+                (390, "10, ?, 11", "fail ·"),
+                (768, "10, ?", "unknown ·"),
+                (1440, "-1, 10", "pass ·"),
+                (390, "?", "Mean unavailable"),
+                (390, "1,,3", "Use whole numbers"),
+                (390, "9007199254740992", "Use whole numbers"),
+            ]:
+                page.set_viewport_size({"width": width, "height": 900})
+                readings.fill(values)
+                expect(report).to_be_empty()
+                check.press("Enter")
+                expect(report).to_contain_text(expected)
+                if values == "10, ?, 11":
+                    expect(report).to_contain_text("Outside limits by position (from 1) — 3")
+                    expect(report).to_contain_text("Missing by position (from 1) — 2")
+                    expect(report).to_contain_text("Mean 10.5")
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.keyboard.press("Control+k")
             expect(page.locator("#search")).to_be_focused()
             page.locator("#search").fill("learn")
