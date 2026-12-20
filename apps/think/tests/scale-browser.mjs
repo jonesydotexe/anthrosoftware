@@ -50,6 +50,27 @@ export async function scaleCheck(browser,base){
      if(parseFloat(card.style.left)!==left+(i%2?0:16))throw Error('Incorrect movement');
     }
     samples.sort((a,b)=>a-b);
+    if(graph.nodes.length===1500){
+     const world=document.querySelector('.map-world');
+     const label=world.querySelector('.edge-label');
+     if(getComputedStyle(label).display!=='none')throw Error('Overview detail remained visible');
+     const zoom=document.querySelector('[aria-label="Zoom in"]');
+     zoom.click();
+     zoom.click();
+     await frame();
+     const paths=world.querySelectorAll('path[stroke]');
+     const last=paths[graph.nodes.length-2];
+     if(last.style.display!=='none'||getComputedStyle(label).display==='none')throw Error('Incorrect zoom detail or culling');
+     card.focus();
+     card.dispatchEvent(new KeyboardEvent('keydown',{key:'End',bubbles:true,cancelable:true}));
+     await frame();
+     await frame();
+     if(document.activeElement!==world.querySelector('.map-card:last-child')||last.style.display==='none')throw Error('End did not reveal final card and connection');
+     document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Home',bubbles:true,cancelable:true}));
+     await frame();
+     await frame();
+     if(document.activeElement!==card||paths[0].style.display==='none')throw Error('Home did not restore first connection');
+    }
     const canvas=individualCanvas('root',false);
     document.querySelector('#save').click();
     const saved=localStorage.getItem('think.reasoning.v1');

@@ -69,3 +69,10 @@ body.map-primary .map-viewport{height:min(70vh,680px)}
 .offline-bar{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;padding:6px 20px;font-size:.875rem;color:var(--muted)}
 #install-think{min-height:44px}
 #install-think[hidden]{display:none}
+
+/* The browser can skip offscreen card contents without removing buttons
+   from the accessibility tree. Card dimensions are explicit in world units. */
+.dense-map .map-card:not(:focus):not(.dragging){content-visibility:auto}
+.map-overview .edge-label{display:none}
+.map-overview .map-lines path[stroke]{marker-start:none;marker-end:none}
+.map-overview .map-card:not([data-near]):not(:focus):not(.dragging){box-shadow:none}

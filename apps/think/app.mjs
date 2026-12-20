@@ -241,7 +241,45 @@ function renderMap(){
  read.setAttribute('aria-label','Map zoom');
  view.setAttribute('aria-description','Drag a card to move it. Swipe the background to pan. Pinch or use the zoom buttons. Alt and arrow keys move a focused card.');
  let frame=mapDisplayFrame(layout);
- const applyZoom=()=>{extent.style.width=Math.ceil((frame.right-frame.left)*zoom)+'px';extent.style.height=Math.ceil((frame.bottom-frame.top)*zoom)+'px';world.style.left=(-frame.left*zoom)+'px';world.style.top=(-frame.top*zoom)+'px';world.style.transform='scale('+zoom+')';read.textContent=Math.round(zoom*100)+'%'};
+ // Keep every focusable card in document order. Cull only decorative geometry.
+ const dense=graph.notes.size>=500 && typeof requestAnimationFrame==='function';
+ const edges=[];
+ let clip=null,paint=0;
+ function updateEdgeVisibility(edge,a,b){
+  if(!clip)return;
+  // Include both endpoints and the 45-unit Bezier handles. A connection may
+  // cross the view even when neither endpoint is visible.
+  const outside=Math.max(a.x+a.w,b.x+b.w)<clip.left || Math.min(a.x,b.x)>clip.right ||
+   Math.max(a.y+a.h,b.y+b.h)<clip.top || Math.min(a.y,b.y)>clip.bottom;
+  if(outside===!!edge.culled)return;
+  edge.culled=outside;
+  edge.p.style.display=outside?'none':'';
+  if(edge.t)edge.t.style.display=outside?'none':'';
+ }
+ function scheduleClip(){
+  if(!dense||paint||!active)return;
+  paint=requestAnimationFrame(()=>{
+   paint=0;
+   if(!active)return;
+   const width=view.clientWidth,height=view.clientHeight;
+   if(!width||!height)return;
+   const x=frame.left+view.scrollLeft/zoom-layout.ox;
+   const y=frame.top+view.scrollTop/zoom-layout.oy;
+   const pad=64+96/zoom;
+   clip={left:x-pad,top:y-pad,right:x+width/zoom+pad,bottom:y+height/zoom+pad};
+   for(const edge of edges)updateEdgeVisibility(edge,layout.positions.get(edge.rel.from),layout.positions.get(edge.rel.to));
+  });
+ }
+ if(dense){
+  world.classList.add('dense-map');
+  view.addEventListener('scroll',scheduleClip,{passive:true});
+ }
+ const applyZoom=()=>{extent.style.width=Math.ceil((frame.right-frame.left)*zoom)+'px';extent.style.height=Math.ceil((frame.bottom-frame.top)*zoom)+'px';world.style.left=(-frame.left*zoom)+'px';world.style.top=(-frame.top*zoom)+'px';world.style.transform='scale('+zoom+')';read.textContent=Math.round(zoom*100)+'%';
+  if(dense){
+   world.classList.toggle('map-overview',zoom<.3);
+   scheduleClip();
+  }
+ };
  // Only the display frame changes. Layout coordinates remain in world units.
  let active=true, pointers=0, pending=false, lastWidth, lastHeight;
  const refit=(force=false)=>{
@@ -266,12 +304,13 @@ function renderMap(){
   applyZoom();
  };
  const watchViewport=()=>{
-  const resize=()=>refit();
+  const resize=()=>{refit();scheduleClip()};
   const observer=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;
   if(observer)observer.observe(view);
   else globalThis.addEventListener?.('resize',resize);
   stopViewport=()=>{
    active=false;
+   if(paint)cancelAnimationFrame(paint);
    if(observer)observer.disconnect();
    else globalThis.removeEventListener?.('resize',resize);
   };
@@ -292,6 +331,7 @@ function renderMap(){
   incident.get(id).push(edge);
  }
  for(const rel of graph.relations){const a=layout.positions.get(rel.from),b=layout.positions.get(rel.to);if(!a||!b)continue;const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',rel.raw?importedEdgePath(a,b,rel.raw):edgePath(a,b));p.setAttribute('fill','none');p.setAttribute('stroke',rel.raw?.color?displayColour(rel.raw.color):rel.label==='supports'?colours.Q:rel.label==='challenges'?colours.P:rel.label.startsWith('Questions')?colours.Y:'#56616e');p.setAttribute('stroke-width',rel.label.startsWith('Questions')?'2':'1.3');if(rel.label.startsWith('Questions'))p.setAttribute('stroke-dasharray','5 4');if(rel.raw){if(rel.raw.toEnd!=='none')p.setAttribute('marker-end','url(#map-arrow)');if(rel.raw.fromEnd==='arrow')p.setAttribute('marker-start','url(#map-arrow)')}lineGroup.append(p);const edge={rel,p};
+  if(dense)edges.push(edge);
   trackEdge(rel.from,edge);
   if(rel.from!==rel.to)trackEdge(rel.to,edge);
   if(rel.label){const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('class','edge-label');t.setAttribute('text-anchor','middle');t.setAttribute('x',(a.x+a.w/2+b.x+b.w/2)/2);t.setAttribute('y',(a.y+a.h/2+b.y+b.h/2)/2-5);t.textContent=rel.label;lineGroup.append(t);edge.t=t}}
@@ -315,7 +355,10 @@ function renderMap(){
    svg.setAttribute('height',layout.height);
    svg.setAttribute('viewBox','0 0 '+layout.width+' '+layout.height);
   }
-  for(const {rel,p,t} of incident.get(id)??[]){const a=layout.positions.get(rel.from),b=layout.positions.get(rel.to);p.setAttribute('d',rel.raw?importedEdgePath(a,b,rel.raw):edgePath(a,b));if(t){t.setAttribute('x',(a.x+a.w/2+b.x+b.w/2)/2);t.setAttribute('y',(a.y+a.h/2+b.y+b.h/2)/2-5)}}
+  for(const edge of incident.get(id)??[]){
+   const {rel,p,t}=edge,a=layout.positions.get(rel.from),b=layout.positions.get(rel.to);
+   updateEdgeVisibility(edge,a,b);
+   p.setAttribute('d',rel.raw?importedEdgePath(a,b,rel.raw):edgePath(a,b));if(t){t.setAttribute('x',(a.x+a.w/2+b.x+b.w/2)/2);t.setAttribute('y',(a.y+a.h/2+b.y+b.h/2)/2-5)}}
   // The display frame grows monotonically between refits.
   if(x-48<frame.left||y-48<frame.top||right+48>frame.right||bottom+48>frame.bottom){
    frame=mapDisplayFrame(layout,frame);
