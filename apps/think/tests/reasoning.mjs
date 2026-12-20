@@ -127,3 +127,121 @@ fitRoot.find(n=>n.textContent==='Fit map').click();
 assert(parseInt(fitExtent.style.width)<=380);assert(parseInt(fitExtent.style.height)<=300);
 assert.deepEqual(individualCanvas('root',false),raw);
 console.log('PASS fit-map presentation dimensions leave imported Canvas unchanged');
+
+// Simulate actual container measurements independently of the window size.
+let watcher;
+globalThis.ResizeObserver=class {
+ constructor(fn){this.notify=fn;watcher=this}
+ observe(view){this.view=view;view.clientWidth=1100;view.clientHeight=610}
+ disconnect(){this.closed=true}
+};
+assert(importCanvas(raw,'responsive.canvas',true));
+const observed=watcher, viewport=observed.view;
+const extent=fitRoot.find(n=>n.className==='map-extent');
+const world=fitRoot.find(n=>n.className==='map-world');
+const scale=()=>Number(world.style.transform.slice(6,-1));
+const resize=(width,height)=>{
+ viewport.clientWidth=width;viewport.clientHeight=height;observed.notify();
+};
+const checkFit=(w,h)=>{
+ // The group bounds enclose all nodes. Include 48px padding on each side.
+ assert.equal(scale(),Math.min(1.2,(w-6)/1396,(h-6)/546));
+ assert(parseInt(extent.style.width)<=w&&parseInt(extent.style.height)<=h);
+ assert.equal(viewport.scrollLeft,0);assert.equal(viewport.scrollTop,0);
+ assert.deepEqual(individualCanvas('root',false),raw);
+};
+checkFit(1100,610);
+el('save').click();
+const savedBeforeResize=store.get('think.reasoning.v1');
+for(const [w,h] of [[360,440],[812,280],[320,350],[1200,310],[2200,1100]]){
+ resize(w,h);checkFit(w,h);
+}
+const beforeHide=scale();
+resize(0,0);assert.equal(scale(),beforeHide);
+resize(390,420);checkFit(390,420);
+const grabbed=fitRoot.find(n=>n.dataset.nodeId);
+grabbed.events.pointerdown({button:0,pointerId:7,clientX:50,clientY:40});
+const held=scale();resize(750,280);assert.equal(scale(),held);
+grabbed.events.pointercancel({pointerId:7});checkFit(750,280);
+fitRoot.find(n=>n.textContent==='+').click();
+const manual=scale();resize(1050,300);assert.equal(scale(),manual);
+fitRoot.find(n=>n.textContent==='Fit width').click();
+resize(1200,280);assert.equal(scale(),1194/1396);
+fitRoot.find(n=>n.textContent==='Fit map').click();checkFit(1200,280);
+el('save').click();assert.equal(store.get('think.reasoning.v1'),savedBeforeResize);
+openInvestigation('root',true);
+assert(observed.closed);
+const activeWorld=fitRoot.find(n=>n.className==='map-world');
+const activeTransform=activeWorld.style.transform;
+resize(300,300);assert.equal(activeWorld.style.transform,activeTransform);
+assert.deepEqual(individualCanvas('root',false),raw);
+console.log('PASS initial fit, rotation, hidden view, drag deferral, manual zoom, fit width, cleanup and saved coordinates');
+
+// Send touch events through the card and viewport listeners in bubbling order.
+const surface=watcher.view;
+const bounds=surface.children[0];
+const touchWorld=bounds.children[0];
+const touchScale=()=>Number(touchWorld.style.transform.slice(6,-1));
+const touchCard=fitRoot.find(n=>n.dataset.nodeId===importedNode.id);
+const otherCard=fitRoot.find(n=>n.dataset.nodeId&&n!==touchCard);
+bounds.getBoundingClientRect=()=>({left:-surface.scrollLeft,top:-surface.scrollTop});
+touchWorld.getBoundingClientRect=bounds.getBoundingClientRect;
+function finger(type,id,x,y,target=surface){
+ const event={type,pointerType:'touch',pointerId:id,button:0,clientX:x,clientY:y,
+  target:{closest:()=>target===surface?null:target},preventDefault(){}};
+ if(target!==surface)target.events[type]?.(event);
+ surface.events[type](event);
+}
+finger('pointerdown',1,200,200,touchCard);
+finger('pointermove',1,206,205,touchCard);
+finger('pointerup',1,206,205,touchCard);
+assert.deepEqual(individualCanvas('root',false),raw);
+finger('pointerdown',2,200,200,touchCard);
+finger('pointerdown',3,400,200,otherCard);
+const originalZoom=touchScale();
+finger('pointermove',3,500,200,otherCard);
+assert.equal(touchScale(),originalZoom*1.5);
+assert(Math.abs((surface.scrollLeft+350)/touchScale()-300/originalZoom)<1e-6);
+finger('pointerup',3,500,200,otherCard);
+finger('pointermove',2,280,200,touchCard);
+finger('pointerup',2,280,200,touchCard);
+let stopped=false;
+surface.events.click({detail:1,pointerType:'touch',preventDefault(){},stopPropagation(){stopped=true}});
+assert(stopped);
+surface.events.click({detail:0,stopPropagation(){assert.fail('keyboard click blocked')}});
+const sx=surface.scrollLeft,sy=surface.scrollTop;
+finger('pointerdown',4,200,200);
+finger('pointermove',4,165,170);
+assert.equal(surface.scrollLeft,sx+35);assert.equal(surface.scrollTop,sy+30);
+finger('pointercancel',4,165,170);
+finger('lostpointercapture',4,165,170);
+finger('pointermove',4,20,10);
+assert.equal(surface.scrollLeft,sx+35);
+assert.deepEqual(individualCanvas('root',false),raw);
+el('save').click();assert.equal(store.get('think.reasoning.v1'),savedBeforeResize);
+finger('pointerdown',5,200,200,touchCard);
+finger('pointermove',5,200+40*touchScale(),200+20*touchScale(),touchCard);
+finger('pointerup',5,250,230,touchCard);
+const expected=structuredClone(raw);
+expected.nodes[0].x+=40;expected.nodes[0].y+=20;
+assert.deepEqual(individualCanvas('root',false),expected);
+finger('pointerdown',6,100,100);
+finger('pointerdown',7,200,100);
+finger('pointermove',7,500,100);assert.equal(touchScale(),1.5);
+finger('pointermove',7,101,100);assert.equal(touchScale(),.05);
+finger('pointercancel',6,100,100);finger('pointerup',7,101,100);
+fitRoot.find(n=>n.textContent==='Fit map').click();
+surface.clientWidth=390;watcher.notify();assert.equal(touchScale(),384/1396);
+assert.deepEqual(individualCanvas('root',false),expected);
+console.log('PASS touch threshold, two-card pinch, anchor, click suppression, pan, cancellation, scaled drag, zoom limits and refit');
+finger('pointerdown',8,100,100,touchCard);
+finger('pointermove',8,125,100,touchCard);
+const atHandoff=individualCanvas('root',false);
+assert.notEqual(atHandoff.nodes[0].x,expected.nodes[0].x);
+finger('pointerdown',9,225,100);
+finger('pointermove',8,75,100,touchCard);
+finger('pointerup',8,75,100,touchCard);
+finger('pointermove',9,250,140);
+finger('pointerup',9,250,140);
+assert.deepEqual(individualCanvas('root',false),atHandoff);
+console.log('PASS active drag hands off to pinch without additional node movement');

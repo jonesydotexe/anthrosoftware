@@ -32,3 +32,12 @@ body.map-primary .map-viewport{height:min(70vh,680px)}
 .map-card{cursor:grab;touch-action:none;user-select:none}.map-card.dragging{cursor:grabbing;z-index:5;box-shadow:0 8px 20px #0008;outline:2px solid var(--accent);outline-offset:2px}.map-viewport{overscroll-behavior:contain}.map-zoom .hint{white-space:nowrap}
 
 .map-card{z-index:1}.map-card.import-group{z-index:0;background:#21283033;border-style:dashed;box-shadow:none;justify-content:flex-start}.map-card.import-group[aria-pressed=true]{background:#303a3c44}.map-card.import-group b{background:#181b20;border-radius:4px;padding:3px 6px}.edge-label{font:11px system-ui,sans-serif;fill:#d8dee7;paint-order:stroke;stroke:#101316;stroke-width:4px;stroke-linejoin:round}.map-card.import-group span{background:#181b20;color:#b8bec8}
+.map-viewport{touch-action:none;overflow-anchor:none}
+.map-zoom{flex-wrap:wrap}
+@media(any-pointer:coarse){
+ .map-zoom button,.map-add button,.map-add select{min-width:44px;min-height:44px}
+ .map-viewport{user-select:none;-webkit-user-select:none}
+}
+
+.touch-help{display:none}
+@media(any-pointer:coarse){.touch-help{display:block}}
