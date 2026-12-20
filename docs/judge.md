@@ -8,7 +8,7 @@ Baseline dev 7ed38bc, shared with main at audit. The provisional taxonomy remain
 | [weigh](weigh.md) | value, prioritise, balance, rank, score | M2 | rank and score two suppliers | Expose contributions and ties for arbitrary options |
 | [compare](compare.md) | match, contrast, distinguish, test, eliminate | M2 | match supplier IDs | Show keyed record changes beyond matches |
 | [decide](decide.md) | select, accept, reject, commit, defer | M2 | guided selection or deferral | Two suppliers only |
-| [review](review.md) | check, reflect, revise, confirm, reconsider | M2 | compare decision to reported outcome | Explain conflicts and missing outcomes separately |
+| [review](review.md) | check, reflect, revise, confirm, reconsider | M2 | compare decision to reported outcome | Guided findings from reported evidence |
 
 All five have zero declared application dependencies. Each runs through anthro, tools/streams.py and its own Python 3.11+ standard library module. Optional transfers include ranking to options and decision to review. The local runner uses loopback HTTP, a session token and CLI subprocesses. Public demos list operations only. Local users can edit JSON, reset and copy results. Choice models synthetic suppliers and must not be treated as approval to act.
 
@@ -21,7 +21,7 @@ The existing browser JSON path uses JavaScript numbers and can round precise inp
 ## Proposed order
 
 1. JUDGE-002 Decide. Guided implementation in this draft, see below.
-2. JUDGE-003 Review. Accept a prior record and observed outcome. Test contradictory, incomplete and deferred cases without modifying the original.
+2. JUDGE-003 Review. Guided implementation in this draft, see below.
 3. JUDGE-004 Compare. Align two sets by key. Test additions, removals, changed fields and duplicate keys.
 4. JUDGE-005 Weigh. Show criterion contributions, exact ties and weight changes. Send ranking only on request.
 5. JUDGE-006 Assess and shared acceptance. Check decimal fidelity, keyboard and screen reader use, mobile layouts, both themes and error recovery before individual M3 promotions.
@@ -50,3 +50,19 @@ and checks the returned target, status and rationale before handing off.
 Defer keeps the ranking and has a null target. Review receives the exact
 decision and reported outcome. Inspect the engine outputs for unresolved
 conditions. No external action or persistent record is created.
+
+## JUDGE-003 · Guided Review
+
+In the local runner choose Review. Paste the inner decision object, or
+use the latest Choice decision after sending a selection or deferral.
+The page keeps one frozen copy in memory until replaced or reloaded.
+Restoring it clears observations. Edits affect only the working copy.
+No file, browser storage or external action is involved.
+
+Report what happened independently. Unknown omits the option, no option
+used supplies null, and an observed option uses its exact ID. An unknown
+goal is omitted. Review.reconsider returns every discrepancy and one
+recommendation. A contradiction takes precedence over missing evidence.
+Try a deferred decision with a met goal and no action, then report an
+option instead. Expect remain deferred followed by reopen. Neither
+recommendation executes a change or verifies the reported evidence.

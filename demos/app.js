@@ -97,11 +97,81 @@ function assessPanel(){
     labelled("Readings",series),bounds,check,report);
   return box;
 }
+// One local handoff, independent of subsequent edits to the Choice form.
+let lastDecision=null;
+function reviewFindings(review){
+  const descriptions={
+    option_unknown:"The actual option is unknown. Record what happened, including if no option was used.",
+    goal_unknown:"The goal result is unknown. Collect evidence before confirming.",
+    option_mismatch:"The reported action differs from the selected option. Check what was carried out.",
+    rejected_option_used:"The rejected option was used. Investigate why.",
+    acted_during_deferral:"An option was used while the decision was deferred. Revisit the deferral.",
+    goal_missed:"The reported goal was missed. Revisit the plan."
+  };
+  const list=node("ul");
+  for(const issue of review.discrepancies)list.append(node("li",descriptions[issue]||issue));
+  if(!review.discrepancies.length)list.append(node("li",review.recommendations.next==="remain_deferred"
+    ?"No action was reported. The decision remains deferred.":"No discrepancy in the reported outcome."));
+  return list;
+}
+function reviewPanel(){
+  const box=node("section"),source=node("textarea"),actual=node("input");
+  const mode=select([["unknown","Unknown"],["none","No option used"],["used","Option used"]]);
+  const goal=select([["unknown","Unknown"],["met","Met"],["missed","Missed"]]);
+  const fields=node("div",undefined,"grid2"),report=node("div",undefined,"result");
+  report.setAttribute("role","status");
+  source.spellcheck=false;
+  source.placeholder='{"status":"selected","option":"A","rationale":"Within budget"}';
+  actual.disabled=true;
+  fields.append(labelled("Observed action",mode),labelled("Observed option ID",actual),labelled("Goal result",goal));
+  const clear=()=>report.replaceChildren();
+  fields.oninput=source.oninput=clear;
+  mode.onchange=()=>{actual.disabled=mode.value!=="used";if(actual.disabled)actual.value="";clear()};
+  const restore=btn("Use latest Choice decision",()=>{
+    if(busy||!lastDecision)return;
+    source.value=JSON.stringify(lastDecision,null,2);
+    mode.value=goal.value="unknown";
+    mode.onchange();
+  });
+  restore.disabled=!lastDecision;
+  const check=btn("Review outcome",async()=>{
+    if(busy)return;
+    const lock=[source,mode,actual,goal,check,restore];
+    busy=true;
+    lock.forEach(el=>el.disabled=true);
+    report.textContent="Checking the outcome…";
+    try{
+      const decision=JSON.parse(source.value),outcome={};
+      if(mode.value==="used"){
+        if(!actual.value.trim())throw Error("Enter the observed option ID.");
+        outcome.option=actual.value;
+      }else if(mode.value==="none")outcome.option=null;
+      if(goal.value!=="unknown")outcome.goal_met=goal.value==="met";
+      const review=await run("review","reconsider",{decision,outcome});
+      const details=node("details");
+      details.append(node("summary","Inspect decision, observations and review"),pre({decision,outcome,review}));
+      report.replaceChildren(node("h4","Recommendation · "+review.recommendations.next.replaceAll("_"," ")),
+        reviewFindings(review),details);
+    }catch(e){
+      report.replaceChildren(node("p",e instanceof SyntaxError?"Enter a valid JSON decision record.":e.message,"error"));
+    }finally{
+      busy=false;
+      lock.forEach(el=>el.disabled=false);
+      actual.disabled=mode.value!=="used";
+      restore.disabled=!lastDecision;
+    }
+  },"primary");
+  box.append(node("h3","Review a prior decision"),
+    node("p","Paste the decision object or load a copy from Choice. Option IDs are case sensitive. Reviews do not change the original."),
+    restore,labelled("Prior decision JSON",source),fields,check,report);
+  return box;
+}
 function renderApp(c){
   if(!local){renderCatalog(c);return}
   panel.replaceChildren(node("h2",c.name),node("p",c.purpose));
   appendThinkLaunch(c);
   if(c.name==="decide")panel.append(btn("Guide a supplier decision",()=>{if(!busy){selection="choice";renderChoice();matrix()}}),node("h3","Individual operations"));
+  if(c.name==="review")panel.append(reviewPanel(),node("h3","Individual operations"));
   if(c.name==="assess")panel.append(assessPanel(),node("h3","Individual operations"));
   const op=select(c.operations.map(o=>[o,o]));op.setAttribute("aria-label","Operation");
   const editor=node("textarea");editor.setAttribute("aria-label","JSON input");editor.spellcheck=false;
@@ -184,6 +254,7 @@ function renderChoice(){
           const record=decision.decision;
           if(record.option!==(defer?null:target)||record.status!==(defer?"deferred":"selected")||record.rationale!==rationale)
             throw Error("Decision differs from your input. Review cancelled.");
+          lastDecision=Object.freeze({...record});
           const outcome={};
           if(actual.value!=="unknown")outcome.option=actual.value==="none"?null:actual.value;
           if(goal.value!=="unknown")outcome.goal_met=goal.value==="true";
@@ -191,7 +262,7 @@ function renderChoice(){
           const details=node("details");
           details.append(node("summary","Inspect all engine outputs"),pre({ranked,scored,matched,evaluations,decision,outcome,review}));
           result.replaceChildren(node("div",defer?"Deferred":"Supplier "+target,"outcome"),
-            step("Decide",record.rationale),step("Review",review.recommendations.next.replaceAll("_"," ")),details);
+            step("Decide",record.rationale),step("Review",review.recommendations.next.replaceAll("_"," ")),reviewFindings(review),details);
         }catch(e){result.textContent=e.message}
         finally{busy=false;lock.forEach(el=>el.disabled=false)}
       },"primary");

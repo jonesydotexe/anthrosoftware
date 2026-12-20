@@ -51,3 +51,11 @@ for invalid in (dict(good, outcome={"goal_met": 1}), dict(good, decision={}),
 assert run("review check", []) == []
 assert run("review unknown", [good], 2) == []
 print("review passed five operations and all decide statuses")
+
+# A conflict takes precedence over missing goal evidence. Preserve both findings.
+mixed = dict(wait, outcome={"option": "B"})
+assert run("review reconsider", [mixed])[0] == {
+    "discrepancies": ["acted_during_deferral", "goal_unknown"],
+    "recommendations": {"next": "reopen"}}
+assert run("review check", [dict(good, outcome={"option": None})])[0] == {
+    "discrepancies": ["option_mismatch", "goal_unknown"]}
