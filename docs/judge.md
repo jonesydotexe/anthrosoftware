@@ -5,7 +5,7 @@ Baseline dev 7ed38bc, shared with main at audit. The provisional taxonomy remain
 | App | Tested operations | Level | Local Choice example | Gap |
 | --- | --- | --- | --- | --- |
 | [assess](assess.md) | observe, identify, measure, estimate, evaluate | M2 | evaluate delivery days | Guided checks added here, whole numbers only |
-| [weigh](weigh.md) | value, prioritise, balance, rank, score | M2 | rank and score two suppliers | Expose contributions and ties for arbitrary options |
+| [weigh](weigh.md) | value, prioritise, balance, rank, score | M2 | rank and score two suppliers | Guided contributions and ties, two criteria |
 | [compare](compare.md) | match, contrast, distinguish, test, eliminate | M2 | match supplier IDs | Guided snapshot comparison, safe integers |
 | [decide](decide.md) | select, accept, reject, commit, defer | M2 | guided selection or deferral | Two suppliers only |
 | [review](review.md) | check, reflect, revise, confirm, reconsider | M2 | compare decision to reported outcome | Guided findings from reported evidence |
@@ -23,7 +23,7 @@ The existing browser JSON path uses JavaScript numbers and can round precise inp
 1. JUDGE-002 Decide. Guided implementation in this draft, see below.
 2. JUDGE-003 Review. Guided implementation in this draft, see below.
 3. JUDGE-004 Compare. Guided implementation in this draft, see below.
-4. JUDGE-005 Weigh. Show criterion contributions, exact ties and weight changes. Send ranking only on request.
+4. JUDGE-005 Weigh. Guided implementation in this draft.
 5. JUDGE-006 Assess and shared acceptance. Check decimal fidelity, keyboard and screen reader use, mobile layouts, both themes and error recovery before individual M3 promotions.
 
 Reproduce with `python3 tests/portfolio.py --replay`, each `python3 tests/APP.py` and `python3 demos/browser_test.py` with Playwright Chromium. Browser automation alone cannot certify WCAG 2.2 AA.
@@ -79,3 +79,15 @@ fields differ from null. Reordering records alone produces no differences.
 Duplicate IDs, duplicate JSON fields, missing keys and invalid rows stop
 comparison without editing either input. Use the CLI for numeric literals
 other than plain safe integers. No merge, ranking or decision is performed.
+
+## JUDGE-005 · Guided Weigh
+
+In local Weigh add or remove options and give each a distinct ID. Use integer
+quality and support scores from 0 to 10 and weights from 0 to 100. At least
+one weight must be positive. Rank, value and score supply the ordering,
+criterion contributions and totals. Shared integer numerators identify exact
+ties even when displayed contributions round. Changing inputs clears results.
+
+Send ranking to Decide opens a blank choice. Add blocking conditions,
+choose an eligible ID or defer and supply a rationale. Record decision
+makes the result available in Review for the current page session.

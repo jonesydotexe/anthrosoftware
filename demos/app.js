@@ -90,11 +90,11 @@ function matrix(){
   }
   $("#workflow").setAttribute("aria-pressed",String(selection==="choice"));
 }
-function openDemo(name,previous){
+function openDemo(name,previous,guide){
   if(busy)return;
   if(location.hash!=="#"+name)history.pushState(null,"","#"+name);
   selection=name;
-  renderApp(domains.flatMap(d=>d.categories).find(c=>c.name===name),previous);
+  renderApp(domains.flatMap(d=>d.categories).find(c=>c.name===name),previous,guide);
   matrix();
   const heading=panel.querySelector("h2");
   heading.tabIndex=-1;
@@ -190,7 +190,7 @@ function reviewPanel(){
   const clear=()=>report.replaceChildren();
   fields.oninput=source.oninput=clear;
   mode.onchange=()=>{actual.disabled=mode.value!=="used";if(actual.disabled)actual.value="";clear()};
-  const restore=btn("Use latest Choice decision",()=>{
+  const restore=btn("Use latest guided decision",()=>{
     if(busy||!lastDecision)return;
     source.value=JSON.stringify(lastDecision,null,2);
     mode.value=goal.value="unknown";
@@ -225,7 +225,7 @@ function reviewPanel(){
     }
   },"primary");
   box.append(node("h3","Review a prior decision"),
-    node("p","Paste the decision object or load a copy from Choice. Option IDs are case sensitive. Reviews do not change the original."),
+    node("p","Paste the decision object or load a copy from a guided decision. Option IDs are case sensitive. Reviews do not change the original."),
     restore,labelled("Prior decision JSON",source),fields,check,report);
   return box;
 }
@@ -298,12 +298,108 @@ function comparePanel(){
     labelled("Match key",key),columns,compare,report);
   return box;
 }
-function renderApp(c,previous){
+function weighPanel(){
+  const box=node("section"),weights=node("div",undefined,"grid2"),rows=node("div");
+  const quality=number(2,0,100),support=number(1,0,100);
+  weights.append(labelled("Quality weight",quality),labelled("Support weight",support));
+  const report=node("div",undefined,"result");
+  report.setAttribute("role","status");
+  const clear=()=>report.replaceChildren();
+  box.oninput=e=>{if(!report.contains(e.target))clear()};
+  function addRow(name,q,s){
+    clear();
+    const row=node("div"),id=node("input"),scores=node("div",undefined,"grid2");
+    id.value=name;
+    scores.append(labelled("Quality",number(q,0,10)),labelled("Support",number(s,0,10)));
+    row.append(node("h4","Option"),labelled("Option ID",id),scores,
+      btn("Remove option",()=>{row.remove();clear()}));
+    rows.append(row);
+  }
+  addRow("A",9,7);
+  addRow("B",7,9);
+  const read=el=>{
+    if(!el.value||!el.validity.valid)throw Error("Use whole numbers within the stated ranges.");
+    return Number(el.value);
+  };
+  const calculate=btn("Calculate ranking",async()=>{
+    if(busy)return;
+    const controls=Array.from(box.querySelectorAll("input,button"));
+    busy=true;
+    controls.forEach(el=>el.disabled=true);
+    report.textContent="Calculating…";
+    try{
+      const weights={quality:read(quality),support:read(support)};
+      if(!weights.quality&&!weights.support)throw Error("Give at least one criterion a positive weight.");
+      const scores=new Map();
+      for(const row of rows.children){
+        const [id,q,s]=row.querySelectorAll("input"),name=id.value.trim();
+        if(!name||scores.has(name))throw Error("Enter distinct, nonempty option IDs.");
+        scores.set(name,{quality:read(q),support:read(s)});
+      }
+      if(scores.size<2)throw Error("Enter at least two options.");
+      const input={weights,option_scores:Object.fromEntries(scores)};
+      const {ranking}=await run("weigh","rank",input);
+      const {contributions:parts}=await run("weigh","value",input);
+      const {contributions:totals}=await run("weigh","score",input);
+      const list=node("ul");
+      // Bounded integer products share one denominator. Never compare rounded scores.
+      const numerator=id=>scores.get(id).quality*weights.quality+scores.get(id).support*weights.support;
+      let place=1;
+      ranking.forEach((id,i)=>{
+        if(i&&numerator(id)!==numerator(ranking[i-1]))place=i+1;
+        const tied=place<i+1||(i+1<ranking.length&&numerator(id)===numerator(ranking[i+1]));
+        const p=parts[id];
+        list.append(node("li","#"+place+(tied?" (tie)":"")+" · "+id+" · Quality "+p.quality+" + Support "+p.support+" = "+totals[id]));
+      });
+      const transfer=btn("Send ranking to Decide",()=>{if(!busy)rankedDecision(ranking)});
+      report.replaceChildren(node("h4","Weighted scores"),list,transfer);
+    }catch(e){report.replaceChildren(node("p",e.message,"error"))}
+    finally{busy=false;controls.forEach(el=>el.disabled=false)}
+  },"primary");
+  box.append(node("h3","Weigh options"),node("p","Use whole weights from 0 to 100 and scores from 0 to 10. Each contribution is score × weight divided by total weight. Exact ties share a place and appear in ID order."),
+    weights,rows,btn("Add option",()=>addRow("",0,0)),calculate,report);
+  return box;
+}
+function rankedDecision(ranking){
+  const choice=select([["","Choose an action"],...ranking.map((id,i)=>[String(i),"Select "+id]),["wait","Defer"]]);
+  const reason=node("input"),result=node("div",undefined,"result"),form=node("section");
+  result.setAttribute("role","status");
+  const conditions=ranking.map(()=>node("input"));
+  form.append(node("h3","Decide from ranking"),node("p","Enter unresolved conditions to block options. No action is executed."),
+    ...ranking.map((id,i)=>labelled("Condition for "+id,conditions[i])),labelled("Ranked choice",choice),labelled("Decision rationale",reason));
+  form.oninput=()=>result.replaceChildren();
+  const record=btn("Record decision",async()=>{
+    if(busy)return;
+    const controls=[...conditions,choice,reason,record];
+    controls.forEach(el=>el.disabled=true);
+    busy=true;
+    result.textContent="Checking…";
+    try{
+      const rationale=reason.value.trim(),defer=choice.value==="wait";
+      if(!choice.value||!rationale)throw Error("Choose or defer and give a rationale.");
+      const constraints=Object.fromEntries(ranking.map((id,i)=>[id,[conditions[i].value.trim()]]).filter(([,v])=>v[0]));
+      const target=defer?null:ranking[Number(choice.value)];
+      if(!defer&&Object.hasOwn(constraints,target))throw Error("That option is blocked. Choose another or defer.");
+      const options=defer?ranking:[target,...ranking.filter(id=>id!==target)];
+      const data=await run("decide",defer?"defer":"select",{options,constraints,rationale});
+      if(data.decision.option!==target||data.decision.status!==(defer?"deferred":"selected")||data.decision.rationale!==rationale)
+        throw Error("Decision differs from your input.");
+      lastDecision=Object.freeze({...data.decision});
+      result.replaceChildren(node("p","Recorded for Review"),pre(data));
+    }catch(e){result.textContent=e.message}
+    finally{busy=false;controls.forEach(el=>el.disabled=false)}
+  });
+  form.append(record,result);
+  openDemo("decide",undefined,form);
+  choice.focus();
+}
+function renderApp(c,previous,guide){
   panel.replaceChildren(node("h2",c.name),node("p",c.purpose));
-  panel.append(playground(c.name,previous));
+  panel.append(guide||playground(c.name,previous));
   appendThinkLaunch(c);
   if(local){
     if(c.name==="decide")panel.append(btn("Guide a supplier decision",()=>{if(!busy){$("#workflow").click()}}));
+    if(c.name==="weigh")panel.append(weighPanel());
     if(c.name==="compare")panel.append(comparePanel());
     if(c.name==="review")panel.append(reviewPanel());
     if(c.name==="assess")panel.append(assessPanel());
