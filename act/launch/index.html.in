@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Launch · Act</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#f2f5f6;--panel:white;--ink:#182921;--soft:#52645b;--line:#84958f;--accent:#a8ce91;--ring:#126244}
+:root.dark{color-scheme:dark;--bg:#121a18;--panel:#1d2925;--ink:#f3f8f5;--soft:#bfd0c7;--line:#82958b;--ring:#c0edac}
+body{margin:auto;padding:clamp(16px,4vw,52px);max-width:1040px;font:1rem/1.5 system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+header,.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header strong{letter-spacing:.14em;font-size:.8rem}
+header strong:before{content:"";display:inline-block;background:var(--accent);width:14px;height:14px;border-radius:4px;margin-right:10px;vertical-align:middle}
+h1{font-size:clamp(2.3rem,7vw,4rem);margin:24px 0 0;letter-spacing:-.05em;line-height:1.15}
+h2{font-size:1.25rem;margin:0}
+p{color:var(--soft);margin:.55rem 0 1rem}
+main{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;margin:28px 0 16px}
+section{min-width:0;background:var(--panel);padding:clamp(16px,3vw,30px);border-radius:18px;border:1px solid color-mix(in srgb,var(--line) 34%,transparent)}
+button,select{font:inherit;min-height:44px;padding:9px 14px;border:1px solid var(--line);border-radius:10px;color:inherit;background:var(--panel);cursor:pointer}
+button:hover:enabled,select:hover{border-color:var(--ink)}
+button:disabled{opacity:.52;cursor:default}
+:focus-visible{outline:3px solid var(--ring);outline-offset:3px}
+label{font-weight:600;display:block;margin:16px 0 6px}
+select,#apply{width:100%}
+#apply{background:var(--accent);color:#172a19;border:0;font-weight:700}
+#preview{padding:14px;border-left:4px solid var(--accent);background:var(--bg);color:var(--ink)}
+#sessions{display:grid;gap:10px;margin-top:18px}
+#sessions button{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#sessions [aria-current=true]{border:2px solid var(--ring)}
+#sessions span{color:var(--soft)}
+#sessions .active{color:var(--ring);font-weight:bold}
+#status{color:var(--ink)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem}
+summary{cursor:pointer;padding:12px 0}
+@media(max-width:700px){main{grid-template-columns:1fr}}
+</style>
+<header><strong>ANTHRO / ACT</strong><button id="theme" aria-pressed="false">Dark mode</button></header>
+<h1>Launch</h1>
+<p>Simulate app sessions in this tab. No programs run. Reloading clears the session list.</p>
+<main>
+<section aria-labelledby="request">
+<h2 id="request">Session change</h2>
+<label for="app">Application</label><select id="app"></select>
+<p id="purpose"></p>
+<label for="op">Action</label><select id="op" aria-describedby="preview"></select>
+<p id="preview" aria-live="polite"></p>
+<button id="apply">Apply change</button>
+</section>
+<section aria-labelledby="list">
+<div class="row"><h2 id="list">Sessions</h2><button id="undo" disabled>Undo</button></div>
+<p id="status" role="status">No sessions yet. Choose an app to begin.</p>
+<div id="sessions"></div>
+</section>
+</main>
+<details><summary>Preview CLI input and result</summary><pre id="record"></pre></details>
+<script type="application/json" id="model">@@MODEL@@</script>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const model = JSON.parse(byId('model').textContent);
+const app = byId('app'), op = byId('op'), undo = byId('undo');
+const title = s => s[0].toUpperCase() + s.slice(1);
+const historyStack = [];
+let state = {};
+for (const [domain, names] of Object.entries(model.groups)) {
+  const group = document.createElement('optgroup');
+  group.label = title(domain);
+  for (const name of names) group.append(new Option(title(name), name));
+  app.append(group);
+}
+app.value = 'work';
+for (const name of model.operations) op.add(new Option(title(name), name));
+
+function choices(before, id) {
+  const peer = Object.keys(before).find(k => k !== id && before[k] === 'active');
+  const key = (before[id] || 'absent') + '/' + (peer ? 'active' : 'absent');
+  return {peer, rules: model.transitions[key]};
+}
+
+function transition(before, id, action) {
+  if (!Object.hasOwn(model.purposes, id)) return null;
+  const {peer, rules} = choices(before, id);
+  if (!rules || !Object.hasOwn(rules, action)) return null;
+  const next = {...before};
+  const change = rules[action];
+  if (change.work) next[id] = change.work;
+  else delete next[id];
+  if (peer) next[peer] = change.plan;
+  return next;
+}
+
+function preview() {
+  const id = app.value;
+  const next = transition(state, id, op.value);
+  if (!next) return;
+  const changes = [...new Set([...Object.keys(state), id])]
+    .filter(k => state[k] !== next[k])
+    .map(k => title(k) + ' · ' + (state[k] || 'absent') + ' → ' + (next[k] || 'closed'));
+  byId('preview').textContent = changes.join(' / ');
+  byId('apply').textContent = title(op.value) + ' ' + title(id);
+  byId('record').textContent = 'python3 anthro launch ' + op.value + '\n' +
+    JSON.stringify({application_id:id, lifecycle_action:state}) + '\n\nExpected result\n' +
+    JSON.stringify({session_id:id, session_state:next});
+}
+
+function selectApp() {
+  const {rules} = choices(state, app.value);
+  byId('purpose').textContent = model.purposes[app.value];
+  for (const option of op.options) option.disabled = !Object.hasOwn(rules, option.value);
+  op.value = Object.keys(rules)[0];
+  for (const item of byId('sessions').children)
+    item.setAttribute('aria-current', String(item.value === app.value));
+  preview();
+}
+
+function render(message) {
+  const list = byId('sessions');
+  list.replaceChildren();
+  for (const [name, status] of Object.entries(state)) {
+    const item = document.createElement('button');
+    item.value = name;
+    item.textContent = title(name);
+    const badge = document.createElement('span');
+    badge.textContent = status;
+    badge.className = status;
+    item.append(badge);
+    item.onclick = () => { app.value = name; selectApp(); op.focus(); };
+    list.append(item);
+  }
+  if (message) byId('status').textContent = message;
+  undo.disabled = !historyStack.length;
+  selectApp();
+}
+app.onchange = selectApp;
+op.onchange = preview;
+byId('apply').onclick = () => {
+  const next = transition(state, app.value, op.value);
+  if (!next) return;
+  historyStack.push(state);
+  if (historyStack.length > 50) historyStack.shift();
+  state = next;
+  render(byId('preview').textContent);
+  app.focus();
+};
+undo.onclick = () => {
+  if (!historyStack.length) return;
+  state = historyStack.pop();
+  render('Previous session list restored. ' + Object.keys(state).length + ' sessions.');
+  if (undo.disabled) app.focus();
+};
+byId('theme').onclick = event => {
+  event.currentTarget.setAttribute('aria-pressed', String(document.documentElement.classList.toggle('dark')));
+};
+render();
+</script>
+</html>
