@@ -1,0 +1,32 @@
+name: Act Store acceptance
+on:
+  pull_request:
+    paths:
+      - 'act/store/**'
+      - 'tools/store.py'
+      - 'demos/serve.py'
+      - 'tests/act_store.mjs'
+      - 'tools/fields.py'
+      - 'core/taxonomy.json'
+      - 'tests/act_store.py'
+      - '.github/workflows/act-store.yml'
+permissions:
+  contents: read
+jobs:
+  store:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright==1.56.0
+      - run: python -m playwright install --with-deps chromium
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/act_store.mjs
+      - run: python tests/act_store.py
