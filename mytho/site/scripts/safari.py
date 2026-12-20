@@ -1,4 +1,6 @@
 """Exercise the integrated portfolio in the installed macOS Safari browser."""
+import subprocess
+import time
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -6,11 +8,27 @@ from pathlib import Path
 from threading import Thread
 
 from selenium import webdriver
+from selenium.common.exceptions import SessionNotCreatedException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.safari.service import Service
 from selenium.webdriver.support.ui import Select, WebDriverWait
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def start_safari():
+    """Retry only the observed Safari launch timeout, before any validation."""
+    for attempt in (1, 2):
+        service = Service("/usr/bin/safaridriver")
+        try:
+            return webdriver.Safari(service=service)
+        except SessionNotCreatedException as exc:
+            service.stop()
+            if attempt == 2 or "timed out while connecting to a Safari instance" not in exc.msg:
+                raise
+            print("::warning::Safari startup timed out. Retrying once with a fresh driver.", flush=True)
+            subprocess.run(["/usr/bin/open", "-a", "Safari", "about:blank"], check=True, timeout=15)
+            time.sleep(5)
 
 
 def verify(browser, url):
@@ -61,7 +79,7 @@ if __name__ == "__main__":
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         Thread(target=server.serve_forever, daemon=True).start()
         try:
-            with webdriver.Safari(service=Service("/usr/bin/safaridriver")) as driver:
+            with start_safari() as driver:
                 verify(driver, f"http://127.0.0.1:{server.server_port}/site/")
         finally:
             server.shutdown()

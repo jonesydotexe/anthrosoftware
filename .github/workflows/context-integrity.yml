@@ -1,5 +1,6 @@
 name: Context integrity
 on:
+  workflow_call:
   push:
     branches: [dev, 'dev/**']
   pull_request:
