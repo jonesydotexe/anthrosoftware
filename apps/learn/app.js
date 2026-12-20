@@ -1,4 +1,4 @@
-'use strict';
+import {runLocal, downloadFile} from '../express/local.mjs';
 const el = id => document.getElementById(id);
 const cards = el('card');
 const day = el('date');
@@ -64,15 +64,7 @@ async function run(operation) {
   el('session').disabled = true;
   feedback.textContent = 'Working locally…';
   try {
-    const session = await fetch('/demos/session');
-    if (!session.ok) throw Error();
-    const {token} = await session.json();
-    const response = await fetch('/demos/run',{
-      method:'POST',headers:{'Content-Type':'application/json','X-Demo-Token':token},
-      body:JSON.stringify({app:'learn',operation,input})
-    });
-    if (!response.ok) throw Error();
-    const {result} = await response.json();
+    const result = await runLocal({app:'learn',operation,input});
     const reply = result.feedback;
     if (!grading) {
       selectCard();
@@ -123,11 +115,7 @@ el('create').onsubmit = event => {
 
 el('save').onclick = () => {
   const data = JSON.stringify({version:1,cards:deck});
-  const link = document.createElement('a');
-  link.download = 'learn.json';
-  link.href = URL.createObjectURL(new Blob([data],{type:'application/json'}));
-  link.click();
-  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  downloadFile('learn.json',data);
 };
 
 function validDate(value) {

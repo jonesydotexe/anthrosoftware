@@ -1,4 +1,4 @@
-'use strict';
+import {runLocal, downloadFile} from '../express/local.mjs';
 const byId = id => document.getElementById(id);
 const form = document.querySelector('form');
 const statusLine = document.querySelector('[role=status]');
@@ -129,38 +129,22 @@ form.onsubmit = async event => {
   let input;
   try { input = readPlan(); }
   catch (error) { statusLine.textContent = error.message; statusLine.focus(); return; }
-  const body = JSON.stringify({app:'plan',operation,input});
-  if (new Blob([body]).size > 32768) {
-    statusLine.textContent = 'Reduce the plan to fit the 32 KiB request limit.';
-    statusLine.focus();
-    return;
-  }
   const controls = form.querySelector('fieldset');
   controls.disabled = true;
   statusLine.textContent = 'Calculating…';
   try {
-    const session = await fetch('/demos/session');
-    if (!session.ok) throw Error();
-    const {token} = await session.json();
-    const response = await fetch('/demos/run',{
-      method:'POST',body,headers:{'Content-Type':'application/json','X-Demo-Token':token}
-    });
-    if (!response.ok) throw Error();
-    const {result} = await response.json();
+    const result = await runLocal({app:'plan',operation,input});
     render(operation,result);
     snapshot = {version:1,operation,input,result};
     byId('download').disabled = false;
-  } catch {
-    statusLine.textContent = 'Calculation failed. Check the local runner and retry. Tasks are unchanged.';
+  } catch (error) {
+    statusLine.textContent = error instanceof RangeError ? 'Shorten the input to fit the 32 KiB local limit.' :
+      'Calculation failed. Check the local runner and retry. Tasks are unchanged.';
   } finally {
     controls.disabled = false;
     statusLine.focus();
   }
 };
 byId('download').onclick = () => {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'}));
-  link.download = 'plan.json';
-  link.click();
-  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  downloadFile('plan.json',JSON.stringify(snapshot,null,2));
 };
