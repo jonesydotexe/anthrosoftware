@@ -24,3 +24,10 @@ button:enabled:hover {border-color:#512e76;background:#e9e1f3;color:#342046}
 #output,#reader {overflow-wrap:anywhere;white-space:pre-wrap}
 #reader {border-top:2px solid #c2afd6;margin-top:1.25rem}
 #output button {max-width:100%;text-align:left}
+#tasks fieldset {border-top:1px solid #c2afd6;margin-top:1rem;padding:.5rem 0}
+#tasks legend {font-size:1rem;padding-right:.5rem}
+#tasks label {margin:.25rem 0}
+#tasks button {margin:.25rem 0}
+#result,#conflicts {overflow-wrap:anywhere}
+#result li {padding:.45rem 0;border-bottom:1px solid #ddd7e4}
+#conflicts:not(:empty) {padding:.25rem 1rem;background:#fff1de;border-left:4px solid #974000;color:#662b00}

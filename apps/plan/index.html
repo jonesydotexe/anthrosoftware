@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan · AnthroSoftware</title>
+<link rel="stylesheet" href="../express/style.css">
+<script defer src="app.js"></script>
+<header><a href="/demos/">← AnthroSoftware</a><strong>Express / Plan</strong></header>
+<main>
+<h1>Plan</h1>
+<p>Arrange work in minutes. Nothing runs or gets booked. Download your plan before closing the tab.</p>
+<div class="workspace">
+<form autocomplete="off">
+<fieldset>
+<legend>Tasks</legend>
+<p>Use unique names. Separate prerequisite names with commas.</p>
+<div id="tasks"></div>
+<button type="button" id="add">Add task</button>
+<button type="button" id="undo" disabled>Undo removal</button>
+<label for="people">Resources, comma separated</label>
+<input id="people" required value="Ada, Sol">
+<label for="start">Start minute</label>
+<input id="start" type="number" min="0" max="1000000000000" required value="0">
+<label for="deadline">Deadline minute <small>Optional</small></label>
+<input id="deadline" type="number" min="0" max="1000000000000000" value="30">
+<label for="mode">Operation</label>
+<select id="mode">
+<option value="allocate">Allocate · Use all resources</option>
+<option value="schedule">Schedule · First resource only</option>
+<option value="sequence">Sequence · Dependency order</option>
+<option value="prepare">Prepare · Ready tasks</option>
+<option value="intend">Intend · Total effort</option>
+</select>
+<button class="primary">Calculate plan</button>
+</fieldset>
+</form>
+<section aria-labelledby="title">
+<h2 id="title">Preview</h2>
+<p role="status" tabindex="-1">Calculate to preview this expedition example.</p>
+<div id="conflicts"></div>
+<div id="result"></div>
+<button id="download" disabled>Download plan JSON</button>
+<p>Allocation assigns the earliest available resource in dependency order. Other assignments may finish sooner.</p>
+</section>
+</div>
+</main>
+</html>

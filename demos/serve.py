@@ -11,7 +11,7 @@ RUN_LOCK = threading.Lock()
 FILES = {"/demos/": (DEMO / "index.html", "text/html; charset=utf-8"), "/demos/style.css": (DEMO / "style.css", "text/css"), "/demos/app.js": (DEMO / "app.js", "text/javascript"), "/core/taxonomy.json": (ROOT / "core/taxonomy.json", "application/json")}
 FILES["/demos/play.js"] = (DEMO / "play.js", "text/javascript")
 # Explicit shared Express assets. Keep the original Speak stylesheet URL working.
-for app in ("speak", "recall"):
+for app in ("speak", "recall", "plan"):
     directory = ROOT / "apps" / app
     FILES[f"/apps/{app}/"] = (directory / "index.html", "text/html; charset=utf-8")
     FILES[f"/apps/{app}/app.js"] = (directory / "app.js", "text/javascript; charset=utf-8")

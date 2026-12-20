@@ -62,8 +62,8 @@ function renderApp(c,previous){
   panel.replaceChildren(node("h2",c.name),node("p",c.purpose));
   panel.append(playground(c.name,previous));
   appendThinkLaunch(c);
-  if(["speak","recall"].includes(c.name)){
-    const link=node("a",c.name==="speak"?"Open Speak workspace":"Open Recall workspace");
+  if(["speak","recall","plan"].includes(c.name)){
+    const link=node("a","Open "+c.name[0].toUpperCase()+c.name.slice(1)+" workspace");
     link.href="../apps/"+c.name+"/";
     panel.append(link);
   }

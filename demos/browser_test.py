@@ -10,6 +10,69 @@ import threading
 from playwright.sync_api import sync_playwright, expect
 from serve import make_server, ROOT
 
+def check_plan(browser, live):
+    page = browser.new_page(viewport={"width": 360, "height": 800}, has_touch=True)
+    page.set_default_timeout(5000)
+    page.goto(live)
+    expect(page.locator("#connection")).to_have_text("Local engine connected")
+    page.fill("#search", "plan")
+    page.get_by_role("button", name="plan", exact=True).tap()
+    page.get_by_role("link", name="Open Plan workspace").tap()
+    calculate = page.get_by_role("button", name="Calculate plan")
+    result = page.locator("#result")
+    status = page.get_by_role("status")
+    conflicts = page.locator("#conflicts")
+    calculate.tap()
+    expect(result).to_contain_text("Walk · Ada · 15–25 min")
+    expect(conflicts).to_be_empty()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    for op, expected in [("intend", "35 min total effort"), ("prepare", "Ready: Map, Pack"),
+                         ("sequence", "MapPackWalk"), ("schedule", "Walk · Ada · 25–35 min")]:
+        page.select_option("#mode", op)
+        calculate.press("Enter")
+        expect(result).to_contain_text(expected)
+    expect(conflicts).to_contain_text("Walk finishes 5 min late")
+    with page.expect_download() as saved:
+        page.click("#download")
+    record = json.loads(saved.value.path().read_text(encoding="utf-8"))
+    assert record["input"]["tasks"]["Walk"]["after"] == ["Pack", "Map"]
+    assert record["result"]["conflicts"] == [{"task": "Walk", "late_by": 5}]
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.locator("[name=after]").first.fill("Walk")
+    expect(page.locator("#download")).to_be_disabled()
+    expect(result).to_be_empty()
+    calculate.click()
+    expect(conflicts).to_contain_text("dependency cycle: Pack, Walk")
+    expect(result.locator("li")).to_have_count(1)
+    page.locator("[name=after]").first.fill("")
+    page.locator("#tasks button").first.click()
+    calculate.click()
+    expect(status).to_contain_text("missing task Pack")
+    page.click("#undo")
+    page.click("#add")
+    page.locator("[name=task]").last.fill("Pack")
+    calculate.click()
+    expect(status).to_contain_text("unique name")
+    page.locator("[name=task]").last.fill("Return")
+    page.locator("[name=after]").last.fill("Walk")
+    page.locator("[name=minutes]").last.fill("8")
+    page.fill("#people", "Alex")
+    page.fill("#start", "40")
+    calculate.click()
+    expect(status).to_contain_text("Deadline must be")
+    page.fill("#deadline", "83")
+    calculate.click()
+    expect(result).to_contain_text("Return · Alex · 75–83 min")
+    expect(conflicts).to_be_empty()
+    page.route("**/demos/run", lambda route: route.fulfill(status=429))
+    calculate.click()
+    expect(status).to_contain_text("Calculation failed")
+    expect(page.locator("[name=task]").last).to_have_value("Return")
+    expect(page.locator("#download")).to_be_disabled()
+    page.close()
+    print("Plan passed five operations, edits, conflicts, undo, keyboard, touch and export")
+
+
 def check_recall(browser, live):
     page = browser.new_page(viewport={"width": 360, "height": 800}, has_touch=True)
     page.goto(live)
@@ -250,6 +313,7 @@ with tempfile.TemporaryDirectory() as tmp:
             assert not errors, errors
             check_speak(browser, live)
             check_recall(browser, live)
+            check_plan(browser, live)
             browser.close()
             print("Browser: static navigation, 25 entries, real Choice outcomes, Think JSON, reset/errors, keyboard and responsive viewports passed")
     finally:
