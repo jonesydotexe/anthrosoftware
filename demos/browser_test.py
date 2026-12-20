@@ -102,6 +102,24 @@ with tempfile.TemporaryDirectory() as tmp:
             page.locator("#search").fill("")
             page.get_by_role("button", name="Dark mode").click()
             expect(page.locator("body")).to_have_class("dark")
+            page.set_viewport_size({"width":390,"height":844})
+            page.get_by_role("button", name="portray", exact=True).click()
+            page.get_by_label("Operation", exact=True).select_option("draw")
+            source = '{"scene":{"places":[{"id":"a","name":"<b>Sea</b>"},{"id":"b"},{"id":"c"}],"links":[["a","b"]]}}'
+            page.get_by_label("JSON input").fill(source)
+            page.get_by_role("button", name="Run operation").click()
+            preview = page.locator(".map-preview")
+            expect(preview.locator("circle")).to_have_count(3)
+            expect(preview.locator("line")).to_have_count(1)
+            expect(preview.locator("li").first).to_have_text("<b>Sea</b> · Links to 2")
+            expect(preview.locator("li").last).to_contain_text("Isolated")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            page.get_by_label("JSON input").fill("{}")
+            with page.expect_download() as download:
+                page.get_by_role("button", name="Save input JSON").click()
+            assert download.value.path().read_text() == source + "\n"
+            page.get_by_role("button", name="Reset example").click()
+            expect(preview).to_have_count(0)
             for width, height in [(390, 844), (768, 1024), (1440, 1000)]:
                 page.set_viewport_size({"width": width, "height": height})
                 page.get_by_role("button", name="Choice · decision workflow").click()

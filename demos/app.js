@@ -39,6 +39,45 @@ function matrix(){
   }
   $("#workflow").setAttribute("aria-pressed",String(selection==="choice"));
 }
+// Consume Portray's coordinates directly. The list remains usable at small widths.
+function drawPreview({lines,labels},source){
+  const section=node("section",undefined,"map-preview");
+  const shape=(tag,attrs)=>{
+    const el=document.createElementNS("http://www.w3.org/2000/svg",tag);
+    for(const [key,value] of Object.entries(attrs))el.setAttribute(key,value);
+    return el;
+  };
+  const width=Math.max(...labels.map(l=>l.at[0]))+80;
+  const height=Math.max(...labels.map(l=>l.at[1]))+40;
+  const svg=shape("svg",{viewBox:`0 0 ${width} ${height}`,width,"aria-hidden":"true"});
+  const index=new Map(labels.map(({at},i)=>[at.join(),i]));
+  const exits=labels.map(()=>[]);
+  for(const [a,b] of lines){
+    const i=index.get(a.join()),j=index.get(b.join());
+    exits[i].push(j+1);
+    exits[j].push(i+1);
+    svg.append(shape("line",{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:"currentColor","stroke-width":3}));
+  }
+  const key=node("ol");
+  labels.forEach(({at:[x,y],text},i)=>{
+    const number=shape("text",{x,y:y+7,"text-anchor":"middle",fill:"#22262c","font-size":21});
+    number.textContent=i+1;
+    svg.append(shape("circle",{cx:x,cy:y,r:24,fill:"#e1b68c",stroke:"currentColor"}),number);
+    const item=node("li");
+    item.append(node("strong",text),exits[i].length?" · Links to "+exits[i].join(", "):" · Isolated");
+    key.append(item);
+  });
+  const save=btn("Save input JSON",()=>{
+    const link=node("a");
+    link.href=URL.createObjectURL(new Blob([source,"\n"],{type:"application/json"}));
+    link.download="portray-draw.json";
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  });
+  section.append(node("h3","Scene map"),svg,key,save);
+  return section;
+}
+
 function renderApp(c){
   if(!local){renderCatalog(c);return}
   panel.replaceChildren(node("h2",c.name),node("p",c.purpose));
@@ -51,7 +90,12 @@ function renderApp(c){
   op.onchange=load;
   const execute=btn("Run operation",async()=>{
     if(busy)return;busy=true;execute.disabled=true;op.disabled=true;editor.disabled=true;output.replaceChildren(node("p","Executing original Python engine…"));
-    try{const input=JSON.parse(editor.value);last=await run(c.name,op.value,input);output.replaceChildren(node("h3","Engine result"),pre(last),node("p","Executed locally via anthro "+c.name+" "+op.value,"hint"))}
+    try{
+      const source=editor.value;
+      last=await run(c.name,op.value,JSON.parse(source));
+      output.replaceChildren(node("h3","Engine result"),pre(last),node("p","Executed locally via anthro "+c.name+" "+op.value,"hint"))
+      if(c.name==="portray" && op.value==="draw")output.prepend(drawPreview(last.representation,source));
+    }
     catch(e){last=null;output.replaceChildren(node("p",e.message,"error"))}
     finally{busy=false;execute.disabled=false;op.disabled=false;editor.disabled=false}
   },"primary");
