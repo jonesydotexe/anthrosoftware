@@ -26,3 +26,5 @@ jobs:
         run: |
           node --check demos/app.js
           python3 demos/browser_test.py
+      - name: Check staged Pages routes and file exclusions
+        run: python3 tests/pages_browser.py
