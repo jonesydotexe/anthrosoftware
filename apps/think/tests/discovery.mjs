@@ -35,3 +35,6 @@ rows[0].links.push('z-d');
 assert.deepEqual(catalogue(rows).search('',{source:'z-a',mode:'mentions'}).map(r=>r.id),['z-e']);
 assert.deepEqual(catalogue([]).search(''),[]);
 console.log('PASS discovery, Unicode tags, fuzzy ranking, mentions, cycles, filtering and read-only search');
+const tie=catalogue([make('a','Renamed'),make('b','Beta\nRenamed #study')]);
+assert.deepEqual(tie.search('renmaed').map(n=>n.id),['z-a','z-b']);
+console.log('PASS fuzzy title precedes fuzzy body reference');

@@ -21,6 +21,7 @@ function match(term,row){
  if(row.title.startsWith(term))return 70;
  if(row.title.includes(term))return 50;
  if(row.body.includes(term)||row.id.includes(term))return 30;
+ if(row.titleTokens.some(word=>close(term,word)))return 25;
  if(row.tokens.some(word=>close(term,word)))return 20;
  let at=0;
  for(const ch of term){
@@ -34,7 +35,7 @@ export function catalogue(notes){
  const {backlinks,orphans}=indexNotes(notes);
  const rows=new Map(notes.map(note=>{
   const name=noteName(note),tokens=words(note.text);
-  return [note.id,{id:note.id,name,title:fold(name),body:fold(note.text),tokens,
+  return [note.id,{id:note.id,name,title:fold(name),titleTokens:words(name),body:fold(note.text),tokens,
    tags:tags(note.text),terms:new Set(tokens.filter(w=>w.length>=4)),
    neighbours:new Set([...note.links,...backlinks.get(note.id)])}];
  }));
