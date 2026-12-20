@@ -41,9 +41,10 @@ try {
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Imported 2 nodes'));
   // The view frame is independent of the imported coordinates. Centre the actual
   // occupied bounds on both large and narrow viewports; preserve exact export data.
-  for (const width of [1440,390]) {
-    await page.setViewportSize({width,height:900});
-    await page.getByRole('button',{name:'Fit map',exact:true}).click();
+  for (const [width,height,explicit] of [[1440,900],[390,844],[844,390],[320,640],[1440,900,true],[390,900,true]]) {
+    await page.setViewportSize({width,height});
+    if(explicit)await page.getByRole('button',{name:'Fit map',exact:true}).click();
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
     const centre=await page.locator('.map-viewport').evaluate(v=>{
       const r=v.getBoundingClientRect(),cards=[...v.querySelectorAll('.map-card')].map(c=>c.getBoundingClientRect());
       const l=Math.min(...cards.map(c=>c.left)),t=Math.min(...cards.map(c=>c.top)),rr=Math.max(...cards.map(c=>c.right)),b=Math.max(...cards.map(c=>c.bottom));
@@ -56,6 +57,24 @@ try {
   assert.deepEqual(restored,raw);
   await page.locator('#canvas-file').setInputFiles({name:'bad.canvas',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({nodes:raw.nodes,edges:[{id:'bad',fromNode:'custom-a',toNode:'missing'}]}))});
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Import failed'));assert.equal(await page.locator('#mapview .map-card').count(),2);
+  await page.evaluate(()=>localStorage.setItem('think.reasoning.v1','{broken'));
+  await page.reload();
+  const warning=page.getByRole('alert').filter({hasText:'original is protected'});
+  await warning.waitFor({state:'visible'});
+  await page.keyboard.press('Control+s');
+  await page.locator('#save').click();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('think.reasoning.v1')),'{broken');
+  const original=page.waitForEvent('download');
+  await warning.getByText('Download original save').click();
+  assert.equal(await readFile(await (await original).path(),'utf8'),'{broken');
+  await page.locator('#example').click();
+  await warning.getByText('Back up original and save current workspace').click();
+  await warning.waitFor({state:'detached'});
+  assert(await page.evaluate(()=>Object.keys(localStorage).some(key=>
+    key.startsWith('think.reasoning.v1.recovery.')&&localStorage.getItem(key)==='{broken')));
+  await page.reload();
+  assert.equal(await page.getByRole('alert').count(),0);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('think.reasoning.v1')).alternatives.length),3);
   assert.deepEqual(errors,[]);
   console.log('Browser checks passed: editing, drag, persistence, nested inquiry, Canvas import/export, invalid input and runtime errors.');
 } finally {
