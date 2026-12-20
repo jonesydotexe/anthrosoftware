@@ -101,6 +101,7 @@ function renderApp(c){
   if(!local){renderCatalog(c);return}
   panel.replaceChildren(node("h2",c.name),node("p",c.purpose));
   appendThinkLaunch(c);
+  if(c.name==="decide")panel.append(btn("Guide a supplier decision",()=>{if(!busy){selection="choice";renderChoice();matrix()}}),node("h3","Individual operations"));
   if(c.name==="assess")panel.append(assessPanel(),node("h3","Individual operations"));
   const op=select(c.operations.map(o=>[o,o]));op.setAttribute("aria-label","Operation");
   const editor=node("textarea");editor.setAttribute("aria-label","JSON input");editor.spellcheck=false;
@@ -131,13 +132,14 @@ function renderChoice(){
     for(let [key,input] of Object.entries(rec)){input.setAttribute("aria-label",name+" "+key);const cell=node("td");cell.append(input);row.append(cell)}tbody.append(row);suppliers[name]=rec;
   }
   table.append(tbody);const tablewrap=node("div",undefined,"tablewrap");tablewrap.append(table);inputBox.append(tablewrap,node("p","Leave delivery blank when evidence is unavailable. A measured failure and an unknown are distinct.","hint"));
-  const limit=number(5,0,365),actual=select([["selected","Selected supplier"],["A","Supplier A"],["B","Supplier B"],["none","No supplier"],["unknown","Unknown"]]),goal=select([["true","Goal met"],["false","Goal missed"],["unknown","Unknown"]]);
-  const more=node("div",undefined,"grid2");more.append(labelled("Maximum delivery days",limit),labelled("Reported actual supplier",actual),labelled("Reported outcome",goal));inputBox.append(more);
+  const limit=number(5,0,365);
+  inputBox.append(labelled("Maximum delivery days",limit));
+  inputBox.oninput=()=>output.replaceChildren();
   const controls=node("div",undefined,"controls"),output=node("div",undefined,"result");output.setAttribute("aria-live","polite");
   const step=(label,content)=>{let d=node("div",undefined,"step");d.append(node("strong",label),node("span",content));return d};
   const read=(el,allowBlank=false)=>{if(allowBlank&&el.value==="")return null;if(el.value===""||!Number.isInteger(Number(el.value))||Number(el.value)<Number(el.min)||Number(el.value)>Number(el.max))throw Error("Enter a valid number for each required field.");return Number(el.value)};
   const execute=btn("Run decision workflow",async()=>{
-    if(busy)return;busy=true;execute.disabled=true;const fields=Array.from(inputBox.querySelectorAll("input, select"));fields.forEach(x=>x.disabled=true);output.replaceChildren(node("p","Executing the five engines…"));
+    if(busy)return;busy=true;execute.disabled=true;const fields=Array.from(inputBox.querySelectorAll("input, select"));fields.forEach(x=>x.disabled=true);output.replaceChildren(node("p","Checking eligibility…"));
     try{
       const weights={quality:read(quality),support:read(support)},option_scores={},days={};
       for(const [k,s] of Object.entries(suppliers)){option_scores[k]={quality:read(s.quality),support:read(s.support)};days[k]=[read(s.days,true)]}
@@ -152,17 +154,53 @@ function renderChoice(){
         evaluations[k]=evaluated;
         if(evaluated.findings.status!=="pass")constraints[k]=[evaluated.findings.status];
       }
-      const decision=await run("decide","select",{options:ranked.ranking,constraints});
-      const outcome={};if(actual.value!=="unknown")outcome.option=actual.value==="selected"?decision.decision.option:actual.value==="none"?null:actual.value;
-      if(goal.value!=="unknown")outcome.goal_met=goal.value==="true";
-      const review=await run("review","reconsider",{decision:decision.decision,outcome});
+      const eligible=ranked.ranking.filter(k=>!constraints[k]);
+      const choice=select([["","Choose an action"],...eligible.map(k=>[k,"Select supplier "+k]),["defer","Defer"]]);
+      const reason=node("input");
+      const actual=select([["unknown","Unknown"],["A","Supplier A"],["B","Supplier B"],["none","No supplier"]]);
+      const goal=select([["unknown","Unknown"],["true","Goal met"],["false","Goal missed"]]);
+      const form=node("div",undefined,"grid2"), result=node("div");
+      form.append(labelled("Your decision",choice),labelled("Rationale",reason),
+        labelled("Reported actual supplier",actual),labelled("Reported outcome",goal));
+      form.oninput=()=>result.replaceChildren();
+      const submit=btn("Send decision to Review",async()=>{
+        if(busy)return;
+        const target=choice.value, rationale=reason.value.trim();
+        if(!target||!rationale){
+          result.textContent="Select an eligible supplier or defer and enter a rationale.";
+          (target?reason:choice).focus();
+          return;
+        }
+        const defer=target==="defer";
+        const lock=[...fields,choice,reason,actual,goal,submit,execute];
+        busy=true;
+        lock.forEach(el=>el.disabled=true);
+        result.textContent="Reviewing…";
+        try{
+          if(!defer&&!eligible.includes(target))throw Error("Choose an eligible supplier.");
+          // Select takes an ordered list. Preserve every constraint and forbid fallback.
+          const options=defer?ranked.ranking:[target,...ranked.ranking.filter(k=>k!==target)];
+          const decision=await run("decide",defer?"defer":"select",{options,constraints,rationale});
+          const record=decision.decision;
+          if(record.option!==(defer?null:target)||record.status!==(defer?"deferred":"selected")||record.rationale!==rationale)
+            throw Error("Decision differs from your input. Review cancelled.");
+          const outcome={};
+          if(actual.value!=="unknown")outcome.option=actual.value==="none"?null:actual.value;
+          if(goal.value!=="unknown")outcome.goal_met=goal.value==="true";
+          const review=await run("review","reconsider",{decision:record,outcome});
+          const details=node("details");
+          details.append(node("summary","Inspect all engine outputs"),pre({ranked,scored,matched,evaluations,decision,outcome,review}));
+          result.replaceChildren(node("div",defer?"Deferred":"Supplier "+target,"outcome"),
+            step("Decide",record.rationale),step("Review",review.recommendations.next.replaceAll("_"," ")),details);
+        }catch(e){result.textContent=e.message}
+        finally{busy=false;lock.forEach(el=>el.disabled=false)}
+      },"primary");
       const steps=node("div",undefined,"steps");
-      steps.append(step("Weigh",ranked.ranking.map(k=>k+" · "+scored.contributions[k]).join("  →  ")),
+      steps.append(step("Weigh",ranked.ranking.join(" → ")),
         step("Compare",matched.matches.join(", ")+" matched to delivery records"),
-        step("Assess",Object.entries(evaluations).map(([k,v])=>k+": "+v.findings.status).join(" · ")),
-        step("Decide",decision.decision.rationale),step("Review",review.recommendations.next.replaceAll("_"," ")));
-      const details=node("details");details.append(node("summary","Inspect all engine outputs"),pre({ranked,scored,matched,evaluations,decision,review}));
-      output.replaceChildren(node("p","Decision"),node("div",decision.decision.option?"Supplier "+decision.decision.option:"Deferred","outcome"),steps,details);
+        step("Assess",ranked.ranking.map(k=>k+": "+(constraints[k]?"blocked ("+constraints[k][0]+")":"eligible")).join(" · ")));
+      output.replaceChildren(steps,node("h3",eligible.length?"Suggested supplier "+eligible[0]:"All blocked · defer only"),
+        node("p","Choose explicitly. Leave unobserved outcomes unknown. No order will be placed."),form,submit,result);
     }catch(e){output.replaceChildren(node("p",e.message,"error"))}
     finally{busy=false;execute.disabled=false;fields.forEach(x=>x.disabled=false)}
   },"primary");

@@ -7,7 +7,7 @@ Baseline dev 7ed38bc, shared with main at audit. The provisional taxonomy remain
 | [assess](assess.md) | observe, identify, measure, estimate, evaluate | M2 | evaluate delivery days | Guided checks added here, whole numbers only |
 | [weigh](weigh.md) | value, prioritise, balance, rank, score | M2 | rank and score two suppliers | Expose contributions and ties for arbitrary options |
 | [compare](compare.md) | match, contrast, distinguish, test, eliminate | M2 | match supplier IDs | Show keyed record changes beyond matches |
-| [decide](decide.md) | select, accept, reject, commit, defer | M2 | select first eligible or defer | Capture explicit human choice and reasons |
+| [decide](decide.md) | select, accept, reject, commit, defer | M2 | guided selection or deferral | Two suppliers only |
 | [review](review.md) | check, reflect, revise, confirm, reconsider | M2 | compare decision to reported outcome | Explain conflicts and missing outcomes separately |
 
 All five have zero declared application dependencies. Each runs through anthro, tools/streams.py and its own Python 3.11+ standard library module. Optional transfers include ranking to options and decision to review. The local runner uses loopback HTTP, a session token and CLI subprocesses. Public demos list operations only. Local users can edit JSON, reset and copy results. Choice models synthetic suppliers and must not be treated as approval to act.
@@ -20,7 +20,7 @@ The existing browser JSON path uses JavaScript numbers and can round precise inp
 
 ## Proposed order
 
-1. JUDGE-002 Decide. Separate suggestion from explicit selection or deferral. Retain constraints and rationale. Test blocked choices and pass the record to Review.
+1. JUDGE-002 Decide. Guided implementation in this draft, see below.
 2. JUDGE-003 Review. Accept a prior record and observed outcome. Test contradictory, incomplete and deferred cases without modifying the original.
 3. JUDGE-004 Compare. Align two sets by key. Test additions, removals, changed fields and duplicate keys.
 4. JUDGE-005 Weigh. Show criterion contributions, exact ties and weight changes. Send ranking only on request.
@@ -35,3 +35,18 @@ Reproduce with `python3 tests/portfolio.py --replay`, each `python3 tests/APP.py
 - Security — Review the loopback boundary before adding persistent or imported decision records.
 
 Route evidence verification and inference to Know, deliberation to Express, hypothetical generation to Imagine and separately authorised execution to Act. No downstream tool is invoked automatically.
+
+## JUDGE-002 · Guided Decide
+
+In the local runner open Decide → Guide a supplier decision, or start in Choice.
+Run the workflow to see the ranking and eligibility. Delivery over the limit
+or missing delivery evidence blocks that supplier. The first eligible supplier
+is a suggestion only. Select any eligible supplier or explicitly defer, enter
+a rationale and send to Review. Editing evidence clears the draft. Reported
+outcomes start unknown and are independent of the decision.
+
+The guide puts the human target first for select, retains all constraints
+and checks the returned target, status and rationale before handing off.
+Defer keeps the ranking and has a null target. Review receives the exact
+decision and reported outcome. Inspect the engine outputs for unresolved
+conditions. No external action or persistent record is created.

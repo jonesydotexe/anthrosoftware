@@ -71,19 +71,58 @@ with tempfile.TemporaryDirectory() as tmp:
             page.goto(live)
             expect(page.locator("#connection")).to_have_text("Local engine connected")
             expect(page.locator(".apps button")).to_have_count(25)
-            page.get_by_role("button", name="Run decision workflow").click()
-            expect(page.locator(".outcome")).to_have_text("Supplier A")
+            page.get_by_role("button", name="decide", exact=True).click()
+            page.get_by_role("button", name="Guide a supplier decision").click()
+            calculate = page.get_by_role("button", name="Run decision workflow")
+            choice = page.get_by_label("Your decision")
+            reason = page.get_by_label("Rationale", exact=True)
+            send = page.get_by_role("button", name="Send decision to Review")
+            calls = []
+            page.on("request", lambda r: calls.append(r.post_data_json) if r.url.endswith("/run") else None)
+
+            def decide(target, expected):
+                choice.select_option(target)
+                reason.fill("  Human preference  ")
+                send.click()
+                expect(page.locator(".outcome")).to_have_text(expected)
+                assert calls[-1]["app"] == "review"
+                assert calls[-1]["input"]["decision"] == {
+                    "status": "deferred" if target == "defer" else "selected",
+                    "option": None if target == "defer" else target,
+                    "rationale": "Human preference"}
+
+            calculate.click()
+            expect(choice).to_have_value("")
+            send.click()
+            expect(reason).to_be_enabled()
+            choice.select_option("B")
+            reason.fill("   ")
+            send.click()
+            expect(reason).to_be_focused()
+            assert not any(c["app"] in ("decide", "review") for c in calls)
+            decide("B", "Supplier B")
+            assert calls[-1]["input"]["outcome"] == {}
             expect(page.locator(".step")).to_have_count(5)
+            page.get_by_label("Reported actual supplier").select_option("A")
+            expect(page.locator(".outcome")).to_have_count(0)
+            decide("defer", "Deferred")
+            expect(page.locator(".step").last).to_contain_text("reopen")
             page.get_by_label("A days", exact=True).fill("6")
-            page.get_by_role("button", name="Run decision workflow").click()
-            expect(page.locator(".outcome")).to_have_text("Supplier B")
+            expect(choice).to_have_count(0)
+            calculate.click()
+            expect(choice.locator("option")).to_have_count(3)
+            expect(choice.locator('[value="A"]')).to_have_count(0)
+            decide("B", "Supplier B")
+            assert "A" in calls[-2]["input"]["constraints"]
             page.get_by_label("B days", exact=True).fill("6")
-            page.get_by_role("button", name="Run decision workflow").click()
-            expect(page.locator(".outcome")).to_have_text("Deferred")
+            calculate.click()
+            expect(choice.locator("option")).to_have_count(2)
+            decide("defer", "Deferred")
             page.get_by_role("button", name="Reset scenario").click()
             page.get_by_label("A days", exact=True).fill("")
-            page.get_by_role("button", name="Run decision workflow").click()
-            expect(page.locator(".outcome")).to_have_text("Supplier B")
+            calculate.click()
+            decide("B", "Supplier B")
+            assert calls[-2]["input"]["constraints"] == {"A": ["unknown"]}
             page.get_by_role("button", name="think", exact=True).click()
             check_think_launch()
             page.get_by_label("Operation", exact=True).select_option("understand")
@@ -129,7 +168,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 page.set_viewport_size({"width": width, "height": height})
                 page.get_by_role("button", name="Choice · decision workflow").click()
                 page.get_by_role("button", name="Run decision workflow").click()
-                expect(page.locator(".outcome")).to_have_text("Supplier A")
+                decide("A", "Supplier A")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert not errors, errors
             browser.close()
