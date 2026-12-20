@@ -120,6 +120,36 @@ with tempfile.TemporaryDirectory() as tmp:
             assert download.value.path().read_text() == source + "\n"
             page.get_by_role("button", name="Reset example").click()
             expect(preview).to_have_count(0)
+            page.get_by_role("button", name="simulate", exact=True).click()
+            page.get_by_label("Operation", exact=True).select_option("experiment")
+            editor = page.get_by_label("JSON input")
+            original = editor.input_value()
+            for key, value in [("initial","5"), ("runs","2"), ("seed","7"), ("steps","3"),
+                               ("noise","0"), ("Deltas (comma-separated)","-1, 2")]:
+                page.get_by_label(key, exact=True).fill(value)
+            run = page.get_by_role("button", name="Run operation")
+            run.press("Enter")
+            comparison = page.locator(".simulation")
+            expect(comparison).to_contain_text("Synthetic outcome")
+            expect(comparison).to_contain_text("Seeds · 7, 8")
+            expect(comparison.locator("td")).to_have_text(["-1","2","2","2, 2","2","11","11","11, 11"])
+            expect(editor).to_have_value(original)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            history = page.locator(".result pre").inner_text()
+            editor.fill("{}")
+            for kind in ["original","replay"]:
+                with page.expect_download() as download:
+                    page.get_by_role("button", name=f"Save {kind} JSON").click()
+                saved = download.value.path().read_text()
+                if kind == "original":
+                    assert saved == original
+            page.get_by_label("runs", exact=True).fill("33")
+            run.click()
+            expect(page.locator(".result .error")).to_be_visible()
+            page.get_by_role("button", name="Reset example").click()
+            editor.fill(saved)
+            run.click()
+            expect(page.locator(".result pre")).to_have_text(history)
             for width, height in [(390, 844), (768, 1024), (1440, 1000)]:
                 page.set_viewport_size({"width": width, "height": height})
                 page.get_by_role("button", name="Choice · decision workflow").click()

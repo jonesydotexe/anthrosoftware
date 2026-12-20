@@ -78,6 +78,68 @@ function drawPreview({lines,labels},source){
   return section;
 }
 
+function scenarioControls(){
+  const box=node("fieldset"), grid=node("div",undefined,"grid2");
+  box.append(node("legend","Experiment overrides"),node("p","Leave blank to use the JSON below. Overrides apply to a copy. Each delta uses the same sequence of seeds."),grid);
+  const limit=1e12;
+  const fields={
+    initial:number("",-limit,limit), seed:number("",-limit,limit),
+    steps:number("",1,256), runs:number("",1,32), noise:number("",0,limit)
+  };
+  for(const [key,input] of Object.entries(fields))grid.append(labelled(key,input));
+  const rates=node("input");
+  rates.placeholder="-1, 1";
+  grid.append(labelled("Deltas (comma-separated)",rates));
+  function apply(input){
+    for(const [key,field] of Object.entries(fields)){
+      if(!field.reportValidity())throw Error("Check "+key+" and enter a whole number in range.");
+      if(field.value==="")continue;
+      const target=key==="initial"?input.model:key==="seed"?input:(input.parameters??={});
+      target[key]=field.valueAsNumber;
+    }
+    if(rates.value.trim()){
+      const parts=rates.value.split(",").map(s=>s.trim());
+      if(parts.length>16 || parts.some(s=>!/^[-+]?\d+$/.test(s)||Math.abs(Number(s))>limit)
+          || new Set(parts.map(Number)).size<2)throw Error("Enter 2–16 integer deltas with at least two distinct values.");
+      (input.parameters??={}).deltas=parts.map(Number);
+    }
+    return input;
+  }
+  return {box,apply};
+}
+
+function scenarioResult(operation,result,source,input){
+  const section=node("section",undefined,"simulation");
+  section.append(node("h3","Synthetic outcome · "+operation),node("p","Last successful run. These values are simulated, not observations."));
+  if(result.state_history){
+    const table=node("table"),row=table.insertRow();
+    table.createCaption().textContent="Synthetic final values by delta";
+    for(const title of ["Delta","Min","Max","Finals in seed order"])row.append(node("th",title));
+    for(const item of result.outcome_summary){
+      const line=table.insertRow();
+      for(const value of [item.delta,item.min,item.max,item.finals.join(", ")])line.append(node("td",value));
+    }
+    const wrap=node("div",undefined,"tablewrap");
+    wrap.tabIndex=0;
+    wrap.append(table);
+    const runs=result.outcome_summary[0].finals.length;
+    section.append(node("p","Seeds · "+result.state_history.slice(0,runs).map(h=>h.seed).join(", ")),wrap);
+  }
+  const controls=node("div",undefined,"controls");
+  function save(label,kind,text){
+    return btn(label,()=>{
+      const a=node("a");
+      a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));
+      a.download="simulate-"+operation+"-"+kind+".json";
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    });
+  }
+  controls.append(save("Save original JSON","source",source),save("Save replay JSON","replay",JSON.stringify(input,null,2)));
+  section.append(controls);
+  return section;
+}
+
 function renderApp(c){
   if(!local){renderCatalog(c);return}
   panel.replaceChildren(node("h2",c.name),node("p",c.purpose));
@@ -85,24 +147,33 @@ function renderApp(c){
   const op=select(c.operations.map(o=>[o,o]));op.setAttribute("aria-label","Operation");
   const editor=node("textarea");editor.setAttribute("aria-label","JSON input");editor.spellcheck=false;
   const output=node("div");output.className="result";output.setAttribute("aria-live","polite");
-  let last=null;
-  const load=()=>{editor.value=JSON.stringify(fixtures[c.name+" "+op.value],null,2);output.replaceChildren(node("p","Run the operation to see the engine result."));last=null};
+  const simulation=c.name==="simulate", options=node("div");
+  let last=null, scenario;
+  const load=()=>{
+    scenario=simulation && op.value==="experiment"?scenarioControls():null;
+    options.replaceChildren(...(scenario?[scenario.box]:[]));
+    editor.value=JSON.stringify(fixtures[c.name+" "+op.value],null,2);output.replaceChildren(node("p","Run the operation to see the engine result."));last=null};
   op.onchange=load;
   const execute=btn("Run operation",async()=>{
     if(busy)return;busy=true;execute.disabled=true;op.disabled=true;editor.disabled=true;output.replaceChildren(node("p","Executing original Python engine…"));
     try{
       const source=editor.value;
-      last=await run(c.name,op.value,JSON.parse(source));
-      output.replaceChildren(node("h3","Engine result"),pre(last),node("p","Executed locally via anthro "+c.name+" "+op.value,"hint"))
+      const original=JSON.parse(source);
+      const input=scenario?scenario.apply(original):original;
+      if(scenario)scenario.box.disabled=true;
+      const result=await run(c.name,op.value,input);
+      last=simulation?{synthetic:true,operation:op.value,source,input,result}:result;
+      output.replaceChildren(node("h3","Engine result"),pre(result),node("p","Executed locally via anthro "+c.name+" "+op.value,"hint"))
+      if(simulation)output.prepend(scenarioResult(op.value,result,source,input));
       if(c.name==="portray" && op.value==="draw")output.prepend(drawPreview(last.representation,source));
     }
     catch(e){last=null;output.replaceChildren(node("p",e.message,"error"))}
-    finally{busy=false;execute.disabled=false;op.disabled=false;editor.disabled=false}
+    finally{if(scenario)scenario.box.disabled=false;busy=false;execute.disabled=false;op.disabled=false;editor.disabled=false}
   },"primary");
   const reset=btn("Reset example",()=>{if(!busy)load()});
   const copy=btn("Copy result",async()=>{if(last===null)return;try{await navigator.clipboard.writeText(JSON.stringify(last,null,2));copy.textContent="Copied";setTimeout(()=>copy.textContent="Copy result",1500)}catch{copy.textContent="Clipboard unavailable"}});
   const controls=node("div",undefined,"controls");controls.append(execute,reset,copy);
-  panel.append(labelled("Operation",op),node("label","Input · editable JSON","input-label"),editor,controls,output);load();
+  panel.append(labelled("Operation",op),node("label","Input · editable JSON","input-label"),editor,options,controls,output);load();
 }
 function renderChoice(){
   if(!local){renderCatalog(null);return}

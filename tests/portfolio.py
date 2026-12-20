@@ -43,6 +43,13 @@ repeated = dict(sim, seed=4, parameters={"runs": 2, "noise": 3})
 trials = call("simulate repeat", repeated)
 assert trials == call("simulate repeat", repeated) and len(trials["state_history"]) == 2
 assert len(call("simulate experiment", vary)["state_history"]) == 6
+paired = dict(sim, seed=-5, parameters={"steps": 8, "noise": 4, "runs": 3, "deltas": [-2, 3]})
+experiment = call("simulate experiment", paired)
+assert experiment == call("simulate experiment", paired)
+histories = experiment["state_history"]
+assert [h["seed"] for h in histories] == [-5, -4, -3] * 2
+for left, right in zip(histories[:3], histories[3:]):
+    assert [b-a for a,b in zip(left["values"], right["values"])] == [5*i for i in range(9)]
 
 world = commands["create"]("build", {"brief": "Port", "constraints": {"names": ["Sea", "Hill"]}})
 scene = {"scene": dict(world, path=["p1", "p2"])}

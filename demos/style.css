@@ -4,3 +4,4 @@
 .domain[data-domain=judge]{--domain:#ef9999}.domain[data-domain=imagine]{--domain:#e1b68c}.domain[data-domain=act]{--domain:#a8ce91}.domain[data-domain=know]{--domain:#8da8e8}.domain[data-domain=express]{--domain:#c2afd6}
 .map-preview svg{display:block;max-width:100%;height:auto;margin:auto}
 .map-preview li{overflow-wrap:anywhere}
+fieldset,.simulation{min-width:0;overflow-wrap:anywhere}.simulation table{min-width:0}.simulation td{vertical-align:top}

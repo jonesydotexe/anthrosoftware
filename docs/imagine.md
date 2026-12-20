@@ -119,3 +119,20 @@ tests/portfolio.py. Invalid records exit 3 without emitting a result.
 - Operations — Confirm single-run repeat and experiment semantics. Their results
   can coincide with predict and vary. Preserve allowed run counts pending review.
 - ROSE — Review vocabulary mappings only after ownership decisions. No aliases added.
+
+## IMAGINE-002 · Local scenario comparison
+
+Run `python3 demos/serve.py`, open Simulate and select experiment.
+The JSON is the source. Optional integer fields override a parsed copy only.
+Try initial 5, steps 3, noise 0, seed 7, runs 2 and deltas -1, 2.
+The synthetic finals are 2 and 11 respectively for both seeds. With noise,
+each delta receives identical draws for the same seed and step count.
+Min and max describe the sampled finals only. No ranking or recommendation
+is made. The experiment uses the delta list in place of the model delta.
+
+Save original JSON retains the submitted editor text. Save replay JSON
+captures the effective input. Reset the example to clear overrides, paste
+the replay into the same operation and run on the same engine version.
+Copy result includes the synthetic flag, operation, source, input and result.
+Save before another run, reset or navigation clears the displayed result.
+No persistent history or changes to the CLI contract.
