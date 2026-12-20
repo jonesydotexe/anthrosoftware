@@ -1,3 +1,5 @@
+import {catalogue} from './discovery.mjs';
+import {indexNotes,noteName,linkNotes,removeNote,appendNotes} from './notes.mjs';
 import {loadRose} from './core/rose/index.mjs';
 import {classify,colours} from './core/rose/rcca.mjs';
 import {createComplete} from './core/complete/index.mjs';
@@ -9,9 +11,73 @@ const uid=()=>globalThis.crypto?.randomUUID?.()??(Date.now().toString(36)+Math.r
 function blank(){return {version:1,question:'',frame:Object.fromEntries(prompts.map(([k])=>[k,''])),alternatives:[],assumptions:[],evidence:[],tests:[],conclusion:'',uncertainty:'',nextAction:''}}
 function example(){const a=uid(),b=uid(),c=uid();return {version:1,question:'Should I improve existing software demos or start a new application?',frame:{who:'I am the solo engineer. Potential users need usable software.',what:'Choose a development priority.',where:'AnthroSoftware applications and local prototypes.',when:'Over the next development week.',why:'I want to test whether the software serves a real purpose.',how:'Compare alternatives against observable user needs and available time.'},alternatives:[{id:a,text:'Improve existing demos'},{id:b,text:'Build a new application'},{id:c,text:'Pause development and interview potential users'}],assumptions:[{id:uid(),text:'Existing engines are sufficiently stable to support usable demos.',state:'unverified'},{id:uid(),text:'User feedback can help determine which applications serve a purpose.',state:'unverified'}],evidence:[{id:uid(),text:'The recovered think editor loads a vocabulary and suggests words.',source:'Example observation from the recovered prototype',target:a,stance:'supports'},{id:uid(),text:'The editor does not yet show a clear reasoning workflow.',source:'Example observation',target:a,stance:'challenges'}],tests:[{id:uid(),text:'Ask someone to complete a decision using a structured demo.',criterion:'Observe whether they can identify a next action without assistance.',state:'planned'}],conclusion:'',uncertainty:'',nextAction:''}}
 let state=blank(), index=0, active=null, rose=null, complete=null, roseEnabled=false, currentId='root', branches=[], rootState, mapMode=true, selectedMap='index', zoom=0.85;
-try{const saved=localStorage.getItem('think.reasoning.v1');if(saved){const obj=JSON.parse(saved);if(obj.version===1&&obj.frame&&Array.isArray(obj.alternatives)&&Array.isArray(obj.evidence)&&Array.isArray(obj.assumptions)&&Array.isArray(obj.tests))state=obj}}catch{}
+const saveKey='think.reasoning.v1';
+const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+function validateInvestigation(d){
+ if(d?.notes!==undefined){
+  if(d.canvas)throw Error('Unexpected notes in imported Canvas');
+  indexNotes(d.notes);
+ }
+ const strings=(o,keys)=>record(o)&&keys.every(k=>typeof o[k]==='string');
+ if(!strings(d,['question','conclusion','uncertainty','nextAction'])||d.version!==1||
+    !strings(d.frame,prompts.map(([key])=>key)))throw Error('Unsupported investigation');
+ for(const [key,extra] of Object.entries({alternatives:[],assumptions:['state'],evidence:['source','target','stance'],tests:['criterion','state']})){
+  const rows=d[key];
+  if(!Array.isArray(rows)||!rows.every(row=>strings(row,['id','text',...extra])&&row.id)||
+     new Set(rows.map(row=>row.id)).size!==rows.length)throw Error('Invalid records');
+ }
+ if(d.layout!==undefined&&(!record(d.layout)||!Object.values(d.layout).every(p=>
+    record(p)&&Number.isFinite(p.x)&&Number.isFinite(p.y))))throw Error('Invalid positions');
+ if(d.canvas!==undefined){
+  if(!Array.isArray(d.canvas?.edges))throw Error('Missing edges');
+  parseCanvas(d.canvas);
+ }
+}
+function readTree(raw){
+ const tree=JSON.parse(raw);
+ validateInvestigation(tree);
+ const children=tree.branches===undefined?[]:tree.branches;
+ if(!Array.isArray(children))throw Error('Invalid branches');
+ const parents=new Map();
+ for(const b of children){
+  if(!record(b)||typeof b.id!=='string'||!b.id||b.id==='root'||parents.has(b.id)||
+     typeof b.anchor!=='string'||b.data?.branches!==undefined)throw Error('Invalid branch');
+  validateInvestigation(b.data);
+  parents.set(b.id,b.parent);
+ }
+ const resolved=new Set(['root']);
+ for(let id of parents.keys()){
+  const path=new Set();
+  while(!resolved.has(id)){
+   if(path.has(id)||!parents.has(id))throw Error('Broken ancestry');
+   path.add(id);
+   id=parents.get(id);
+  }
+  for(const item of path)resolved.add(item);
+ }
+ return tree;
+}
+let snapshot,blocked=false,recoveryPanel;
+try{
+ snapshot=localStorage.getItem(saveKey);
+ if(snapshot!=null)state=readTree(snapshot);
+}catch{
+ blocked=true;
+ recoveryPanel=node('section','panel');
+ recoveryPanel.setAttribute('role','alert');
+ const available=typeof snapshot==='string';
+ recoveryPanel.append(node('p','',available?
+  'Think could not load this save. The original is protected. This workspace started empty. Download the original before attempting repair.':
+  'Think cannot read browser storage. Saving is blocked. Export your work before reloading.'));
+ if(available)recoveryPanel.append(
+  button('Download original save',()=>download('think-original.json',new Blob([snapshot],{type:'application/octet-stream'}))),
+  button('Back up original and save current workspace',()=>{
+   if(blocked&&confirm('Replace the unreadable save with the current workspace, even if empty? A local backup will be kept in this browser.'))save(true);
+  }));
+ document.getElementById('mapview').before(recoveryPanel);
+}
 rootState=state;
-if(Array.isArray(rootState.branches))branches=rootState.branches.filter(b=>b&&typeof b.id==='string'&&b.data?.frame&&Array.isArray(b.data.alternatives)&&Array.isArray(b.data.assumptions)&&Array.isArray(b.data.evidence)&&Array.isArray(b.data.tests));
+branches=rootState.branches??[];
 delete rootState.branches;
 function currentBranch(){return branches.find(b=>b.id===currentId)}
 function dataFor(id){return id==='root'?rootState:branches.find(b=>b.id===id)?.data}
@@ -44,7 +110,7 @@ const noCriterion=state.tests.filter(t=>t.text.trim()&&!t.criterion.trim()).leng
 if(!state.tests.some(t=>t.text.trim()))gaps.push('No tests recorded.');
 if(gaps.length){const check=panel();check.append(node('h2','','Review prompts'));const ul=node('ul','checklist');for(const g of gaps)ul.append(node('li','',g));check.append(ul,node('p','hint','These checks describe missing fields or links, not the accuracy of your reasoning.'));root.append(check)}
 const p=panel();p.append(node('h2','','Issue'),node('p','',state.question||'No question recorded.'));const ul=node('ul','review-list');for(const [k,l] of prompts)ul.append(node('li','',l+': '+(state.frame[k]||'Not specified')));p.append(ul);root.append(p);const a=panel();a.append(node('h2','','Alternatives and evidence'));if(!state.alternatives.length)a.append(node('p','hint','No alternatives recorded.'));for(const item of state.alternatives){const supports=state.evidence.filter(e=>e.target===item.id&&e.stance==='supports'&&e.text.trim()),challenges=state.evidence.filter(e=>e.target===item.id&&e.stance==='challenges'&&e.text.trim());const box=node('div','field');box.append(node('h3','',item.text||'Untitled alternative'),node('p','hint',supports.length+' supporting · '+challenges.length+' challenging evidence items'));for(const e of [...supports,...challenges])box.append(node('p','', (e.stance==='supports'?'Supports: ':'Challenges: ')+e.text+(e.source?' — '+e.source:' (source not recorded)')));a.append(box)}const unlinked=state.evidence.filter(e=>!e.target||e.stance==='neutral');if(unlinked.length){a.append(node('h3','','Unlinked or neutral evidence'));for(const e of unlinked)a.append(node('p','',e.text+(e.source?' — '+e.source:' (source not recorded)')))}root.append(a);const t=panel();t.append(node('h2','','Unresolved assumptions and planned tests'));const unresolved=state.assumptions.filter(x=>x.state!=='supported'&&x.state!=='refuted'&&x.text.trim());const pending=state.tests.filter(x=>x.state!=='completed'&&x.text.trim());if(!unresolved.length&&!pending.length)t.append(node('p','hint','No unresolved items recorded. This does not establish that the reasoning is complete.'));for(const x of unresolved)t.append(node('p','','Assumption: '+x.text));for(const x of pending)t.append(node('p','','Test: '+x.text+(x.criterion?' — '+x.criterion:'')));root.append(t);const r=panel();field(r,'Working conclusion',state.conclusion,v=>state.conclusion=v,'What do you provisionally conclude?');field(r,'Remaining uncertainty',state.uncertainty,v=>state.uncertainty=v,'What could change your mind?');field(r,'Next action',state.nextAction,v=>state.nextAction=v,'What will you do next?');root.append(r)}
-function render(){$('rose-inline').hidden=true;document.body.append($('rose-inline'));active=null;const root=$('step');if(state.canvas)mapMode=true;$('view-toggle').disabled=Boolean(state.canvas);root.hidden=mapMode;document.body.classList.toggle('map-primary',mapMode);$('nav').hidden=mapMode;$('mapview').hidden=!mapMode;$('editor-footer').hidden=mapMode;$('view-toggle').textContent=mapMode?'Structured form':'Mind map';$('view-toggle').setAttribute('aria-pressed',String(mapMode));updateBranchbar();updateNav();if(mapMode){renderMap();return}root.replaceChildren();$('back').disabled=index===0;$('next').textContent=index===steps.length-1?'Export':'Next: '+steps[index+1].split(' ·')[0];if(index===0){heading(root,'Frame the question','Start with 5W1H. Define the scope before choosing an answer.');const p=panel();field(p,'Central question',state.question,v=>state.question=v,'What are you trying to understand or decide?',{rows:2});root.append(p);const grid=node('div','framegrid');for(const [k,l,h] of prompts){const p=panel();field(p,l,state.frame[k],v=>state.frame[k]=v,h,{rows:3});p.querySelector('label').style.color=colours.Y;grid.append(p)}root.append(grid)}else if(index===1){heading(root,'Consider alternatives','Record competing explanations or options, including doing nothing if appropriate.');showList(root,'alternatives','Add at least two meaningful alternatives.',(p,x)=>field(p,'Alternative',x.text,v=>x.text=v,'What might be true, or what could you do?'))}else if(index===2){heading(root,'Identify assumptions','Separate what you are taking for granted from what you can establish.');showList(root,'assumptions','What needs to be true for your reasoning to hold?',(p,x)=>{field(p,'Assumption',x.text,v=>x.text=v,'State one assumption.');select(p,'Status',[['unverified','Unverified'],['supported','Supported'],['refuted','Refuted']],x.state,v=>x.state=v)})}else if(index===3){heading(root,'Collect evidence','Record the observation, its source and whether it supports or challenges an alternative.');showList(root,'evidence','No observations yet. Add evidence rather than another opinion.',(p,x)=>{field(p,'Observation',x.text,v=>x.text=v,'What did you observe?');field(p,'Source',x.source,v=>x.source=v,'Where did this come from?',{input:true});select(p,'Related alternative',[['','Not linked'],...state.alternatives.map(a=>[a.id,a.text||'Untitled alternative'])],x.target,v=>x.target=v);select(p,'Relationship',[['neutral','Neutral / unclear'],['supports','Supports'],['challenges','Challenges']],x.stance,v=>x.stance=v)})}else if(index===4){heading(root,'Design tests','Specify what observation would reduce uncertainty or change your mind.');showList(root,'tests','What experiment or check could you perform?',(p,x)=>{field(p,'Test or action',x.text,v=>x.text=v,'What will you check?');field(p,'Observable criterion',x.criterion,v=>x.criterion=v,'What outcome would matter?');select(p,'Status',[['planned','Planned'],['completed','Completed']],x.state,v=>x.state=v)})}else{heading(root,'Review your reasoning','Inspect what you have recorded. Counts are not scores; conflicting or missing evidence needs interpretation.');review(root)}updateRose()}
+function render(){$('rose-inline').hidden=true;document.body.append($('rose-inline'));active=null;const root=$('step');if(state.canvas)mapMode=true;$('view-toggle').disabled=Boolean(state.canvas);root.hidden=mapMode;document.body.classList.toggle('map-primary',mapMode);$('nav').hidden=mapMode;$('mapview').hidden=!mapMode;$('editor-footer').hidden=mapMode;$('view-toggle').textContent=mapMode?'Structured form':'Mind map';$('view-toggle').setAttribute('aria-pressed',String(mapMode));updateBranchbar();updateNav();if(mapMode){renderMap();return}stopViewport();root.replaceChildren();$('back').disabled=index===0;$('next').textContent=index===steps.length-1?'Export':'Next: '+steps[index+1].split(' ·')[0];if(index===0){heading(root,'Frame the question','Start with 5W1H. Define the scope before choosing an answer.');const p=panel();field(p,'Central question',state.question,v=>state.question=v,'What are you trying to understand or decide?',{rows:2});root.append(p);const grid=node('div','framegrid');for(const [k,l,h] of prompts){const p=panel();field(p,l,state.frame[k],v=>state.frame[k]=v,h,{rows:3});p.querySelector('label').style.color=colours.Y;grid.append(p)}root.append(grid)}else if(index===1){heading(root,'Consider alternatives','Record competing explanations or options, including doing nothing if appropriate.');showList(root,'alternatives','Add at least two meaningful alternatives.',(p,x)=>field(p,'Alternative',x.text,v=>x.text=v,'What might be true, or what could you do?'))}else if(index===2){heading(root,'Identify assumptions','Separate what you are taking for granted from what you can establish.');showList(root,'assumptions','What needs to be true for your reasoning to hold?',(p,x)=>{field(p,'Assumption',x.text,v=>x.text=v,'State one assumption.');select(p,'Status',[['unverified','Unverified'],['supported','Supported'],['refuted','Refuted']],x.state,v=>x.state=v)})}else if(index===3){heading(root,'Collect evidence','Record the observation, its source and whether it supports or challenges an alternative.');showList(root,'evidence','No observations yet. Add evidence rather than another opinion.',(p,x)=>{field(p,'Observation',x.text,v=>x.text=v,'What did you observe?');field(p,'Source',x.source,v=>x.source=v,'Where did this come from?',{input:true});select(p,'Related alternative',[['','Not linked'],...state.alternatives.map(a=>[a.id,a.text||'Untitled alternative'])],x.target,v=>x.target=v);select(p,'Relationship',[['neutral','Neutral / unclear'],['supports','Supports'],['challenges','Challenges']],x.stance,v=>x.stance=v)})}else if(index===4){heading(root,'Design tests','Specify what observation would reduce uncertainty or change your mind.');showList(root,'tests','What experiment or check could you perform?',(p,x)=>{field(p,'Test or action',x.text,v=>x.text=v,'What will you check?');field(p,'Observable criterion',x.criterion,v=>x.criterion=v,'What outcome would matter?');select(p,'Status',[['planned','Planned'],['completed','Completed']],x.state,v=>x.state=v)})}else{heading(root,'Review your reasoning','Inspect what you have recorded. Counts are not scores; conflicting or missing evidence needs interpretation.');review(root)}updateRose()}
 
 
 const canvasColours={'1':'#ef9999','2':'#e6a38c','3':'#d4d49a','4':'#a8ce91','5':'#83c5be','6':'#c2afd6'};
@@ -123,6 +189,13 @@ function mapLayout(graph,data=null){
  const layout={positions,width:worldW,height:y+12,ox:Math.max(0,-Math.min(0,...[...positions.values()].map(p=>p.x))),oy:Math.max(0,-Math.min(0,...[...positions.values()].map(p=>p.y)))};resizeMapLayout(layout);return layout
 }
 function resizeMapLayout(layout){layout.width=Math.max(780,...[...layout.positions.values()].map(p=>p.x+p.w+140+(layout.ox||0)));layout.height=Math.max(390,...[...layout.positions.values()].map(p=>p.y+p.h+140+(layout.oy||0)));}
+// Presentation-only bounds. Keep logical layout coordinates and Canvas exports unchanged.
+function mapDisplayFrame(layout,previous=null){
+ const pad=48,points=[...layout.positions.values()];
+ const left=Math.min(...points.map(p=>p.x+layout.ox))-pad,top=Math.min(...points.map(p=>p.y+layout.oy))-pad;
+ const right=Math.max(...points.map(p=>p.x+p.w+layout.ox))+pad,bottom=Math.max(...points.map(p=>p.y+p.h+layout.oy))+pad;
+ return {left:previous?Math.min(left,previous.left):left,top:previous?Math.min(top,previous.top):top,right:previous?Math.max(right,previous.right):right,bottom:previous?Math.max(bottom,previous.bottom):bottom};
+}
 function importedEdgePath(a,b,raw){const pt=(p,side)=>({top:[p.x+p.w/2,p.y],bottom:[p.x+p.w/2,p.y+p.h],left:[p.x,p.y+p.h/2],right:[p.x+p.w,p.y+p.h/2]})[side];const A=pt(a,raw.fromSide),B=pt(b,raw.toSide);if(!A||!B)return edgePath(a,b);const delta={top:[0,-45],bottom:[0,45],left:[-45,0],right:[45,0]};const d1=delta[raw.fromSide],d2=delta[raw.toSide];return 'M '+A.join(' ')+' C '+(A[0]+d1[0])+' '+(A[1]+d1[1])+' '+(B[0]+d2[0])+' '+(B[1]+d2[1])+' '+B.join(' ')}
 function edgePath(a,b){const ax=a.x+a.w/2,ay=a.y+a.h/2,bx=b.x+b.w/2,by=b.y+b.h/2;const dx=bx-ax,dy=by-ay;
  if(Math.abs(dx)>Math.abs(dy)){const x1=dx>0?a.x+a.w:a.x,x2=dx>0?b.x:b.x+b.w,mid=(x1+x2)/2;return 'M '+x1+' '+ay+' C '+mid+' '+ay+' '+mid+' '+by+' '+x2+' '+by}
@@ -130,6 +203,7 @@ function edgePath(a,b){const ax=a.x+a.w/2,ay=a.y+a.h/2,bx=b.x+b.w/2,by=b.y+b.h/2
 }
 function recordByAnchor(anchor){const i=anchor.indexOf(':');if(i<0)return null;const arr=anchor.slice(0,i),id=anchor.slice(i+1);if(!['alternatives','assumptions','evidence','tests'].includes(arr))return null;const item=state[arr].find(x=>x.id===id);return item?{arr,item}:null}
 function mapNodeBinding(n){
+ if(n.zettel)return {label:'Note · first line is the title',get:()=>n.zettel.text,set:v=>n.zettel.text=v};
  if(n.raw){const r=n.raw,key={text:'text',file:'file',link:'url',group:'label'}[r.type];return {label:n.title,get:()=>r[key]||'',set:v=>r[key]=v}}
  if(n.branchId){const b=branches.find(x=>x.id===n.branchId);return {label:'Nested question',get:()=>b.data.question,set:v=>b.data.question=v}}
  if(n.anchor==='index')return {label:'Central question',get:()=>state.question,set:v=>state.question=v};
@@ -139,31 +213,282 @@ function mapNodeBinding(n){
  const record=recordByAnchor(n.anchor);if(record)return {label:n.title,get:()=>record.item.text,set:v=>record.item.text=v,record};
  return null;
 }
-function addMapRecord(arr){const item={id:uid(),text:''};if(arr==='assumptions')item.state='unverified';if(arr==='evidence')Object.assign(item,{source:'',target:'',stance:'neutral'});if(arr==='tests')Object.assign(item,{criterion:'',state:'planned'});state[arr].push(item);selectedMap=[...localMapGraph().notes.values()].find(n=>n.anchor===arr+':'+item.id).id;render();const vp=$('mapview').querySelector('.map-viewport'),card=$('mapview').querySelector('[data-node-id="'+selectedMap+'"]');if(vp&&card){vp.scrollTop=Math.max(0,parseInt(card.style.top,10)*zoom-vp.clientHeight/3);vp.scrollLeft=Math.max(0,parseInt(card.style.left,10)*zoom-vp.clientWidth/3)}$('mapview').querySelector('textarea')?.focus();return item}
-function removeMapRecord(n){const rec=recordByAnchor(n.anchor);if(!rec)return;if(!confirm('Remove this reasoning record? Nested questions will be retained with their original source snapshot.'))return;state[rec.arr]=state[rec.arr].filter(x=>x.id!==rec.item.id);if(rec.arr==='alternatives')state.evidence.forEach(e=>{if(e.target===rec.item.id)e.target=''});selectedMap='index';render()}
+function addMapRecord(arr){const item={id:uid(),text:''};if(arr==='assumptions')item.state='unverified';if(arr==='evidence')Object.assign(item,{source:'',target:'',stance:'neutral'});if(arr==='tests')Object.assign(item,{criterion:'',state:'planned'});state[arr].push(item);selectedMap=[...localMapGraph().notes.values()].find(n=>n.anchor===arr+':'+item.id).id;render();const vp=$('mapview').querySelector('.map-viewport'),card=$('mapview').querySelector('[data-node-id="'+selectedMap+'"]');if(vp&&card){const v=vp.getBoundingClientRect?.(),c=card.getBoundingClientRect?.();if(v&&c){vp.scrollTop+=c.top-v.top-vp.clientHeight/3;vp.scrollLeft+=c.left-v.left-vp.clientWidth/3}else{vp.scrollTop=Math.max(0,parseInt(card.style.top,10)*zoom-vp.clientHeight/3);vp.scrollLeft=Math.max(0,parseInt(card.style.left,10)*zoom-vp.clientWidth/3)}}$('mapview').querySelector('textarea')?.focus();return item}
+function removeMapRecord(n){const rec=recordByAnchor(n.anchor);if(!rec)return;if(!confirm('Remove this reasoning record? Nested questions will be retained with their original source snapshot.'))return;state[rec.arr]=state[rec.arr].filter(x=>x.id!==rec.item.id);if(rec.arr==='alternatives')state.evidence.forEach(e=>{if(e.target===rec.item.id)e.target=''});selectedMap='index';render();$('mapview').querySelector('.map-card[aria-pressed=true]')?.focus()}
 function detachRose(){const p=$('rose-inline');p.hidden=true;document.body.append(p);active=null}
+let stopViewport=()=>{}, viewportOwner, fitMode='map';
 function renderMap(){
- const root=$('mapview');const oldView=root.querySelector('.map-viewport'),oldBranch=root.dataset.branch,oldScroll=oldView&&oldBranch===currentId?[oldView.scrollLeft,oldView.scrollTop]:[0,0];detachRose();root.replaceChildren();root.dataset.branch=currentId;const graph=localMapGraph(),layout=mapLayout(graph,state);
+ stopViewport();
+ if(viewportOwner!==state){
+  viewportOwner=state;
+  fitMode='map';
+ }
+ const root=$('mapview');
+ const prior=document.activeElement;
+ const restoreCard=root.contains?.(prior)&&prior?.classList.contains('map-card');
+ const priorSelect=prior?.closest?.('.map-inspector select');
+ const selectIndex=priorSelect?[...root.querySelectorAll('.map-inspector select')].indexOf(priorSelect):-1;
+ const oldView=root.querySelector('.map-viewport'),oldBranch=root.dataset.branch,oldScroll=oldView&&oldBranch===currentId?[oldView.scrollLeft,oldView.scrollTop]:[0,0];detachRose();root.replaceChildren();root.dataset.branch=currentId;const graph=localMapGraph(),layout=mapLayout(graph,state);
  if(!graph.notes.has(selectedMap))selectedMap=graph.notes.keys().next().value;
  root.append(node('h1','',state.canvas?'Imported Canvas':'Mind map'));if(state.canvas)root.append(node('p','hint','File and link nodes retain references only; referenced files are not opened or bundled. Imported nodes keep their original types.'));
  const top=node('div','maptop'),toolbar=node('div','map-zoom'),read=node('span','hint'),view=node('div','map-viewport'),extent=node('div','map-extent'),world=node('div','map-world'),inspector=panel();
  inspector.classList?.add('map-inspector');view.setAttribute('aria-label','Scrollable reasoning mind map');view.tabIndex=0;
- const applyZoom=()=>{extent.style.width=Math.round(layout.width*zoom)+'px';extent.style.height=Math.round(layout.height*zoom)+'px';world.style.transform='scale('+zoom+')';read.textContent=Math.round(zoom*100)+'%'};
- toolbar.append(button('−',()=>{zoom=Math.max(.45,+(zoom-.15).toFixed(2));applyZoom()}),read,button('+',()=>{zoom=Math.min(1.5,+(zoom+.15).toFixed(2));applyZoom()}),button('Fit width',()=>{zoom=Math.max(.25,Math.min(1.2,(view.clientWidth-6)/layout.width));applyZoom()}),button('Reset layout',()=>{if(confirm('Reset positions in this investigation only?')){delete state.layout;renderMap()}}));
+ view.setAttribute('role','group');
+ const keys=node('p','hint map-keys','Arrows navigate. Page Up and Page Down step through all cards. Home and End jump to the first and last. Enter or Space opens the editor. Escape returns to the card. Alt + arrows move a card.');
+ keys.id='map-keys';
+ view.setAttribute('aria-describedby',keys.id);
+ read.setAttribute('role','status');
+ read.setAttribute('aria-label','Map zoom');
+ view.setAttribute('aria-description','Drag a card to move it. Swipe the background to pan. Pinch or use the zoom buttons. Alt and arrow keys move a focused card.');
+ let frame=mapDisplayFrame(layout);
+ const applyZoom=()=>{extent.style.width=Math.ceil((frame.right-frame.left)*zoom)+'px';extent.style.height=Math.ceil((frame.bottom-frame.top)*zoom)+'px';world.style.left=(-frame.left*zoom)+'px';world.style.top=(-frame.top*zoom)+'px';world.style.transform='scale('+zoom+')';read.textContent=Math.round(zoom*100)+'%'};
+ // Only the display frame changes. Layout coordinates remain in world units.
+ let active=true, pointers=0, pending=false, lastWidth, lastHeight;
+ const refit=(force=false)=>{
+  if(!active||fitMode==='manual')return;
+  if(pointers){pending=true;return}
+  const width=view.clientWidth,height=view.clientHeight;
+  if(!(width>6&&height>6)){lastWidth=lastHeight=undefined;return}
+  if(!force&&width===lastWidth&&height===lastHeight)return;
+  lastWidth=width;
+  lastHeight=height;
+  frame=mapDisplayFrame(layout);
+  const w=(width-6)/(frame.right-frame.left);
+  const h=(height-6)/(frame.bottom-frame.top);
+  zoom=Math.max(.05,Math.min(1.2,w,fitMode==='map'?h:Infinity));
+  applyZoom();
+  view.scrollLeft=view.scrollTop=0;
+ };
+ const chooseFit=mode=>{fitMode=mode;refit(true)};
+ const adjustZoom=delta=>{
+  fitMode='manual';
+  zoom=Math.min(1.5,Math.max(.05,+(zoom+delta).toFixed(2)));
+  applyZoom();
+ };
+ const watchViewport=()=>{
+  const resize=()=>refit();
+  const observer=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;
+  if(observer)observer.observe(view);
+  else globalThis.addEventListener?.('resize',resize);
+  stopViewport=()=>{
+   active=false;
+   if(observer)observer.disconnect();
+   else globalThis.removeEventListener?.('resize',resize);
+  };
+  refit(true);
+ };
+ toolbar.append(button('−',()=>adjustZoom(-.15)),read,button('+',()=>adjustZoom(.15)),
+  button('Fit width',()=>chooseFit('width')),button('Fit map',()=>chooseFit('map')),
+  button('Reset layout',()=>{if(confirm('Reset positions in this investigation only?')){delete state.layout;fitMode='map';renderMap()}}));
+ toolbar.children[0].setAttribute('aria-label','Zoom out');
+ toolbar.children[2].setAttribute('aria-label','Zoom in');
+ const touchHelp=node('p','hint touch-help','Drag a card to move it. Swipe empty space to pan. Pinch to zoom.');
  const addBar=node('div','map-add'),kind=node('select');kind.setAttribute('aria-label','Type of new node');for(const [value,title] of [['alternatives','Alternative'],['assumptions','Assumption'],['evidence','Evidence'],['tests','Test']]){const option=node('option','',title);option.value=value;kind.append(option)}kind.value='alternatives';addBar.append(kind,button('+ Add node',()=>addMapRecord(kind.value),'primary'),button('Review',()=>go(5)));if(state.canvas){addBar.replaceChildren(button('+ Add text node',addImportedNode,'primary'))}top.append(addBar,toolbar);root.append(top,node('p','hint','Drag nodes to arrange the map. Alt + arrow keys move a focused node. Select Save locally to retain positions.'));
  world.style.width=layout.width+'px';world.style.height=layout.height+'px';const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','map-lines');svg.setAttribute('width',layout.width);svg.setAttribute('height',layout.height);svg.setAttribute('viewBox','0 0 '+layout.width+' '+layout.height);svg.setAttribute('aria-hidden','true');const lineGroup=document.createElementNS('http://www.w3.org/2000/svg','g');lineGroup.setAttribute('transform','translate('+layout.ox+' '+layout.oy+')');const defs=document.createElementNS('http://www.w3.org/2000/svg','defs'),marker=document.createElementNS('http://www.w3.org/2000/svg','marker'),tri=document.createElementNS('http://www.w3.org/2000/svg','path');marker.setAttribute('id','map-arrow');marker.setAttribute('viewBox','0 0 10 10');marker.setAttribute('refX','9');marker.setAttribute('refY','5');marker.setAttribute('markerWidth','7');marker.setAttribute('markerHeight','7');marker.setAttribute('orient','auto-start-reverse');tri.setAttribute('d','M 0 0 L 10 5 L 0 10 z');tri.setAttribute('fill','#9ca3af');marker.append(tri);defs.append(marker);svg.append(defs,lineGroup);
- const paths=[];
- for(const rel of graph.relations){const a=layout.positions.get(rel.from),b=layout.positions.get(rel.to);if(!a||!b)continue;const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',rel.raw?importedEdgePath(a,b,rel.raw):edgePath(a,b));p.setAttribute('fill','none');p.setAttribute('stroke',rel.raw?.color?displayColour(rel.raw.color):rel.label==='supports'?colours.Q:rel.label==='challenges'?colours.P:rel.label.startsWith('Questions')?colours.Y:'#56616e');p.setAttribute('stroke-width',rel.label.startsWith('Questions')?'2':'1.3');if(rel.label.startsWith('Questions'))p.setAttribute('stroke-dasharray','5 4');if(rel.raw){if(rel.raw.toEnd!=='none')p.setAttribute('marker-end','url(#map-arrow)');if(rel.raw.fromEnd==='arrow')p.setAttribute('marker-start','url(#map-arrow)')}lineGroup.append(p);paths.push({rel,p});if(rel.label){const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('class','edge-label');t.setAttribute('text-anchor','middle');t.setAttribute('x',(a.x+a.w/2+b.x+b.w/2)/2);t.setAttribute('y',(a.y+a.h/2+b.y+b.h/2)/2-5);t.textContent=rel.label;lineGroup.append(t);paths[paths.length-1].t=t}}
- const redraw=()=>{resizeMapLayout(layout);world.style.width=layout.width+'px';world.style.height=layout.height+'px';svg.setAttribute('width',layout.width);svg.setAttribute('height',layout.height);svg.setAttribute('viewBox','0 0 '+layout.width+' '+layout.height);for(const {rel,p,t} of paths){const a=layout.positions.get(rel.from),b=layout.positions.get(rel.to);p.setAttribute('d',rel.raw?importedEdgePath(a,b,rel.raw):edgePath(a,b));if(t){t.setAttribute('x',(a.x+a.w/2+b.x+b.w/2)/2);t.setAttribute('y',(a.y+a.h/2+b.y+b.h/2)/2-5)}}applyZoom()};
+ // Keep this index local to the rendered map. Both endpoints share one SVG entry.
+ const incident=new Map();
+ function trackEdge(id,edge){
+  if(!incident.has(id))incident.set(id,[]);
+  incident.get(id).push(edge);
+ }
+ for(const rel of graph.relations){const a=layout.positions.get(rel.from),b=layout.positions.get(rel.to);if(!a||!b)continue;const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',rel.raw?importedEdgePath(a,b,rel.raw):edgePath(a,b));p.setAttribute('fill','none');p.setAttribute('stroke',rel.raw?.color?displayColour(rel.raw.color):rel.label==='supports'?colours.Q:rel.label==='challenges'?colours.P:rel.label.startsWith('Questions')?colours.Y:'#56616e');p.setAttribute('stroke-width',rel.label.startsWith('Questions')?'2':'1.3');if(rel.label.startsWith('Questions'))p.setAttribute('stroke-dasharray','5 4');if(rel.raw){if(rel.raw.toEnd!=='none')p.setAttribute('marker-end','url(#map-arrow)');if(rel.raw.fromEnd==='arrow')p.setAttribute('marker-start','url(#map-arrow)')}lineGroup.append(p);const edge={rel,p};
+  trackEdge(rel.from,edge);
+  if(rel.from!==rel.to)trackEdge(rel.to,edge);
+  if(rel.label){const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('class','edge-label');t.setAttribute('text-anchor','middle');t.setAttribute('x',(a.x+a.w/2+b.x+b.w/2)/2);t.setAttribute('y',(a.y+a.h/2+b.y+b.h/2)/2-5);t.textContent=rel.label;lineGroup.append(t);edge.t=t}}
+ const redraw=id=>{resizeMapLayout(layout);world.style.width=layout.width+'px';world.style.height=layout.height+'px';svg.setAttribute('width',layout.width);svg.setAttribute('height',layout.height);svg.setAttribute('viewBox','0 0 '+layout.width+' '+layout.height);for(const {rel,p,t} of incident.get(id)??[]){const a=layout.positions.get(rel.from),b=layout.positions.get(rel.to);p.setAttribute('d',rel.raw?importedEdgePath(a,b,rel.raw):edgePath(a,b));if(t){t.setAttribute('x',(a.x+a.w/2+b.x+b.w/2)/2);t.setAttribute('y',(a.y+a.h/2+b.y+b.h/2)/2-5)}}frame=mapDisplayFrame(layout,frame);applyZoom()};
  world.append(svg);const cards=new Map();
+ const noteIndex=indexNotes(state.notes??[]);
+ const noteOptions=new Map();
+ const noteLabel=note=>noteName(note)+' · '+note.id.slice(-8);
+ function changedNotes(message,edit=false){
+  renderMap();
+  $('status').textContent=message+' Save locally to keep changes.';
+  const target=edit?root.querySelector('textarea'):root.querySelector('.map-card[aria-pressed=true]');
+  target?.focus();
+ }
+ if(!state.canvas){
+  addBar.append(button('+ Note',()=>{
+   const note={id:'z-'+uid(),text:'',links:[]};
+   (state.notes??=[]).push(note);
+   selectedMap=note.id;
+   changedNotes('Note created.',true);
+  }));
+  if(noteIndex.byId.size){
+   const picker=node('select');
+   picker.setAttribute('aria-label','Browse notes and orphans');
+   const populate=()=>{
+    picker.replaceChildren();
+    const add=(label,value)=>{const option=node('option','',label);option.value=value;picker.append(option);if(value)noteOptions.set(value,option)};
+    add('Notes ('+noteIndex.byId.size+') · Orphans ('+noteIndex.orphans.length+')','');
+    const isolated=new Set(noteIndex.orphans);
+    for(const note of [...isolated,...state.notes.filter(n=>!isolated.has(n))])
+     add((isolated.has(note)?'Orphan · ':'')+noteLabel(note),note.id);
+    picker.value='';
+   };
+   populate();
+
+   picker.onchange=()=>{if(picker.value)focusCard(picker.value);picker.value=''};
+   addBar.append(picker);
+  }
+ }
+ function resetHighlight(){
+  for(const card of cards.values())delete card.dataset.near;
+  clearHighlights.hidden=true;
+ }
+ const clearHighlights=button('Clear neighbourhood',()=>{
+  resetHighlight();
+  focusCard(selectedMap);
+ });
+ clearHighlights.hidden=true;
+ function openDiscovery(mode='all',source=selectedMap){
+  const db=catalogue(state.notes??[]);
+  const origin=noteIndex.byId.get(source);
+  const dialog=node('dialog','discovery');
+  dialog.id='note-search';
+  dialog.setAttribute('aria-labelledby','search-heading');
+  const title=node('h2','',origin?'Explore from '+noteName(origin):'Find notes');
+  title.id='search-heading';
+  const query=node('input');
+  query.type='search';query.placeholder='Title, text, ID or #tag';
+  query.setAttribute('aria-label','Search notes');
+  const selectBox=(label,items)=>{
+   const box=node('select');box.setAttribute('aria-label',label);
+   for(const [value,name] of items){
+    const option=node('option','',name);option.value=value;box.append(option);
+   }
+   box.value=items[0][0];return box;
+  };
+  const modes=[['all','All notes'],['orphans','Orphans']];
+  if(origin)modes.push(['related','Related notes'],['mentions','Unlinked mentions'],['near','Neighbourhood']);
+  const filter=selectBox('Discovery mode',modes);
+  filter.value=mode;
+  const tag=selectBox('Filter by tag',[['','All tags'],...db.tags.map(t=>[t,'#'+t])]);
+  const depth=selectBox('Maximum distance',[['1','1 hop'],['2','2 hops'],['3','3 hops']]);
+  depth.value='2';
+  const count=node('p','hint'),list=node('div','search-results');
+  count.setAttribute('role','status');
+  const close=()=>{dialog.close();dialog.remove()};
+  dialog.addEventListener('close',()=>dialog.remove());
+  const controls=node('div','row');controls.append(filter,tag,depth);
+  const highlight=button('Highlight on map',()=>{
+   for(const card of cards.values())delete card.dataset.near;
+   for(const hit of hits)cards.get(hit.id).dataset.near='neighbour';
+   cards.get(source).dataset.near='origin';
+   clearHighlights.hidden=false;
+   close();focusCard(source);
+   $('status').textContent=hits.length+' nearby notes highlighted.';
+  });
+  dialog.append(title,button('Close',close),query,controls,highlight,count,list);
+  root.append(dialog);
+  let hits=[],cursor=0;
+  function select(i){
+   if(!hits.length)return;
+   list.children[cursor]?.removeAttribute('aria-current');
+   cursor=(i+hits.length)%hits.length;
+   const item=list.children[cursor];
+   item.setAttribute('aria-current','true');
+   item.scrollIntoView?.({block:'nearest'});
+   count.textContent=(cursor+1)+' of '+hits.length+' · '+hits[cursor].name;
+  }
+  function go(id){close();focusCard(id)}
+  function update(){
+   highlight.hidden=depth.hidden=filter.value!=='near';
+   hits=db.search(query.value,{source,mode:filter.value,tag:tag.value,depth:Number(depth.value)});
+   list.replaceChildren();cursor=0;
+   for(const hit of hits){
+    const item=button(hit.name+' · '+hit.id.slice(-8),()=>go(hit.id));
+    const detail=hit.reason||hit.tags.map(t=>'#'+t).join(' ');
+    if(detail)item.append(node('small','',detail));
+    list.append(item);
+   }
+   if(hits.length)select(0);
+   else count.textContent='No matching notes';
+  }
+  for(const box of [filter,tag,depth])box.onchange=update;
+  query.addEventListener('input',update);
+  query.addEventListener('keydown',e=>{
+   if(e.isComposing)return;
+   if(e.key==='Enter'&&hits.length){e.preventDefault();go(hits[cursor].id)}
+   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();select(cursor+(e.key==='ArrowDown'?1:-1))}
+  });
+  dialog.showModal();query.focus();update();
+ }
+ if(!state.canvas){
+  const find=button('Find notes',()=>openDiscovery());
+  find.id='find-notes';
+  find.setAttribute('aria-keyshortcuts','Control+k Meta+k');
+  find.title='Quick open (Ctrl or Command + K)';
+  addBar.append(find,clearHighlights);
+ }
+ function showLinks(note){
+  const section=node('div','note-links');
+  section.append(node('small','hint',note.id),node('p','hint','Add #tags in the note text. Ctrl or Command + K opens search.'));
+  for(const [mode,label] of [['related','Related notes'],['mentions','Unlinked mentions'],['near','Neighbourhood']])
+   section.append(button(label,()=>openDiscovery(mode,note.id)));
+  if(!note.links.length&&!noteIndex.backlinks.get(note.id).length)
+   section.append(node('p','hint','Orphan note. No incoming or outgoing note links.'));
+  const target=node('select');
+  target.setAttribute('aria-label','Link to note');
+  for(const other of state.notes){
+   if(other===note||note.links.includes(other.id))continue;
+   const option=node('option','',noteLabel(other));option.value=other.id;target.append(option);
+  }
+  if(target.children.length){
+   const connect=both=>{
+    linkNotes(state.notes,note.id,target.value,both);
+    changedNotes('Link added.');
+   };
+   section.append(target,button('Link',()=>connect(false)),button('Link both ways',()=>connect(true)));
+  }
+  for(const [heading,ids] of [['Outgoing',note.links],['Backlinks',noteIndex.backlinks.get(note.id)]]){
+   section.append(node('h3','',heading+' ('+ids.length+')'));
+   for(const id of ids){
+    const other=noteIndex.byId.get(id),row=node('div','row');
+    row.append(button(noteLabel(other),()=>focusCard(id)));
+    if(heading==='Outgoing'){
+     const unlink=button('Unlink',()=>{
+      note.links=note.links.filter(x=>x!==id);
+      changedNotes('Outgoing link removed.');
+     });
+     unlink.setAttribute('aria-label','Unlink '+noteLabel(other));
+     row.append(unlink);
+    }
+    section.append(row);
+   }
+  }
+  section.append(button('Delete note',()=>{
+   if(!confirm('Delete this note and all its links? Nested investigations keep their original snapshot.'))return;
+   removeNote(state,note.id);
+   selectedMap='index';
+   changedNotes('Note deleted.');
+  },'ghost danger'));
+  inspector.append(section);
+ }
  const refresh=(n)=>{
+  if(n.zettel){
+   if(!clearHighlights.hidden)resetHighlight();
+   n.title=noteName(n.zettel);
+   n.body=n.zettel.text;
+   const option=noteOptions.get(n.id);
+   if(option)option.textContent=(noteIndex.orphans.includes(n.zettel)?'Orphan · ':'')+noteLabel(n.zettel);
+   const card=cards.get(n.id);
+   card.querySelector('b').textContent=n.title;
+   card.querySelector('span').textContent=n.body;
+   inspector.querySelector('h2').textContent=n.title;
+   inspector.setAttribute('aria-label','Inspector for '+n.title);
+   return;
+  }
   const next=localMapGraph().notes.get(n.id);if(!next)return;Object.assign(n,next);
   const card=cards.get(n.id);if(card){const span=card.querySelector('span');if(span)span.textContent=n.body;}
  };
  const show=()=>{
    detachRose();
-   for(const [id,c] of cards)c.setAttribute('aria-pressed',String(id===selectedMap));
+   for(const [id,c] of cards){
+    c.tabIndex=id===selectedMap?0:-1;
+    c.setAttribute('aria-pressed',String(id===selectedMap));
+   }
    const n=graph.notes.get(selectedMap),bind=mapNodeBinding(n);inspector.replaceChildren();
+   inspector.setAttribute('aria-label','Inspector for '+n.title);
    const header=node('div','row');header.append(node('h2','',n.title));if(bind?.record)header.append(button('Remove',()=>removeMapRecord(n),'ghost danger'));inspector.append(header);
    if(bind){
     field(inspector,bind.label,bind.get(),v=>{bind.set(v);refresh(n)},'Write here…',{rows:4});
@@ -179,6 +504,7 @@ function renderMap(){
       select(inspector,'Status',[['planned','Planned'],['completed','Completed']],rec.item.state,v=>{rec.item.state=v;refresh(n)});
     }
    }else inspector.append(node('div','node-body',n.body));
+   if(n.zettel)showLinks(n.zettel);
    if(n.branchId)inspector.append(button('Open nested investigation',()=>openInvestigation(n.branchId,true),'primary'));
    else{
      const kids=branches.filter(b=>b.parent===currentId&&b.anchor===n.anchor);
@@ -189,28 +515,207 @@ function renderMap(){
    const create=button('Investigate',()=>{if(!input.value.trim()){input.focus();return}if(n.branchId){const q=input.value;openInvestigation(n.branchId,true);createBranch(localMapGraph().notes.get('index'),q)}else{refresh(n);createBranch(n,input.value)}},'primary');input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();create.click()}});
    question.append(l,ask);ask.append(input,create);inspector.append(question);
  };
+ const order=[...graph.notes.keys()];
+ const directions=new Map([['ArrowLeft',[-1,0]],['ArrowRight',[1,0]],['ArrowUp',[0,-1]],['ArrowDown',[0,1]]]);
+ function neighbour(id,key){
+  if(key==='Home')return order[0];
+  if(key==='End')return order.at(-1);
+  // A linear route also reaches overlapping and coincident cards.
+  if(key==='PageDown'||key==='PageUp')return order[order.indexOf(id)+(key==='PageDown'?1:-1)];
+  const [dx,dy]=directions.get(key),p=layout.positions.get(id);
+  let best=Infinity,target;
+  for(const [other,q] of layout.positions){
+   const x=q.x-p.x+(q.w-p.w)/2,y=q.y-p.y+(q.h-p.h)/2;
+   const forward=x*dx+y*dy,side=Math.abs(x*dy-y*dx);
+   if(forward<=0)continue;
+   const score=Math.hypot(x,y)+side*2;
+   if(score<best){best=score;target=other}
+  }
+  return target;
+ }
+ function focusCard(id){
+  const card=cards.get(id);
+  if(!card)return;
+  if(selectedMap!==id){selectedMap=id;show()}
+  card.focus();
+  card.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'instant'});
+ }
+ inspector.id='map-inspector';
+ inspector.setAttribute('role','region');
+ inspector.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||e.isComposing||e.defaultPrevented)return;
+  e.preventDefault();
+  focusCard(selectedMap);
+ });
+ // Touch belongs to the viewport so fingers on different cards form one gesture.
+ const touchCards=new WeakMap(), contacts=new Map();
+ let single=null, pinch=null, suppressUntil=0;
+ const pair=()=>{
+  const [a,b]=contacts.values();
+  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
+ };
+ const point=e=>({x:e.clientX,y:e.clientY});
+ const clearSingle=()=>{
+  if(single?.card&&single.moved){
+   single.card.classList.remove('dragging');
+   $('status').textContent='Node moved. Save locally to preserve the layout.';
+  }
+  single=null;
+ };
+ view.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='touch'||contacts.has(e.pointerId))return;
+  const card=e.target.closest?.('.map-card');
+  (card||view).setPointerCapture?.(e.pointerId);
+  contacts.set(e.pointerId,point(e));
+  pointers++;
+  if(contacts.size===1){
+   const item=touchCards.get(card);
+   single={...point(e),card,item,left:item?.pos.x,top:item?.pos.y,
+    origin:world.getBoundingClientRect(),sx:view.scrollLeft,sy:view.scrollTop,moved:false};
+  }else if(contacts.size===2){
+   clearSingle();
+   const start=pair(),r=extent.getBoundingClientRect();
+   pinch={start,scale:zoom,x:(start.x-r.left)/zoom,y:(start.y-r.top)/zoom};
+  }else pinch=null; // Ignore ambiguous input until all contacts lift.
+ });
+ view.addEventListener('pointermove',e=>{
+  if(!contacts.has(e.pointerId))return;
+  contacts.set(e.pointerId,point(e));
+  if(pinch){
+   e.preventDefault();
+   const now=pair();
+   fitMode='manual';
+   zoom=Math.max(.05,Math.min(1.5,pinch.scale*now.d/pinch.start.d));
+   applyZoom();
+   // Account for automatic margins when the map is smaller than the viewport.
+   const r=extent.getBoundingClientRect();
+   view.scrollLeft+=r.left+pinch.x*zoom-now.x;
+   view.scrollTop+=r.top+pinch.y*zoom-now.y;
+   return;
+  }
+  if(!single)return;
+  const dx=e.clientX-single.x,dy=e.clientY-single.y;
+  if(!single.moved&&Math.hypot(dx,dy)<10)return;
+  e.preventDefault();
+  single.moved=true;
+  if(single.item){
+   single.card.classList.add('dragging');
+   const origin=world.getBoundingClientRect();
+   single.item.move(single.left+(dx+single.origin.left-origin.left)/zoom,
+                    single.top+(dy+single.origin.top-origin.top)/zoom);
+  }else{
+   view.scrollLeft=single.sx-dx;
+   view.scrollTop=single.sy-dy;
+  }
+ },{passive:false});
+ const releaseTouch=e=>{
+  if(!contacts.delete(e.pointerId))return;
+  if(!single||single.moved||e.type!=='pointerup')suppressUntil=Date.now()+400;
+  else suppressUntil=0;
+  clearSingle();
+  pinch=null;
+  pointers--;
+  if(!pointers&&pending){pending=false;refit(true)}
+ };
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])view.addEventListener(type,releaseTouch);
+ view.addEventListener('click',e=>{
+  if(e.detail&&e.pointerType!=='mouse'&&Date.now()<suppressUntil){
+   e.preventDefault();
+   e.stopPropagation();
+  }
+ },true);
  for(const n of graph.notes.values()){
   const pos=layout.positions.get(n.id);let ignoreClickUntil=0,drag=null;
-  const c=button('',()=>{if(Date.now()<ignoreClickUntil)return;selectedMap=n.id;show()},'map-card');
+  const c=button('',event=>{
+   if(event?.detail!==0&&Date.now()<ignoreClickUntil)return;
+   selectedMap=n.id;
+   show();
+   if(event?.detail===0)(inspector.querySelector('textarea')??inspector.querySelector('button')??inspector.querySelector('input'))?.focus();
+  },'map-card');
   c.dataset.nodeId=n.id;c.style.left=(pos.x+layout.ox)+'px';c.style.top=(pos.y+layout.oy)+'px';if(n.raw?.type==='group')c.classList?.add('import-group');c.style.width=pos.w+'px';c.style.height=pos.h+'px';c.style.setProperty('--node-color',n.color);c.title='Click to edit · Drag to move · Alt + arrow keys to move';c.append(node('b','',n.title),node('span','',n.body));
   const count=branches.filter(b=>b.parent===currentId&&b.anchor===n.anchor).length;if(count)c.append(node('small','',count+' nested question'+(count===1?'':'s')));
-  const move=(x,y)=>{const updated=writePosition(state,n.anchor,Math.max(-layout.ox,x),Math.max(-layout.oy,y));Object.assign(pos,updated);c.style.left=(pos.x+layout.ox)+'px';c.style.top=(pos.y+layout.oy)+'px';if(n.raw?.type==='group')c.classList?.add('import-group');redraw()};
-  c.addEventListener('pointerdown',e=>{if(e.button!==0||drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:pos.x,top:pos.y,sx:view.scrollLeft||0,sy:view.scrollTop||0,moved:false};c.setPointerCapture?.(e.pointerId)});
-  c.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<5)return;if(!drag.moved){drag.moved=true;c.classList?.add('dragging')}e.preventDefault();const r=view.getBoundingClientRect?.();if(r){if(e.clientX>r.right-35)view.scrollLeft+=14;else if(e.clientX<r.left+35)view.scrollLeft-=14;if(e.clientY>r.bottom-35)view.scrollTop+=14;else if(e.clientY<r.top+35)view.scrollTop-=14}move(drag.left+(dx+(view.scrollLeft||0)-drag.sx)/zoom,drag.top+(dy+(view.scrollTop||0)-drag.sy)/zoom)});
-  const finish=e=>{if(!drag||drag.id!==e.pointerId)return;const moved=drag.moved;drag=null;if(moved){c.classList?.remove('dragging');ignoreClickUntil=Date.now()+350;$('status').textContent='Node moved. Save locally to preserve the layout.';selectedMap=n.id;show()}};
+  const move=(x,y)=>{const updated=writePosition(state,n.anchor,Math.max(-layout.ox,x),Math.max(-layout.oy,y));Object.assign(pos,updated);c.style.left=(pos.x+layout.ox)+'px';c.style.top=(pos.y+layout.oy)+'px';if(n.raw?.type==='group')c.classList?.add('import-group');redraw(n.id)};
+  touchCards.set(c,{pos,move});
+  c.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button!==0||drag)return;pointers++;drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:pos.x,top:pos.y,sx:view.scrollLeft||0,sy:view.scrollTop||0,origin:world.getBoundingClientRect?.(),moved:false};c.setPointerCapture?.(e.pointerId)});
+  c.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<5)return;if(!drag.moved){drag.moved=true;c.classList?.add('dragging')}e.preventDefault();const r=view.getBoundingClientRect?.();if(r){if(e.clientX>r.right-35)view.scrollLeft+=14;else if(e.clientX<r.left+35)view.scrollLeft-=14;if(e.clientY>r.bottom-35)view.scrollTop+=14;else if(e.clientY<r.top+35)view.scrollTop-=14}const origin=world.getBoundingClientRect?.(),shiftX=origin&&drag.origin?drag.origin.left-origin.left:(view.scrollLeft||0)-drag.sx,shiftY=origin&&drag.origin?drag.origin.top-origin.top:(view.scrollTop||0)-drag.sy;move(drag.left+(dx+shiftX)/zoom,drag.top+(dy+shiftY)/zoom)});
+  const finish=e=>{if(!drag||drag.id!==e.pointerId)return;const moved=drag.moved;drag=null;pointers--;if(!pointers&&pending){pending=false;refit(true)}if(moved){c.classList?.remove('dragging');ignoreClickUntil=Date.now()+350;$('status').textContent='Node moved. Save locally to preserve the layout.';selectedMap=n.id;show()}};
   c.addEventListener('pointerup',finish);c.addEventListener('pointercancel',finish);c.addEventListener('lostpointercapture',finish);
-  c.addEventListener('keydown',e=>{if(!e.altKey)return;const d={ArrowLeft:[-16,0],ArrowRight:[16,0],ArrowUp:[0,-16],ArrowDown:[0,16]}[e.key];if(!d)return;e.preventDefault();move(pos.x+d[0],pos.y+d[1]);$('status').textContent='Node moved. Save locally to preserve the layout.'});
+  c.setAttribute('aria-controls','map-inspector');
+  c.setAttribute('aria-keyshortcuts','Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown');
+  c.addEventListener('keydown',e=>{
+   if(e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return;
+   const d=directions.get(e.key);
+   if(e.altKey){
+    if(!d)return;
+    e.preventDefault();
+    move(pos.x+d[0]*16,pos.y+d[1]*16);
+    c.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'instant'});
+    $('status').textContent=n.title+' moved to '+pos.x+', '+pos.y+'. Save locally to preserve the layout.';
+    return;
+   }
+   if(!d&&!['Home','End','PageUp','PageDown'].includes(e.key))return;
+   e.preventDefault();
+   focusCard(neighbour(n.id,e.key));
+  });
   c.ondblclick=()=>inspector.querySelector('textarea')?.focus();cards.set(n.id,c);world.append(c)
  }
- extent.append(world);view.append(extent);const board=node('div','map-board');board.append(view,inspector);root.append(board);applyZoom();view.scrollLeft=oldScroll[0]||0;view.scrollTop=oldScroll[1]||0;show();
+ extent.append(world);view.append(extent);const board=node('div','map-board');board.append(view,inspector);root.append(keys,touchHelp,board);applyZoom();view.scrollLeft=oldScroll[0]||0;view.scrollTop=oldScroll[1]||0;show();watchViewport();
+ if(restoreCard)focusCard(selectedMap);
+ if(selectIndex>=0)inspector.querySelectorAll('select')[selectIndex]?.focus();
 }
 $('view-toggle').onclick=()=>{mapMode=!mapMode;render()};
 function placeRose(){const p=$('rose-inline');p.hidden=!roseEnabled||!active;if(roseEnabled&&active)active.wrap.append(p);else document.body.append(p)}
 function toggleRose(){roseEnabled=!roseEnabled;$('rose-toggle').textContent='ROSE: '+(roseEnabled?'on':'off');$('rose-toggle').setAttribute('aria-pressed',String(roseEnabled));placeRose();updateRose()}
 $('rose-toggle').onclick=toggleRose;$('rose-close').onclick=toggleRose;
 function updateRose(){if(!roseEnabled)return;const target=active?.el, text=target?.value??'', preview=$('rose-preview');$('focus-label').textContent=active?active.label:'Select a writing field';preview.replaceChildren();if(!target)preview.append(node('span','hint','The active field will appear here.'));else{let offset=0;for(const tok of classify(text)){preview.append(document.createTextNode(text.slice(offset,tok.offset)));const s=node('span',tok.colour?'':'unresolved',tok.word);if(tok.colour)s.style.color=tok.colour;s.title=tok.class?names[tok.class]:'Unresolved'+(tok.candidates.length?' · '+tok.candidates.join('/'):'');preview.append(s);offset=tok.offset+tok.word.length}preview.append(document.createTextNode(text.slice(offset)))}const root=$('suggestions');root.replaceChildren();if(!target||!complete||!roseEnabled)return;const cursor=typeof target.selectionStart==='number'?target.selectionStart:text.length;for(const item of complete.suggest({prefix:$('prefix').value,text:text.slice(0,cursor),stage:Number($('stage').value),unrestricted:$('unrestricted').checked,limit:12})){const b=button(item.word,()=>{const from=target.selectionStart??target.value.length,to=target.selectionEnd??from;const before=target.value.slice(0,from),after=target.value.slice(to);const value=(before&&!/\s$/.test(before)?' ':'')+item.word+(after&&!/^\s|^[.,!?;:]/.test(after)?' ':'');target.setRangeText(value,from,to,'end');target.dispatchEvent(new Event('input',{bubbles:true}));$('prefix').value='';target.focus();updateRose()});b.title=item.reasons.join(' · ');const t=classify(text.slice(0,cursor)+' '+item.word).at(-1);if(t?.colour)b.style.color=t.colour;root.append(b)}}
-function markdown(state){if(state.canvas){const g=importedGraph(state,true);return [...g.notes.values()].map(n=>'# '+n.title+'\n\n'+n.body+'\n\n'+n.links.map(([id,label])=>'- '+label+': '+g.notes.get(id).title).join('\n')).join('\n\n')}const l=['# '+(state.question||'Untitled question'),'','## 5W1H',...prompts.map(([k,v])=>'- **'+v+':** '+(state.frame[k]||'Not recorded'))];for(const [label,arr] of [['Alternatives','alternatives'],['Assumptions','assumptions'],['Evidence','evidence'],['Tests','tests']]){l.push('','## '+label);for(const x of state[arr]){l.push('- '+x.text);if(arr==='assumptions')l.push('  - Status: '+x.state);if(arr==='evidence')l.push('  - Source: '+(x.source||'Not recorded'),'  - Alternative: '+(state.alternatives.find(a=>a.id===x.target)?.text||'Not linked'),'  - Relationship: '+x.stance);if(arr==='tests')l.push('  - Criterion: '+x.criterion,'  - Status: '+x.state)}}l.push('','## Working conclusion',state.conclusion||'Not recorded','','## Remaining uncertainty',state.uncertainty||'Not recorded','','## Next action',state.nextAction||'Not recorded');return l.join('\n')}
-function save(){try{for(const id of ['root',...branches.map(b=>b.id)])mapLayout(localMapGraph(id),dataFor(id));localStorage.setItem('think.reasoning.v1',JSON.stringify({...rootState,branches}));$('status').textContent='Entire investigation tree saved in this browser.'}catch{$('status').textContent='Local storage unavailable. Export notes to keep your work.'}}
+function markdown(state){if(state.canvas){const g=importedGraph(state,true);return [...g.notes.values()].map(n=>'# '+n.title+'\n\n'+n.body+'\n\n'+n.links.map(([id,label])=>'- '+label+': '+g.notes.get(id).title).join('\n')).join('\n\n')}const l=['# '+(state.question||'Untitled question'),'','## 5W1H',...prompts.map(([k,v])=>'- **'+v+':** '+(state.frame[k]||'Not recorded'))];for(const [label,arr] of [['Alternatives','alternatives'],['Assumptions','assumptions'],['Evidence','evidence'],['Tests','tests']]){l.push('','## '+label);for(const x of state[arr]){l.push('- '+x.text);if(arr==='assumptions')l.push('  - Status: '+x.state);if(arr==='evidence')l.push('  - Source: '+(x.source||'Not recorded'),'  - Alternative: '+(state.alternatives.find(a=>a.id===x.target)?.text||'Not linked'),'  - Relationship: '+x.stance);if(arr==='tests')l.push('  - Criterion: '+x.criterion,'  - Status: '+x.state)}}l.push('','## Working conclusion',state.conclusion||'Not recorded','','## Remaining uncertainty',state.uncertainty||'Not recorded','','## Next action',state.nextAction||'Not recorded');
+ if(state.notes?.length){
+  const graph=wikiGraph(state);
+  for(const note of state.notes){
+   const n=graph.notes.get(note.id);
+   l.push('','## '+n.title+' ('+n.id+')',n.body,...n.links.map(([id,label])=>'- '+label+' [['+id+']]'));
+  }
+ }
+ return l.join('\n')}
+function save(recover=false){
+ const status=$('status');
+ if(blocked&&(recover!==true||typeof snapshot!=='string')){
+  status.textContent='Save blocked. Export your work or use the recovery controls.';
+  return;
+ }
+ let next;
+ try{
+  for(const id of ['root',...branches.map(b=>b.id)])mapLayout(localMapGraph(id),dataFor(id));
+  next=JSON.stringify({...rootState,branches});
+  readTree(next);
+ }catch{
+  status.textContent='Investigation failed validation. Nothing saved. Export your work.';
+  return;
+ }
+ try{
+  const changed=()=>localStorage.getItem(saveKey)!==snapshot;
+  const conflict='Browser save changed. Export your work before reloading. Nothing overwritten.';
+  if(changed()){status.textContent=conflict;return}
+  let backup;
+  if(blocked){
+   backup=saveKey+'.recovery.'+uid();
+   if(localStorage.getItem(backup)!=null)throw Error('Backup exists');
+   localStorage.setItem(backup,snapshot);
+   if(localStorage.getItem(backup)!==snapshot)throw Error('Backup failed');
+   if(changed()){status.textContent=conflict;return}
+  }
+  localStorage.setItem(saveKey,next);
+  snapshot=next;
+  blocked=false;
+  recoveryPanel?.remove();
+  recoveryPanel=undefined;
+  status.textContent=backup?'Saved. Original retained in browser storage under '+backup:
+   'Entire investigation tree saved in this browser.';
+ }catch{
+  status.textContent='Save failed. Check browser storage and export your work before leaving.';
+ }
+}
+
 
 function download(name,blob){const u=URL.createObjectURL(blob),a=node('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function wikiGraph(s){if(s.canvas)return importedGraph(s,true);
@@ -238,6 +743,7 @@ function wikiGraph(s){if(s.canvas)return importedGraph(s,true);
  make('uncertainty','Remaining uncertainty',text(s.uncertainty),colours.Q,'review');
  make('next-action','Next action',text(s.nextAction),colours.V,'review');
  connect('index','conclusion','Conclusion');connect('conclusion','uncertainty','Uncertainty');connect('conclusion','next-action','Next action');
+ appendNotes(s.notes??[],notes,relations,colours.E);
  return {notes,relations};
 }
 
@@ -258,7 +764,7 @@ function fullGraph(){
  return {notes,relations,isFull:true};
 }
 function fullMarkdown(){return [markdown(rootState),...branches.map(b=>'---\n\n# Nested investigation\n\nParent investigation: '+(dataFor(b.parent)?.question||'Untitled question')+'\n\nParent node: '+b.originTitle+'\n\nOriginal content: '+b.originText+'\n\n'+markdown(b.data))].join('\n\n')}
-function noteMarkdown(n,graph){return '# '+n.title+'\n\n'+n.body+'\n\n## Connections\n\n'+n.links.map(([id,label])=>'- '+label+': [['+id+'|'+graph.notes.get(id).title+']]').join('\n')+'\n'}
+function noteMarkdown(n,graph){return '# '+n.title+'\n\n'+n.body+'\n\n## Connections\n\n'+n.links.map(([id,label])=>'- '+label+': [['+id+'|'+(graph.notes.get(id).zettel?graph.notes.get(id).title.replace(/[|\[\]]/g,' '):graph.notes.get(id).title)+']]').join('\n')+'\n'}
 
 function canvasEdges(relations,nodes){const pos=new Map(nodes.map(n=>[n.id,n])),used=new Set(relations.filter(e=>e.raw).map(e=>e.raw.id));return relations.filter(e=>pos.has(e.from)&&pos.has(e.to)).map((e,i)=>{if(e.raw)return {...e.raw,fromNode:e.from,toNode:e.to};let eid='edge-'+(i+1);while(used.has(eid))eid+='-new';used.add(eid);const a=pos.get(e.from),b=pos.get(e.to),dx=b.x+b.width/2-a.x-a.width/2,dy=b.y+b.height/2-a.y-a.height/2,h=Math.abs(dx)>Math.abs(dy);return {id:eid,fromNode:e.from,toNode:e.to,fromSide:h?(dx>0?'right':'left'):(dy>=0?'bottom':'top'),toSide:h?(dx>0?'left':'right'):(dy>=0?'top':'bottom'),toEnd:'arrow',label:e.label}})}
 function canvasPrefix(id){return id==='root'?'':'b-'+id+'-'}
@@ -311,7 +817,13 @@ function replace(s){if((JSON.stringify({...rootState,layout:undefined})!==JSON.s
 $('new').onclick=()=>replace(blank());$('example').onclick=()=>replace(example());$('save').onclick=save;$('export').onclick=exportNotes;$('back').onclick=()=>go(index-1);$('next').onclick=()=>index===steps.length-1?exportNotes():go(index+1);
 for(const [c,color] of Object.entries(colours)){const n=node('span','',c+' · '+names[c]);n.style.color=color;$('legend').append(n)}
 $('prefix').addEventListener('input',updateRose);$('stage').addEventListener('change',updateRose);$('unrestricted').addEventListener('change',updateRose);
-document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save()}});
+document.addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&!e.isComposing&&e.key.toLowerCase()==='k'&&mapMode&&!state.canvas){
+  e.preventDefault();
+  if(!document.querySelector?.('#note-search[open]'))$('find-notes')?.click();
+  return;
+ }
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save()}});
 render();try{rose=await loadRose();complete=createComplete(rose);$('rose-status').textContent=rose.size+' vocabulary records · candidate ROSE dataset';updateRose()}catch{$('rose-status').textContent='ROSE unavailable; structured editor remains usable.'}
 
 
