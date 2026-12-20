@@ -1,5 +1,8 @@
 name: Validate
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -110,3 +113,66 @@ jobs:
           docker save cw-xfce-test | podman load
           python3 workstations/bench.py docker.io/library/cw-xfce-test:latest 4
           CW_SAMPLES=180 python3 workstations/bench.py docker.io/library/cw-xfce-test:latest 4 active
+  demo-check:
+    uses: ./.github/workflows/demo-acceptance.yml
+  think-check:
+    uses: ./.github/workflows/think-demo.yml
+  context-check:
+    uses: ./.github/workflows/context-integrity.yml
+  release-gate:
+    if: always()
+    needs: [validate, mytho, safari, workstations, viewer, xfce, demo-check, think-check, context-check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tests/test_release_gate.py
+      - name: Require every validation result
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: python3 tests/release_gate.py
+  deploy:
+    needs: release-gate
+    if: >-
+      success() && needs.release-gate.result == 'success' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - name: Reject superseded or mismatched commits
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
