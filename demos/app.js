@@ -43,9 +43,9 @@ function renderApp(c){
   if(!local){renderCatalog(c);return}
   panel.replaceChildren(node("h2",c.name),node("p",c.purpose));
   appendThinkLaunch(c);
-  if(c.name==="speak"){
-    const link=node("a","Open Speak workspace");
-    link.href="../apps/speak/";
+  if(["speak","recall"].includes(c.name)){
+    const link=node("a",c.name==="speak"?"Open Speak workspace":"Open Recall workspace");
+    link.href="../apps/"+c.name+"/";
     panel.append(link);
   }
   const op=select(c.operations.map(o=>[o,o]));op.setAttribute("aria-label","Operation");

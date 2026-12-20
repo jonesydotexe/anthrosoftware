@@ -153,6 +153,17 @@ assert call("recall retrieve", dict(notes, cue="a2"))["matches"] == ["blue sky"]
 assert call("recall reconstruct", dict(notes, cue="a"))["matches"] == ["blue blue sky"]
 assert call("recall recount", dict(notes, cue="a"))["matches"][0] == "a1: blue"
 
+for typo in ("bleu", "blu", "bluxe", "blxe", "BLUE"):
+    query = dict(notes, cue={"text": typo, "fuzzy": True})
+    assert call("recall remember", query)["references"] == ["a1", "a2"]
+assert call("recall remember", dict(notes, cue="bleu"))["matches"] == []
+assert call("recall remember", dict(notes, cue={"text": "blxx", "fuzzy": True}))["matches"] == []
+for invalid in ({"text": "bl", "fuzzy": True}, {"text": "blue", "fuzzy": 1},
+                {"text": "blue", "fuzzy": True, "unknown": True}):
+    call("recall remember", dict(notes, cue=invalid), 3)
+for operation in ("recognise", "retrieve", "reconstruct", "recount"):
+    call("recall " + operation, query, 3)
+
 draft = {"intent": "Ready", "audience": "Team", "context": ["Check the schedule."]}
 for op, expected in [("say", "Ready Check"), ("ask", "Ready?"), ("answer", "Ready\nCheck"),
                      ("tell", "1. Check"), ("discuss", "What would you change?")]:

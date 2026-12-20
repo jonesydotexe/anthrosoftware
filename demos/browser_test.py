@@ -8,6 +8,55 @@ import threading
 from playwright.sync_api import sync_playwright, expect
 from serve import make_server, ROOT
 
+def check_recall(browser, live):
+    page = browser.new_page(viewport={"width": 360, "height": 800}, has_touch=True)
+    page.goto(live)
+    expect(page.locator("#connection")).to_have_text("Local engine connected")
+    page.fill("#search", "recall")
+    page.get_by_role("button", name="recall", exact=True).tap()
+    page.get_by_role("link", name="Open Recall workspace").tap()
+    search = page.get_by_role("button", name="Search", exact=True)
+    output = page.locator("#output")
+    status = page.get_by_role("status")
+    page.fill("#notes", "a2 | café\n10 | <em>literal</em>\n2 | notes\na1 | studio")
+    page.fill("#cue", "sutdio")
+    search.tap()
+    expect(status).to_have_text("No matching sources.")
+    page.check("#fuzzy")
+    search.press("Enter")
+    expect(output).to_contain_text("a1 · studio")
+    page.locator("#before").tap()
+    expect(page.locator("#fragment")).to_have_text("notes")
+    page.locator("#before").tap()
+    expect(page.locator("#fragment")).to_have_text("<em>literal</em>")
+    assert page.locator("#reader em").count() == 0
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.set_viewport_size({"width": 1280, "height": 900})
+    for op, cue, expected in [
+        ("recognise", "CAFÉ", "a2 · café"),
+        ("retrieve", "10", "10 · <em>literal</em>"),
+        ("reconstruct", "a", "studio café"),
+        ("recount", "a", "a1: studio"),
+    ]:
+        page.select_option("#mode", op)
+        page.fill("#cue", cue)
+        search.click()
+        expect(output).to_contain_text(expected)
+    output.locator("button").last.click()
+    expect(page.locator("#fragment")).to_have_text("café")
+    page.fill("#notes", "a | first\na | second")
+    search.click()
+    expect(status).to_contain_text("Duplicate ID")
+    expect(output).to_be_empty()
+    page.fill("#notes", "A | test")
+    page.route("**/demos/run", lambda route: route.fulfill(status=429))
+    search.click()
+    expect(status).to_contain_text("Search failed")
+    expect(page.locator("#notes")).to_have_value("A | test")
+    page.close()
+    print("Recall passed operations, typo opt-in, navigation, literal content and failures")
+
+
 
 def check_speak(browser, live):
     page = browser.new_page(viewport={"width": 360, "height": 800}, has_touch=True)
@@ -162,6 +211,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert not errors, errors
             check_speak(browser, live)
+            check_recall(browser, live)
             browser.close()
             print("Browser: static navigation, 25 entries, real Choice outcomes, Think JSON, reset/errors, keyboard and responsive viewports passed")
     finally:

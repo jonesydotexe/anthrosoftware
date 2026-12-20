@@ -9,8 +9,13 @@ COMMANDS = {(c["name"], op) for d in TAXONOMY["domains"] for c in d["categories"
 TOKEN = secrets.token_urlsafe(24)
 RUN_LOCK = threading.Lock()
 FILES = {"/demos/": (DEMO / "index.html", "text/html; charset=utf-8"), "/demos/style.css": (DEMO / "style.css", "text/css"), "/demos/app.js": (DEMO / "app.js", "text/javascript"), "/core/taxonomy.json": (ROOT / "core/taxonomy.json", "application/json")}
-for suffix, name, mime in [("", "index.html", "text/html"), ("app.js", "app.js", "text/javascript"), ("style.css", "style.css", "text/css")]:
-    FILES["/apps/speak/" + suffix] = (ROOT / "apps/speak" / name, mime + "; charset=utf-8")
+# Explicit shared Express assets. Keep the original Speak stylesheet URL working.
+for app in ("speak", "recall"):
+    directory = ROOT / "apps" / app
+    FILES[f"/apps/{app}/"] = (directory / "index.html", "text/html; charset=utf-8")
+    FILES[f"/apps/{app}/app.js"] = (directory / "app.js", "text/javascript; charset=utf-8")
+for app in ("express", "speak"):
+    FILES[f"/apps/{app}/style.css"] = (ROOT / "apps/express/style.css", "text/css; charset=utf-8")
 # Serve only the reviewed static Think frontend; never expose arbitrary repository paths.
 THINK = ROOT / "apps/think"
 for route, filename, mime in (

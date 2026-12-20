@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recall · AnthroSoftware</title>
+<link rel="stylesheet" href="../express/style.css">
+<script defer src="app.js"></script>
+<header><a href="/demos/">← AnthroSoftware</a><strong>Express / Recall</strong></header>
+<main>
+<h1>Recall</h1>
+<p>Search your own fragments. Replace the example below. Edits stay in this tab until you leave.</p>
+<div class="workspace">
+<form autocomplete="off">
+<fieldset>
+<legend>Find a fragment</legend>
+<label for="mode">Operation</label>
+<select id="mode">
+<option value="remember">Remember · Contains text</option>
+<option value="recognise">Recognise · Whole text</option>
+<option value="retrieve">Retrieve · Exact ID</option>
+<option value="reconstruct">Reconstruct · Join by ID prefix</option>
+<option value="recount">Recount · List by ID prefix</option>
+</select>
+<label for="cue">Cue</label>
+<input id="cue" required value="studio">
+<label id="typo"><input type="checkbox" id="fuzzy"> Allow one typo (one word, 3+ letters or digits)</label>
+<label for="notes">Sources <small>One ID | text per line</small></label>
+<textarea id="notes" rows="7" required spellcheck="false">gig.01 | Meet at the studio.
+gig.02 | Bring the guitar.
+mix.01 | Book studio time.</textarea>
+<button class="primary">Search</button>
+</fieldset>
+</form>
+<section aria-labelledby="title">
+<h2 id="title">Results</h2>
+<p role="status">Search to see matching sources.</p>
+<div id="output"></div>
+<div id="reader" hidden>
+<h3 tabindex="-1" aria-live="polite" id="reference"></h3>
+<p id="fragment"></p>
+<button id="before">Previous source</button>
+<button id="after">Next source</button>
+</div>
+</section>
+</div>
+</main>
+</html>
