@@ -157,3 +157,22 @@ for(const mode of ['quota','conflict']){
  el('undo-restore').click();assert.equal(await backupFile(),before);
 }
 console.log('PASS native backup, Unicode, links, nested Canvas, legacy migration, integrity, preview cancellation, undo, quota and stale writes');
+
+const retry=await boot('{damaged','primary');
+await recover();await recover();
+assert.equal(retry.size,2,'Repeated recovery consumed another backup slot');
+assert.equal(retry.get(key),'{damaged');
+const full=await boot(valid);
+const beforeCheck=[...full];
+await el('check-storage').click();
+assert.match(el('status').textContent,/UTF-16.*Backup .*MiB/);
+assert.deepEqual([...full],beforeCheck);
+const write=localStorage.setItem;
+localStorage.setItem=()=>{throw new DOMException('full','QuotaExceededError')};
+await save();
+assert.match(el('status').textContent,/storage limit reached.*Back up workspace/);
+assert.deepEqual([...full],beforeCheck);
+localStorage.setItem=write;
+await save();
+assert.match(el('status').textContent,/saved in this browser/);
+console.log('PASS read-only capacity check, quota detection, retry and recovery copy reuse');

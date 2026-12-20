@@ -2,7 +2,7 @@
 import {migrate} from '../migration.mjs';
 export const saveKey='think.reasoning.v1';
 export function openWriter(){
-  let stale=false;
+  let stale=false,recoveryCopy;
   globalThis.addEventListener?.('storage',event=>{
     if(event.storageArea===localStorage && (event.key===null || event.key===saveKey)) stale=true;
   });
@@ -34,10 +34,14 @@ export function openWriter(){
           try { source=JSON.parse(expected) } catch { /* malformed JSON can be quarantined */ }
           if(source && (Object.hasOwn(source,'format') ||
             (Object.hasOwn(source,'version') && source.version!==1))) return {status:'unsupported'};
+          if(recoveryCopy&&store.getItem(recoveryCopy)===expected)backup=recoveryCopy;
+          else{
           backup=saveKey+'.recovery.'+uid();
           if(store.getItem(backup)!==null) return {status:'unavailable'};
           store.setItem(backup,expected);
           if(store.getItem(backup)!==expected) return {status:'unavailable'};
+          recoveryCopy=backup;
+          }
         }
         if(store.getItem(saveKey)!==expected) return {status:'conflict'};
         if(!unchanged()) return {status:'changed'};
@@ -51,7 +55,7 @@ export function openWriter(){
       });
     } catch(e) {
       if(!writing && controller.signal.aborted) return {status:'timeout'};
-      if(e?.name==='QuotaExceededError') return {status:'unavailable'};
+      if(e?.name==='QuotaExceededError') return {status:'quota'};
       if(writing) stale=true;
       return {status:'unknown'};
     } finally {

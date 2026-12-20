@@ -54,6 +54,11 @@ export function session(){
  });
  globalThis.addEventListener('pageshow',e=>{if(e.persisted)stale=true});
  return {
+  async current(){
+   const saved=await transact(false,r=>r);
+   check(saved);
+   return saved?saved.current:original();
+  },
   async load(){
    row=await transact(false,r=>r);
    check(row);
@@ -105,7 +110,8 @@ export function session(){
      }
      return result;
     });
-   }catch{
+   }catch(error){
+    if(error?.name==="QuotaExceededError"||error?.name==="NS_ERROR_DOM_QUOTA_REACHED")return {status:"quota"};
     return {status:controller.signal.aborted?'timeout':'unavailable'};
    }finally{
     clearTimeout(timer);

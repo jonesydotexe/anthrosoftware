@@ -863,6 +863,28 @@ $('undo-restore').onclick=()=>{
  $('undo-restore').hidden=true;
  $('status').textContent='Previous workspace restored in memory. Browser save unchanged.';
 };
+// Estimate payload size without probing storage capacity.
+// Measure only this workspace and never probe capacity by writing filler.
+const storageSize=raw=>((raw?.length??0)*2/1048576).toFixed(2)+' MiB';
+$('check-storage').onclick=async()=>{
+ const status=$('status');
+ let current;
+ try{current=await writer.current()}
+ catch{status.textContent='Browser storage unavailable. Back up workspace before leaving.';return}
+ const next=JSON.stringify({...rootState,branches});
+ const sizes='Estimated UTF-16 size of workspace '+storageSize(next)+
+  ', browser save '+storageSize(current)+'. ';
+ let advice='Available space depends on this browser. Only a save confirms capacity.';
+ if(current!==snapshot)advice='Another session changed the save. Back up workspace before reloading.';
+ else if(blocked)advice='Saving is blocked. Download the original save before recovery.';
+ else if(next.length>=2*1024*1024)advice='Large workspace. Back up workspace before saving. Browser limits vary.';
+ let portability;
+ try{
+  const bytes=new Blob([workspaceBackup()]).size;
+  portability='Backup '+(bytes/1048576).toFixed(2)+' MiB of 16 MiB.';
+ }catch{portability='Backup unavailable. Check workspace validity and the 16 MiB file limit.'}
+ status.textContent=sizes+portability+' '+advice;
+};
 async function save(recover=false){
  const status=$('status');
  if(blocked&&(recover!==true||typeof snapshot!=='string')){
@@ -885,6 +907,7 @@ async function save(recover=false){
     JSON.stringify({...rootState,branches})===next;
   const {status:result,backup}=await commitTree({expected:snapshot,next,
     repair:blocked&&recover===true,validate:readTree,unchanged,uid});
+  if(result==='quota')throw new DOMException('Storage full','QuotaExceededError');
   if(result!=='committed'){
    const messages={
     diverged:'Saved in IndexedDB, but the legacy copy changed. Export and reload before saving again.',
@@ -912,8 +935,12 @@ async function save(recover=false){
   recoveryPanel=undefined;
   status.textContent=backup?'Saved. Original retained in browser storage under '+backup:
    'Entire investigation tree saved in this browser.';
- }catch{
-  status.textContent='Save failed. Check browser storage and export your work before leaving.';
+ }catch(error){
+  const quota=error?.name==='QuotaExceededError'||error?.name==='NS_ERROR_DOM_QUOTA_REACHED';
+  status.textContent=quota?
+   'Save failed. Browser storage limit reached. Previous save unchanged. Workspace estimate '+storageSize(next)+
+   '. Use Back up workspace now. Keep this tab open, free space without clearing Think data, then retry Save locally.':
+   'Save failed. Check browser storage and export your work before leaving.';
  }
 }
 

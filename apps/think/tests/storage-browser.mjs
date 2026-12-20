@@ -78,6 +78,27 @@ try{
  assert.equal(restored.previous,winner.current);
  assert.equal(JSON.parse(restored.current).notes[0].text,'Seed');
  assert.equal(await first.evaluate(k=>localStorage.getItem(k),key),seed);
+ await first.locator('#check-storage').click();
+ await first.waitForFunction(()=>document.querySelector('#status').textContent.includes('UTF-16'));
+ assert.deepEqual(await record(first),restored);
+ await edit(first,'Retry draft');
+ for(const mode of ['quota','abort']){
+  await first.evaluate(mode=>{
+   const put=IDBObjectStore.prototype.put;
+   IDBObjectStore.prototype.put=function(...args){
+    IDBObjectStore.prototype.put=put;
+    if(mode==='quota')throw new DOMException('Quota test','QuotaExceededError');
+    const request=put.apply(this,args);
+    request.onsuccess=()=>this.transaction.abort();
+    return request;
+   };
+  },mode);
+  await save(first,mode==='quota'?'Save failed. Browser storage limit reached':'Save unavailable');
+  assert.deepEqual(await record(first),restored);
+  assert.equal(await editor(first).inputValue(),'Retry draft');
+ }
+ await save(first);
+ assert.equal((await record(first)).previous,restored.current);
  assert.deepEqual(errors,[]);
  console.log('PASS migration, conflict, draft, reload and rollback');
 }finally{

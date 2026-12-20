@@ -86,6 +86,76 @@ export async function scaleCheck(browser,base){
    if(count===1500)assert(metrics.savedChars>0);
    const heapMiB=((await heap())-before)/1048576;
    console.log('THINK017 '+JSON.stringify({width,count,heapMiB,...metrics}));
+   if([1500,3000,5000].includes(count)){
+    // The preceding checks use real IndexedDB. Replay the Web Storage
+    // regression with the legacy writer and exactly the same saved bytes.
+    const seed=await persisted(page);
+    assert(seed);
+    await page.evaluate(value=>localStorage.setItem('think.reasoning.v1',value),seed);
+    await page.route(new URL('storage.mjs',base).href,route=>route.fulfill({
+     contentType:'text/javascript',body:`
+      import {openWriter,saveKey} from './tests/legacy-writer.mjs';
+      export function session(){
+       const current=()=>localStorage.getItem(saveKey);
+       return {current,load:()=>({raw:current()}),commit:openWriter()};
+      }`
+    }));
+    await page.reload();
+    await page.waitForFunction(()=>document.querySelector('#rose-status')?.textContent.includes('1042'));
+    await quotaRecovery(page,raw,width);
+    assert.deepEqual(errors,[]);
+   }
   }finally{await page.close()}
  }
+}
+
+// Each page has a disposable browser context. Exhaust its real Web Storage
+// quota with synthetic data, then remove only our fixture keys.
+async function quotaRecovery(page,raw,width){
+ const key='think.reasoning.v1';
+ const original=await page.evaluate(k=>localStorage.getItem(k),key);
+ assert(original);
+ const larger=structuredClone(raw);
+ for(const node of larger.nodes)node.text+=' 知'.repeat(100);
+ const blocks=await page.evaluate(async graph=>{
+  const {importCanvas}=await import('./app.mjs');
+  importCanvas(graph,'larger.canvas',true);
+  for(let i=0;i<128;i++){
+   try{localStorage.setItem('fixture-'+i,'x'.repeat(131072))}
+   catch(e){if(e.name==='QuotaExceededError')return i;throw e}
+  }
+  throw Error('Quota not reached within test budget');
+ },larger);
+ const unchanged=async()=>assert(await page.evaluate(([k,value])=>localStorage.getItem(k)===value,[key,original]));
+ const status=()=>page.locator('#status').textContent();
+ await page.evaluate(()=>document.querySelector('#check-storage').onclick());
+ assert.match(await status(),/UTF-16.*Backup .*MiB/);
+ await page.evaluate(()=>document.querySelector('#save').onclick());
+ assert.match(await status(),/storage limit reached/);
+ await unchanged();
+ const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#workspace-backup').click()]);
+ const file=await readFile(await download.path());
+ assert.deepEqual(JSON.parse(file).tree.canvas,larger);
+ const check=async expected=>{
+  const actual=await page.evaluate(async()=>(await import('./app.mjs')).individualCanvas('root',false));
+  assert.deepEqual(actual,expected);
+ };
+ await page.reload();
+ await page.waitForFunction(()=>document.querySelector('#rose-status')?.textContent.includes('1042'));
+ await check(raw);
+ page.on('dialog',dialog=>dialog.accept());
+ await page.locator('#workspace-file').setInputFiles({name:'recovery.think.json',mimeType:'application/json',buffer:file});
+ await page.locator('#undo-restore').waitFor({state:'visible'});
+ await check(larger);
+ await page.evaluate(()=>document.querySelector('#save').onclick());
+ assert.match(await status(),/storage limit reached/);
+ await unchanged();
+ assert(await page.locator('#undo-restore').isVisible());
+ await page.evaluate(n=>{for(let i=0;i<n;i++)localStorage.removeItem('fixture-'+i)},blocks);
+ await page.evaluate(()=>document.querySelector('#save').onclick());
+ assert.match(await status(),/saved in this browser/);
+ await page.reload();
+ await page.waitForFunction(()=>document.querySelector('#rose-status')?.textContent.includes('1042'));
+ await check(larger);
+ console.log('THINK019 '+JSON.stringify({width,nodes:raw.nodes.length,backupBytes:file.length,blocks}));
 }
