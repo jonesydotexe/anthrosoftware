@@ -166,11 +166,81 @@ function reviewPanel(){
     restore,labelled("Prior decision JSON",source),fields,check,report);
   return box;
 }
+function comparisonRows(raw,side,key){
+  let rows;
+  try{rows=JSON.parse(raw)}catch{throw Error(side+" must contain valid JSON.")}
+  if(!Array.isArray(rows))throw Error(side+" must be an array of records.");
+  // Inspect original tokens before forwarding parsed values. JSON.parse can
+  // silently round numbers and overwrite duplicate object members.
+  const objects=[];
+  for(const [token] of raw.matchAll(/"(?:\\.|[^"\\])*"\s*:?|[{}]|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g)){
+    if(token==="{")objects.push(new Set());
+    else if(token==="}")objects.pop();
+    else if(token.endsWith(":")){
+      const name=JSON.parse(token.slice(0,-1)),fields=objects.at(-1);
+      if(fields.has(name))throw Error(side+" contains a duplicate field "+JSON.stringify(name)+".");
+      fields.add(name);
+    }else if(!token.startsWith('"')&&(!/^-?\d+$/.test(token)||!Number.isSafeInteger(Number(token))))
+      throw Error(side+" contains a number outside the guide's safe integer format. Use the CLI for exact numbers.");
+  }
+  const seen=new Map();
+  rows.forEach((row,i)=>{
+    const id=row&&typeof row==="object"&&!Array.isArray(row)&&Object.hasOwn(row,key)?row[key]:null;
+    if(!Number.isSafeInteger(id)&&!(typeof id==="string"&&id.length))
+      throw Error(side+" row "+(i+1)+" needs a nonempty string or integer ID in "+JSON.stringify(key)+".");
+    if(seen.has(id))throw Error(side+" has duplicate ID "+JSON.stringify(id)+" in rows "+seen.get(id)+" and "+(i+1)+".");
+    seen.set(id,i+1);
+  });
+  return rows;
+}
+function comparePanel(){
+  const box=node("section"),key=node("input"),before=node("textarea"),after=node("textarea");
+  const columns=node("div",undefined,"grid2"),report=node("div",undefined,"result");
+  key.value="id";
+  before.value='[\n  {"id":"A","days":5},\n  {"id":"B","days":3}\n]';
+  after.value='[\n  {"id":"A","days":4},\n  {"id":"C","days":2}\n]';
+  columns.append(labelled("Before records",before),labelled("After records",after));
+  report.setAttribute("role","status");
+  report.style.overflowWrap="anywhere";
+  box.oninput=()=>report.replaceChildren();
+  const compare=btn("Compare records",async()=>{
+    if(busy)return;
+    const controls=[key,before,after,compare];
+    busy=true;
+    controls.forEach(el=>el.disabled=true);
+    report.textContent="Comparing…";
+    try{
+      const match_key=key.value;
+      if(!match_key)throw Error("Enter a match key.");
+      const records=[comparisonRows(before.value,"Before",match_key),comparisonRows(after.value,"After",match_key)];
+      const input={match_key,records};
+      const {matches}=await run("compare","match",input);
+      const {differences:delta}=await run("compare","contrast",input);
+      const {differences:changes}=await run("compare","distinguish",input);
+      const [left,right]=records.map(rows=>new Map(rows.map(row=>[row[match_key],row])));
+      const ids=values=>values.map(v=>JSON.stringify(v)).join(", ")||"none";
+      const value=(row,k)=>Object.hasOwn(row,k)?JSON.stringify(row[k]):"absent";
+      const list=node("ul");
+      for(const {key:id,fields} of changes){
+        for(const field of fields)list.append(node("li",JSON.stringify(id)+" · "+JSON.stringify(field)+" · "+
+          value(left.get(id),field)+" → "+value(right.get(id),field)));
+      }
+      report.replaceChildren(node("h4",delta.added.length||delta.removed.length||changes.length?"Record differences":"No differences"),
+        node("p","Matched IDs · "+ids(matches)),node("p","Added · "+ids(delta.added)),
+        node("p","Removed · "+ids(delta.removed)),node("p","Changed · "+ids(delta.changed)),list);
+    }catch(e){report.replaceChildren(node("p",e.message,"error"))}
+    finally{busy=false;controls.forEach(el=>el.disabled=false)}
+  },"primary");
+  box.append(node("h3","Compare two snapshots"),node("p","Enter JSON arrays with unique IDs. Text and integer IDs are distinct. Use plain safe integers for numbers, or the CLI for decimals."),
+    labelled("Match key",key),columns,compare,report);
+  return box;
+}
 function renderApp(c){
   if(!local){renderCatalog(c);return}
   panel.replaceChildren(node("h2",c.name),node("p",c.purpose));
   appendThinkLaunch(c);
   if(c.name==="decide")panel.append(btn("Guide a supplier decision",()=>{if(!busy){selection="choice";renderChoice();matrix()}}),node("h3","Individual operations"));
+  if(c.name==="compare")panel.append(comparePanel(),node("h3","Individual operations"));
   if(c.name==="review")panel.append(reviewPanel(),node("h3","Individual operations"));
   if(c.name==="assess")panel.append(assessPanel(),node("h3","Individual operations"));
   const op=select(c.operations.map(o=>[o,o]));op.setAttribute("aria-label","Operation");

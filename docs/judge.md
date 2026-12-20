@@ -6,7 +6,7 @@ Baseline dev 7ed38bc, shared with main at audit. The provisional taxonomy remain
 | --- | --- | --- | --- | --- |
 | [assess](assess.md) | observe, identify, measure, estimate, evaluate | M2 | evaluate delivery days | Guided checks added here, whole numbers only |
 | [weigh](weigh.md) | value, prioritise, balance, rank, score | M2 | rank and score two suppliers | Expose contributions and ties for arbitrary options |
-| [compare](compare.md) | match, contrast, distinguish, test, eliminate | M2 | match supplier IDs | Show keyed record changes beyond matches |
+| [compare](compare.md) | match, contrast, distinguish, test, eliminate | M2 | match supplier IDs | Guided snapshot comparison, safe integers |
 | [decide](decide.md) | select, accept, reject, commit, defer | M2 | guided selection or deferral | Two suppliers only |
 | [review](review.md) | check, reflect, revise, confirm, reconsider | M2 | compare decision to reported outcome | Guided findings from reported evidence |
 
@@ -22,7 +22,7 @@ The existing browser JSON path uses JavaScript numbers and can round precise inp
 
 1. JUDGE-002 Decide. Guided implementation in this draft, see below.
 2. JUDGE-003 Review. Guided implementation in this draft, see below.
-3. JUDGE-004 Compare. Align two sets by key. Test additions, removals, changed fields and duplicate keys.
+3. JUDGE-004 Compare. Guided implementation in this draft, see below.
 4. JUDGE-005 Weigh. Show criterion contributions, exact ties and weight changes. Send ranking only on request.
 5. JUDGE-006 Assess and shared acceptance. Check decimal fidelity, keyboard and screen reader use, mobile layouts, both themes and error recovery before individual M3 promotions.
 
@@ -66,3 +66,16 @@ recommendation. A contradiction takes precedence over missing evidence.
 Try a deferred decision with a met goal and no action, then report an
 option instead. Expect remain deferred followed by reopen. Neither
 recommendation executes a change or verifies the reported evidence.
+
+## JUDGE-004 · Guided Compare
+
+Choose Compare in the local runner. Supply two JSON arrays and an exact
+match key. The example adds C, removes B and changes A's days from 5 to 4.
+Match aligns unique string or integer IDs. Contrast reports added, removed
+and changed IDs. Distinguish identifies changed top-level fields including
+nested value changes. The guide shows before and after values. Absent
+fields differ from null. Reordering records alone produces no differences.
+
+Duplicate IDs, duplicate JSON fields, missing keys and invalid rows stop
+comparison without editing either input. Use the CLI for numeric literals
+other than plain safe integers. No merge, ranking or decision is performed.

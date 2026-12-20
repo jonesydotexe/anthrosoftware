@@ -123,6 +123,36 @@ with tempfile.TemporaryDirectory() as tmp:
             calculate.click()
             decide("B", "Supplier B")
             assert calls[-2]["input"]["constraints"] == {"A": ["unknown"]}
+            page.get_by_role("button", name="compare", exact=True).click()
+            before = page.get_by_label("Before records")
+            after = page.get_by_label("After records")
+            compare = page.get_by_role("button", name="Compare records")
+            results = page.locator("#panel [role=status]")
+            compare.click()
+            for finding in ('Added · "C"', 'Removed · "B"', '"days" · 5 → 4'):
+                expect(results).to_contain_text(finding)
+            page.get_by_label("Match key").fill("sku")
+            expect(results).to_be_empty()
+            snapshot = '[{"sku":"1","x":null},{"sku":1}]'
+            before.fill(snapshot)
+            after.fill('[{"sku":1},{"sku":"1"}]')
+            compare.click()
+            expect(results).to_contain_text('"x" · null → absent')
+            expect(before).to_have_value(snapshot)
+            for invalid, message in [
+                ('[{"sku":1},{"sku":1}]', "After has duplicate ID 1 in rows 1 and 2"),
+                ('[{"sku":1,"sku":2}]', "duplicate field"),
+                ('[{"sku":9007199254740993}]', "safe integer"),
+                ('[{}]', "After row 1 needs"),
+                ('[', "valid JSON"),
+            ]:
+                after.fill(invalid)
+                compare.click()
+                expect(results).to_contain_text(message)
+                expect(after).to_have_value(invalid)
+            after.fill('[{"sku":1},{"x":null,"sku":"1"}]')
+            compare.click()
+            expect(results).to_contain_text("No differences")
             page.get_by_role("button", name="review", exact=True).click()
             restore = page.get_by_role("button", name="Use latest Choice decision")
             restore.click()
