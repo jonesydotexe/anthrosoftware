@@ -39,10 +39,69 @@ function matrix(){
   }
   $("#workflow").setAttribute("aria-pressed",String(selection==="choice"));
 }
+function assessPanel(){
+  const box=node("section"), series=node("input"), low=node("input"), high=node("input");
+  const fields=[series,low,high];
+  series.placeholder="8, ?, 12";
+  const bounds=node("div",undefined,"grid2");
+  bounds.append(labelled("Minimum",low),labelled("Maximum",high));
+  const report=node("div",undefined,"result");
+  report.setAttribute("role","status");
+  const integer=raw=>{
+    if(!/^-?\d+$/.test(raw)||!Number.isSafeInteger(Number(raw)))
+      throw Error("Use whole numbers within ±9007199254740991. Mark missing readings with ?.");
+    return Number(raw);
+  };
+  const positions=indices=>indices.map(i=>i+1).join(", ")||"none";
+  const check=btn("Check readings",async()=>{
+    if(busy)return;
+    busy=true;
+    fields.forEach(el=>el.disabled=true);
+    check.disabled=true;
+    report.textContent="Checking readings…";
+    try{
+      const observations=series.value.split(",").map(x=>x.trim()==="?"?null:integer(x.trim()));
+      const criteria={};
+      if(low.value.trim())criteria.min=integer(low.value.trim());
+      if(high.value.trim())criteria.max=integer(high.value.trim());
+      if(!Object.keys(criteria).length)throw Error("Enter at least one limit.");
+      if(criteria.min>criteria.max)throw Error("Minimum must be at most the maximum.");
+      const input={observations,criteria}, results={};
+      for(const operation of ["evaluate","identify","observe","measure","estimate"]){
+        results[operation]=await run("assess",operation,input);
+      }
+      const {evaluate,identify,observe,measure,estimate}=results;
+      const reason={
+        pass:"All readings meet the limits.",
+        fail:"At least one reading is outside the limits.",
+        unknown:"Missing readings prevent a pass."
+      };
+      const status=evaluate.findings.status;
+      const details=node("details");
+      details.append(node("summary","Inspect input and engine results"),pre({input,results}));
+      report.replaceChildren(node("h3",status+" · "+reason[status]),
+        node("p","Outside limits by position (from 1) — "+positions(identify.findings.outside)),
+        node("p","Missing by position (from 1) — "+positions(evaluate.evidence_gaps)),
+        node("p",observe.findings.available+" of "+observe.findings.total+" available"),
+        node("p","Minimum "+(measure.findings.min??"unavailable")+" · Maximum "+(measure.findings.max??"unavailable")+" · Mean "+(estimate.findings.mean??"unavailable")),details);
+    }catch(error){report.replaceChildren(node("p",error.message,"error"))}
+    finally{
+      fields.forEach(el=>el.disabled=false);
+      check.disabled=false;
+      busy=false;
+      check.focus();
+    }
+  },"primary");
+  for(const field of fields)field.oninput=()=>report.replaceChildren();
+  box.append(node("h3","Check a series"),node("p","Separate whole numbers with commas. Use ? for missing evidence. Set one or both inclusive limits. For exact decimals use the CLI."),
+    labelled("Readings",series),bounds,check,report);
+  return box;
+}
 function renderApp(c){
   if(!local){renderCatalog(c);return}
   panel.replaceChildren(node("h2",c.name),node("p",c.purpose));
   appendThinkLaunch(c);
+  if(c.name==="assess")panel.append(assessPanel(),node("h3","Individual operations"));
   const op=select(c.operations.map(o=>[o,o]));op.setAttribute("aria-label","Operation");
   const editor=node("textarea");editor.setAttribute("aria-label","JSON input");editor.spellcheck=false;
   const output=node("div");output.className="result";output.setAttribute("aria-live","polite");
