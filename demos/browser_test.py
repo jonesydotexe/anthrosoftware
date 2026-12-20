@@ -1,5 +1,7 @@
 """Browser acceptance for project-prefix static catalog and private runner."""
 import functools
+import json
+import shutil
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import tempfile
@@ -17,7 +19,13 @@ def start(server):
 
 with tempfile.TemporaryDirectory() as tmp:
     # Mirror GitHub Pages project-prefix deployment; links must stay relative.
-    (Path(tmp) / "anthrosoftware").symlink_to(ROOT, target_is_directory=True)
+    project = Path(tmp) / "anthrosoftware"
+    try:
+        project.symlink_to(ROOT, target_is_directory=True)
+    except OSError as exc:
+        if getattr(exc, "winerror", None) != 1314:
+            raise
+        shutil.copytree(ROOT, project, ignore=shutil.ignore_patterns(".git", "node_modules"))
     static = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(QuietStatic, directory=tmp))
     runner = make_server(0)
     prefix = start(static) + "/anthrosoftware/"
@@ -71,6 +79,35 @@ with tempfile.TemporaryDirectory() as tmp:
             page.goto(live)
             expect(page.locator("#connection")).to_have_text("Local engine connected")
             expect(page.locator(".apps button")).to_have_count(25)
+            def preview(name):
+                expect(page.locator(".play > details")).to_be_visible()
+                calls = json.loads(page.locator(".play pre").text_content())
+                assert any(c["app"] == name and c["result"] for c in calls), name
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
+                return page.locator(".display").inner_html()
+
+            preview("weigh")
+            page.get_by_text("Try another", exact=True).click()
+            preview("weigh")
+            page.get_by_text("Use ranking in Decide →").click()
+            preview("decide")
+            expect(page.locator(".headline")).to_have_text("Train")
+            page.get_by_text("Review this choice →").click()
+            preview("review")
+            expect(page.locator(".display")).to_contain_text("option mismatch")
+            with page.expect_download() as download:
+                page.get_by_text("Save run", exact=True).click()
+            assert json.loads(download.value.path().read_text("utf8"))[0]["input"]["decision"]["option"] == "Train"
+            page.set_viewport_size({"width": 390, "height": 844})
+            for name in page.locator(".apps button").all_text_contents():
+                page.get_by_role("button", name=name, exact=True).click()
+                before = preview(name)
+                page.get_by_text("Try another", exact=True).click()
+                assert preview(name) != before, name
+                page.get_by_text("Reset demo", exact=True).click()
+                assert preview(name) == before, name
+            page.set_viewport_size({"width": 1440, "height": 1000})
+            page.locator("#workflow").click()
             page.get_by_role("button", name="Run decision workflow").click()
             expect(page.locator(".outcome")).to_have_text("Supplier A")
             expect(page.locator(".step")).to_have_count(5)
@@ -86,6 +123,7 @@ with tempfile.TemporaryDirectory() as tmp:
             expect(page.locator(".outcome")).to_have_text("Supplier B")
             page.get_by_role("button", name="think", exact=True).click()
             check_think_launch()
+            page.get_by_text("All operations · JSON editor").click()
             page.get_by_label("Operation", exact=True).select_option("understand")
             page.get_by_role("button", name="Run operation").click()
             expect(page.locator(".result pre")).to_contain_text("interpretations")
@@ -104,23 +142,28 @@ with tempfile.TemporaryDirectory() as tmp:
             expect(page.locator("body")).to_have_class("dark")
             page.set_viewport_size({"width":390,"height":844})
             page.get_by_role("button", name="portray", exact=True).click()
+            page.get_by_text("All operations · JSON editor").click()
             page.get_by_label("Operation", exact=True).select_option("draw")
             source = '{"scene":{"places":[{"id":"a","name":"<b>Sea</b>"},{"id":"b"},{"id":"c"}],"links":[["a","b"]]}}'
             page.get_by_label("JSON input").fill(source)
             page.get_by_role("button", name="Run operation").click()
-            preview = page.locator(".map-preview")
-            expect(preview.locator("circle")).to_have_count(3)
-            expect(preview.locator("line")).to_have_count(1)
-            expect(preview.locator("li").first).to_have_text("<b>Sea</b> · Links to 2")
-            expect(preview.locator("li").last).to_contain_text("Isolated")
+            map_preview = page.locator(".map-preview")
+            expect(map_preview.locator("circle")).to_have_count(3)
+            expect(map_preview.locator("line")).to_have_count(1)
+            expect(map_preview.locator("li").first).to_have_text("<b>Sea</b> · Links to 2")
+            expect(map_preview.locator("li").last).to_contain_text("Isolated")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.get_by_label("JSON input").fill("{}")
             with page.expect_download() as download:
                 page.get_by_role("button", name="Save input JSON").click()
             assert download.value.path().read_text() == source + "\n"
             page.get_by_role("button", name="Reset example").click()
-            expect(preview).to_have_count(0)
+            expect(map_preview).to_have_count(0)
             page.get_by_role("button", name="simulate", exact=True).click()
+            preview("simulate")
+            expect(page.get_by_text("Synthetic preview", exact=True)).to_be_visible()
+            live = page.locator(".display").inner_html()
+            page.get_by_text("All operations · JSON editor").click()
             page.get_by_label("Operation", exact=True).select_option("experiment")
             editor = page.get_by_label("JSON input")
             original = editor.input_value()
@@ -134,6 +177,7 @@ with tempfile.TemporaryDirectory() as tmp:
             expect(comparison).to_contain_text("Seeds · 7, 8")
             expect(comparison.locator("td")).to_have_text(["-1","2","2","2, 2","2","11","11","11, 11"])
             expect(editor).to_have_value(original)
+            assert page.locator(".display").inner_html() == live
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             history = page.locator(".result pre").inner_text()
             editor.fill("{}")

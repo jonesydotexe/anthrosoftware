@@ -245,3 +245,38 @@ finger('pointermove',9,250,140);
 finger('pointerup',9,250,140);
 assert.deepEqual(individualCanvas('root',false),atHandoff);
 console.log('PASS active drag hands off to pinch without additional node movement');
+
+// Keyboard route includes overlapping nodes without writing layout coordinates.
+let focused;
+E.prototype.focus=function(){focused=this};
+E.prototype.setAttribute=function(k,v){(this.attrs??={})[k]=v};
+const accessible={nodes:[0,1,2,3].map((i)=>({type:'text',id:'k'+i,text:'Card '+i,
+ x:i===0?0:400,y:i<2?0:300,width:200,height:120})),edges:[]};
+assert(importCanvas(accessible,'keyboard.canvas',true));
+const kbCards=fitRoot.querySelectorAll('button').filter(c=>c.className==='map-card');
+assert.equal(kbCards.length,4);
+const pressKey=(from,key,to)=>{
+ let consumed=false;
+ kbCards[from].events.keydown({key,preventDefault(){consumed=true}});
+ assert(consumed);
+ assert.equal(focused,kbCards[to]);
+ assert.deepEqual(kbCards.map(c=>c.tabIndex),kbCards.map((_,i)=>i===to?0:-1));
+ assert.equal(focused.attrs['aria-pressed'],'true');
+};
+pressKey(0,'ArrowRight',1);
+pressKey(1,'ArrowDown',2);
+pressKey(2,'PageDown',3);
+pressKey(3,'PageUp',2);
+pressKey(2,'ArrowUp',1);
+pressKey(1,'ArrowLeft',0);
+pressKey(0,'End',3);
+pressKey(3,'Home',0);
+kbCards[0].events.keydown({key:'ArrowRight',ctrlKey:true,preventDefault(){assert.fail()}});
+assert.equal(focused,kbCards[0]);
+kbCards[0].onclick({detail:0});
+assert.equal(focused.tag,'textarea');
+const kbInspector=fitRoot.find(n=>n.id==='map-inspector');
+kbInspector.events.keydown({key:'Escape',preventDefault(){}});
+assert.equal(focused,kbCards[0]);
+assert.deepEqual(individualCanvas('root',false),accessible);
+console.log('PASS keyboard spatial and linear navigation, overlap, roving focus, editor return and Canvas integrity');

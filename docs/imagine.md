@@ -23,7 +23,7 @@ outside this baseline. Preserve the publication scope established by PR #39.
 
 ## Priority order
 
-1. IMAGINE-001 · Portray. Run python3 demos/serve.py, select Portray and draw,
+1. IMAGINE-001 · Portray. Run python3 demos/serve.py, select Portray, expand **All operations · JSON editor** and choose draw,
    edit the example and run. Check the numbered map against its link list.
    Save input JSON captures the last successful source. Paste it back to replay.
    Save before reset or navigation. No automatic persistence. Grid lines may
@@ -122,7 +122,7 @@ tests/portfolio.py. Invalid records exit 3 without emitting a result.
 
 ## IMAGINE-002 · Local scenario comparison
 
-Run `python3 demos/serve.py`, open Simulate and select experiment.
+Run `python3 demos/serve.py`, open Simulate, expand **All operations · JSON editor** and select experiment.
 The JSON is the source. Optional integer fields override a parsed copy only.
 Try initial 5, steps 3, noise 0, seed 7, runs 2 and deltas -1, 2.
 The synthetic finals are 2 and 11 respectively for both seeds. With noise,
