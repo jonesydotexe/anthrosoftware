@@ -2,6 +2,10 @@
 
 **0.2.0-dev.1 · 25 command-line prototypes** · [CommonWorks registry](https://github.com/jonesydotexe/commonworks/blob/dev/manifest.toml)
 
+## Play with all 25 prototypes
+
+Run `python3 demos/serve.py` (Windows `py -3 demos/serve.py`) with Python 3.11 or later. The [local playground](demos/README.md) opens in your browser. Change the travel priorities in Weigh, send the ranking to Decide and review your choice. Every application has its own working example.
+
 ## Try the five-domain workflow
 
 Run `python3 examples/route.py --minutes 15` from the checkout. The [package guide](docs/package.md) explains the synthetic trip, local ZIP build and clean-install checks. No application installation is needed.
