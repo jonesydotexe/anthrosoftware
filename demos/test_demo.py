@@ -33,7 +33,7 @@ try:
                 assert response.headers.get_content_type() == "text/javascript"
             elif path.endswith(".json"):
                 assert response.headers.get_content_type() == "application/json"
-    for path in ("/apps/plan/README.md", "/apps/plan/tests.py", "/apps/recall/app.py", "/apps/express/README.md", "/apps/speak/tests.py", "/apps/speak/README.md", "/apps/think/README.md", "/apps/think/tests/browser.mjs", "/AGENTS.md"):
+    for path in ("/apps/learn/README.md", "/apps/learn/tests.py", "/apps/plan/README.md", "/apps/plan/tests.py", "/apps/recall/app.py", "/apps/express/README.md", "/apps/speak/tests.py", "/apps/speak/README.md", "/apps/think/README.md", "/apps/think/tests/browser.mjs", "/AGENTS.md"):
         try:
             get(path)
             raise AssertionError("Unexpected static exposure: " + path)

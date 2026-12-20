@@ -10,6 +10,80 @@ import threading
 from playwright.sync_api import sync_playwright, expect
 from serve import make_server, ROOT
 
+def check_learn(browser, live):
+    page = browser.new_page(viewport={"width": 360, "height": 800}, has_touch=True)
+    page.set_default_timeout(5000)
+    page.goto(live)
+    expect(page.locator("#connection")).to_have_text("Local engine connected")
+    page.fill("#search", "learn")
+    page.get_by_role("button", name="learn", exact=True).tap()
+    page.get_by_role("link", name="Open Learn workspace").tap()
+    expect(page.locator("#answer")).to_be_empty()
+    page.locator("#study").tap()
+    expect(page.locator("#answer")).to_contain_text("comí")
+    page.locator("#read").tap()
+    expect(page.locator("#answer")).to_be_empty()
+    expect(page.locator("#session")).to_be_enabled()
+    page.fill("#date", "2028-02-28")
+    page.fill("#response", " COMÍ ")
+    page.locator("#response").press("Enter")
+    expect(page.locator("#feedback")).to_contain_text("Correct. Practice only")
+    expect(page.locator("#log")).to_be_empty()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    for i, (date, response, due, streak) in enumerate([
+        ("2028-02-28", "comí", "2028-02-29", 1),
+        ("2028-02-28", "comí", "2028-02-29", 1),
+        ("2028-02-29", "comí", "2028-03-03", 2),
+        ("2028-03-03", "comí", "2028-03-10", 3),
+        ("2028-03-04", "comería", "2028-03-05", 0),
+    ]):
+        page.fill("#date", date)
+        page.fill("#response", response)
+        page.locator('[value="master"]' if i == 3 else '[value="apply"]').tap()
+        expect(page.locator("#log li")).to_have_count(i+1)
+        expect(page.locator("#due")).to_contain_text(f"{due} · Streak {streak}")
+        if i == 3:
+            expect(page.locator("#feedback")).to_contain_text("milestone reached")
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.fill("#date", "2028-03-01")
+    page.fill("#response", "comí")
+    page.locator('[value="apply"]').click()
+    expect(page.locator("#feedback")).to_contain_text("last recorded review")
+    page.click("summary")
+    page.fill("#prompt", "<em>Literal</em>")
+    page.fill("#key", "private answer")
+    page.click("#create button")
+    expect(page.locator("#question")).to_have_text("<em>Literal</em>")
+    expect(page.locator("#log")).to_be_empty()
+    page.fill("#response", "omitted response")
+    with page.expect_download() as download:
+        page.click("#save")
+    path = download.value.path()
+    assert "omitted response" not in path.read_text(encoding="utf-8")
+    page.reload()
+    restored = {"name": "learn.json", "mimeType": "application/json", "buffer": path.read_bytes()}
+    page.once("dialog", lambda dialog: dialog.dismiss())
+    page.set_input_files("#load", restored)
+    expect(page.locator("#notice")).to_have_text("Restore cancelled.")
+    expect(page.locator("#log")).to_be_empty()
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.set_input_files("#load", restored)
+    expect(page.locator("#log li")).to_have_count(5)
+    damaged = json.loads(path.read_bytes())
+    damaged["cards"][0]["reviews"][0]["due"] = "2028-02-30"
+    page.set_input_files("#load", dict(restored, buffer=json.dumps(damaged).encode()))
+    expect(page.locator("#notice")).to_contain_text("Invalid Learn file")
+    expect(page.locator("#log li")).to_have_count(5)
+    page.route("**/demos/run", lambda route: route.fulfill(status=429))
+    page.fill("#date", "2028-03-05")
+    page.fill("#response", "comí")
+    page.locator('[value="apply"]').click()
+    expect(page.locator("#feedback")).to_contain_text("No review recorded")
+    expect(page.locator("#log li")).to_have_count(5)
+    page.close()
+    print("Learn passed five operations, early review, leap day, recovery and failure handling")
+
+
 def check_plan(browser, live):
     page = browser.new_page(viewport={"width": 360, "height": 800}, has_touch=True)
     page.set_default_timeout(5000)
@@ -314,6 +388,7 @@ with tempfile.TemporaryDirectory() as tmp:
             check_speak(browser, live)
             check_recall(browser, live)
             check_plan(browser, live)
+            check_learn(browser, live)
             browser.close()
             print("Browser: static navigation, 25 entries, real Choice outcomes, Think JSON, reset/errors, keyboard and responsive viewports passed")
     finally:
