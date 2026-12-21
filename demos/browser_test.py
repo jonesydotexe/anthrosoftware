@@ -9,6 +9,7 @@ import threading
 from playwright.sync_api import sync_playwright, expect
 from serve import make_server, ROOT, COMMANDS, invoke
 from test_expedition import check_expedition
+from test_showcase import check_showcase
 
 sys.path.insert(0, str(ROOT / "scripts"))
 from pages import stage
@@ -67,6 +68,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 print("Offline reload and edited ranking passed", flush=True)
                 page.set_viewport_size({"width": 390, "height": 844})
                 check_expedition(page)
+                offline_tour = check_showcase(page)
                 page.set_viewport_size({"width": 1440, "height": 1000})
             finally:
                 page.context.set_offline(False)
@@ -146,6 +148,8 @@ with tempfile.TemporaryDirectory() as tmp:
                 page.get_by_text("Save run", exact=True).click()
             assert json.loads(download.value.path().read_text("utf8"))[0]["input"]["decision"]["option"] == "Train"
             check_expedition(page)
+            native_tour = check_showcase(page)
+            assert native_tour == offline_tour, "Showcase inputs or results differed between engines"
             check_all_demos()
             page.locator("#workflow").click()
             page.get_by_role("button", name="Run decision workflow").click()
