@@ -55,8 +55,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path not in FILES or not FILES[self.path][0].is_file(): return self.send_json(404,{"error":"Not found"})
         path,mime=FILES[self.path]; body=path.read_bytes()
         if self.path=="/demos/":
-            body = body.replace(b'data-mode="catalog"', b'data-mode="local"', 1)
-            body = body.replace(b'<script defer', b'<script defer src="play.js"></script><script defer', 1)
+            body = body.replace(b'data-mode="browser"', b'data-mode="local"', 1)
+            body = body.replace(b' <a href="runtime-notices.md">Runtime notices</a>', b" Private runner")
         self.send_bytes(200,body,mime)
     def do_POST(self):
         if self.path!="/demos/run": return self.send_json(404,{"error":"Not found"})
