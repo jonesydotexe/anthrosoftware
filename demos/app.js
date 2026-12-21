@@ -16,6 +16,7 @@ function run(app,operation,input){
   return pending;
 }
 async function request(app,operation,input){
+  if(!local)return browserRequest(app,operation,input);
   const response=await fetch("run",{method:"POST",headers:{"Content-Type":"application/json","X-Demo-Token":token},body:JSON.stringify({app,operation,input})});
   const payload=await response.json();if(!response.ok)throw Error(payload.error||"Engine request failed");return payload.result;
 }
@@ -27,13 +28,56 @@ function appendThinkLaunch(c){
   box.append(node("h3","Interactive browser prototype"),node("p","Frame questions with 5W1H, investigate nodes recursively, and import Obsidian Canvas or export Markdown and Canvas. Save work in this browser or export it."),link);
   panel.append(box);
 }
-function renderCatalog(c){
-  panel.replaceChildren(node("h2",c?c.name:"Choice · decision workflow"),node("p",c?c.purpose:"Rank two suppliers, align delivery evidence, evaluate constraints, select an eligible option, then review a reported outcome."));
-  panel.append(node("p","L3 · executable CLI prototype · local runner only","input-label"));
-  if(c){const list=node("ul");for(const op of c.operations)list.append(node("li",op));panel.append(list)}
-  appendThinkLaunch(c);
-  panel.append(node("h3","Run locally"),node("p","The public site is a catalog, not a Python execution service. From a local repository checkout with Python 3.11+, run:"),node("pre","python3 demos/serve.py"),node("p","Then open the address printed by the runner."));
-  const link=node("a","Local runner guide");link.href="README.md";panel.append(link);
+// run() serializes requests, so the worker has one outstanding reply at a time.
+let worker;
+function exchange(message, timeout) {
+  return new Promise((resolve,reject)=>{
+    const active=worker;
+    const fail=reason=>{
+      clearTimeout(timer);
+      active.terminate();
+      worker=null;
+      $("#connection").textContent="Python stopped · retry an action";
+      reject(Error(reason));
+    };
+    const timer=setTimeout(()=>fail("Python timed out. Retry the action."),timeout);
+    active.onerror=()=>fail("Python failed to load. Check your connection and retry.");
+    active.onmessage=({data})=>{
+      clearTimeout(timer);
+      if(message===null && !data.ready) return fail(data.error);
+      if(data.error) reject(Error(data.error));
+      else resolve(data.result);
+    };
+    if(message!==null) active.postMessage(message);
+  });
+}
+async function browserRequest(app,operation,input){
+  const record=JSON.stringify(input);
+  if(!input || typeof input!=="object" || Array.isArray(input) ||
+     new TextEncoder().encode(record).length>32768) throw Error("Enter a JSON object up to 32 KiB.");
+  if(!worker){
+    $("#connection").textContent="Loading Python…";
+    worker=new Worker("worker.js");
+    await exchange(null,90000);
+    $("#connection").textContent="Python ready · in browser";
+    if("serviceWorker" in navigator){
+      navigator.serviceWorker.register("offline.js").then(()=>navigator.serviceWorker.ready)
+        .then(()=>{$("#offline").textContent="Demos available offline";})
+        .catch(()=>{$("#offline").textContent="Offline storage unavailable";});
+    }
+  }
+  return exchange({app,operation,record},5000);
+}
+function selectedApp(){
+  const slug=location.hash.slice(1);
+  return domains.flatMap(d=>d.categories).find(c=>c.name===slug);
+}
+function showRoute(){
+  const app=selectedApp();
+  selection=app?.name || (location.hash==="#choice"?"choice":"weigh");
+  if(selection==="choice") renderChoice();
+  else renderApp(app || domains.flatMap(d=>d.categories).find(c=>c.name===selection));
+  matrix();
 }
 function matrix(){
   const q=$("#search").value.trim().toLowerCase(),target=$("#matrix");target.replaceChildren();
@@ -48,6 +92,7 @@ function matrix(){
 }
 function openDemo(name,previous){
   if(busy)return;
+  if(location.hash!=="#"+name)history.pushState(null,"","#"+name);
   selection=name;
   renderApp(domains.flatMap(d=>d.categories).find(c=>c.name===name),previous);
   matrix();
@@ -58,11 +103,10 @@ function openDemo(name,previous){
     heading.scrollIntoView({block:"start"});
 }
 function renderApp(c,previous){
-  if(!local){renderCatalog(c);return}
   panel.replaceChildren(node("h2",c.name),node("p",c.purpose));
   panel.append(playground(c.name,previous));
   appendThinkLaunch(c);
-  if(["speak","recall"].includes(c.name)){
+  if(local && ["speak","recall"].includes(c.name)){
     const link=node("a",c.name==="speak"?"Open Speak workspace":"Open Recall workspace");
     link.href="../apps/"+c.name+"/";
     panel.append(link);
@@ -87,7 +131,6 @@ function renderApp(c,previous){
   panel.append(advanced);load();
 }
 function renderChoice(){
-  if(!local){renderCatalog(null);return}
   panel.replaceChildren(node("h2","Choice"),node("p","Compare two suppliers using explicit preferences and delivery evidence. Each stage executes an existing AnthroSoftware engine."));
   const inputBox=node("div",undefined,"choiceInputs"),weights=node("div",undefined,"grid2");
   const quality=number(2,0,100),support=number(1,0,100);weights.append(labelled("Quality weight",quality),labelled("Support weight",support));inputBox.append(weights);
@@ -136,19 +179,36 @@ function renderChoice(){
   const reset=btn("Reset scenario",()=>{if(!busy)renderChoice()});
   controls.append(execute,reset);panel.append(inputBox,controls,output);output.append(node("p","Change the weights or delivery evidence to compare outcomes."));
 }
-$("#workflow").onclick=()=>{if(!busy){selection="choice";renderChoice();matrix()}};
+$("#workflow").onclick=()=>{if(!busy){if(location.hash!=="#choice")history.pushState(null,"","#choice");showRoute()}};
 $("#search").oninput=matrix;
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("#search").focus()}});
 $("#theme").onclick=()=>{const enabled=document.body.classList.toggle("dark");$("#theme").textContent=enabled?"Light mode":"Dark mode"};
 (async()=>{
   try{const taxonomy=await fetch("../core/taxonomy.json").then(r=>{if(!r.ok)throw Error("Taxonomy unavailable");return r.json()});
     domains=taxonomy.domains;
-    if(local){const [examples,session]=await Promise.all([fetch("fixtures.jsonl").then(r=>{if(!r.ok)throw Error("Examples unavailable");return r.text()}),fetch("session").then(r=>{if(!r.ok)throw Error("Session unavailable");return r.json()})]);fixtures=Object.fromEntries(examples.trim().split("\n").map(line=>{const v=JSON.parse(line);return[v.command,v.input]}));token=session.token;$("#connection").textContent="Local engine connected";document.querySelector(".brand").href="https://anthro.software/";const links=document.querySelectorAll("nav a");links[0].href="https://anthro.software/mytho/site/";links[1].href="https://anthro.software/dashboard/"}
-    else $("#connection").textContent="Catalog · local execution only";
     if(local){
-      selection="weigh";
-      renderApp(domains.flatMap(d=>d.categories).find(c=>c.name===selection));
-    }else renderChoice();
-    matrix()
-  }catch(e){$("#connection").textContent="Connection failed";panel.replaceChildren(node("p","Unable to load demo: "+e.message,"error"))}
+      const [examples,session]=await Promise.all([fetch("fixtures.jsonl"),fetch("session")]);
+      if(!examples.ok || !session.ok) throw Error("Local runner unavailable");
+      fixtures=Object.fromEntries((await examples.text()).trim().split("\n").map(line=>{
+        const v=JSON.parse(line);
+        return [v.command,v.input];
+      }));
+      token=(await session.json()).token;
+      $("#connection").textContent="Local engine connected";
+      document.querySelector(".brand").href="https://anthro.software/";
+      const links=document.querySelectorAll("nav a");
+      links[0].href="https://anthro.software/mytho/site/";
+      links[1].href="https://anthro.software/dashboard/";
+    }else{
+      const examples=await fetch("examples.json");
+      if(!examples.ok) throw Error("Examples unavailable");
+      fixtures=await examples.json();
+      $("#connection").textContent="Python starts with the first run";
+    }
+    window.addEventListener("hashchange",showRoute);
+    showRoute();
+  }catch(e){
+    $("#connection").textContent="Connection failed";
+    panel.replaceChildren(node("p","Unable to load demo: "+e.message,"error"),btn("Retry",()=>location.reload()));
+  }
 })();
