@@ -36,3 +36,45 @@
   body[data-mode] .apps button {text-align:center;border:1px solid var(--line);border-bottom:3px solid var(--domain);font-size:clamp(11px,2.9vw,14px);padding:8px 0}
   body[data-mode] aside {padding:10px}
 }
+
+/* Journey mode */
+.modes,.journey-actions{display:flex;flex-wrap:wrap;gap:8px}
+.modes{margin:0 0 16px;font-size:14px}
+.journey-mode .shell{display:block}
+.journey-mode aside{display:none}
+.journey-mode #workspace{padding:clamp(14px,2vw,28px)}
+.journey-steps{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;margin:16px 0 22px;padding:0;list-style:none}
+.journey-steps li{padding:8px 0;font-size:13px;font-weight:600;border-top:4px solid var(--line);color:var(--muted)}
+.journey-steps .done{border-color:#47ae98;color:var(--text)}
+.journey-steps [aria-current]{border-color:#ed924f;color:var(--text)}
+.journey-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr);align-items:start;gap:clamp(16px,3vw,38px)}
+.island{min-width:0;border-radius:15px;background:linear-gradient(140deg,#10333d,#235964);color:#fff5d6;padding:18px clamp(10px,2vw,24px)}
+.island h3{font:normal clamp(24px,3vw,36px)/1.2 Georgia,serif;margin:10px 0}
+.journey-summary{display:flex;flex-wrap:wrap;gap:4px;justify-content:space-between;color:#b0ebdf;font:13px/1.4 ui-monospace,monospace}
+#island-chart svg{display:block;width:100%;height:auto}
+#island-chart p{color:#fff5d6;text-align:center;margin:8px 0 0}
+.journey-form{min-width:0;border:0;margin:0;padding:0;display:grid;gap:13px}
+.journey-form legend{padding:0 0 12px;color:var(--accent);text-transform:uppercase;font:700 13px/1.4 ui-monospace,monospace;letter-spacing:.08em}
+.journey-form h3{font-size:24px;line-height:1.25}
+.journey-form h3:focus{outline:none}
+.journey-form .primary{background:#176151;color:white;border-color:#176151}
+.journey-form [role=status]:empty,.journey-actions:empty{display:none}
+.journey-actions button{font-size:13px;flex:1}
+.journey-form .pair,.journey-log .pair{border-color:var(--line)}
+.journey-form .pair span,.journey-log .pair span{color:var(--text)}
+.journey-log{margin:18px 0}
+.journey-log h3{margin-bottom:10px}
+.journey-log .pair{display:grid;grid-template-columns:80px minmax(0,1fr);font-size:14px;padding:9px 0}
+.journey-log .pair strong{color:var(--accent)}
+@media(max-width:850px){
+ .journey-steps{grid-template-columns:repeat(3,1fr);gap:3px 8px;margin:10px 0 16px}
+ .journey-steps li{padding:3px 0;border-width:3px;font-size:12px}
+ .journey-grid{grid-template-columns:1fr}
+ .island{padding-block:10px}
+ .island h3{margin:4px 0 0}
+ #island-chart svg{max-height:245px}
+ .journey-summary{font-size:11px}
+ .journey-log .pair{grid-template-columns:64px 1fr}
+ .journey-mode .heading p{display:none}
+ .modes button{font-size:13px;padding:9px}
+}
