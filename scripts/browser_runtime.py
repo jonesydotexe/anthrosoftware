@@ -42,7 +42,7 @@ def runtime_files():
 
 
 def offline_worker(output, script):
-    paths = ["index.html", "app.js", "play.js", "worker.js", "style.css", "examples.json",
+    paths = ["index.html", "app.js", "play.js", "journey.js", "worker.js", "style.css", "examples.json",
              "engines.json", "../core/taxonomy.json", *(f"pyodide-{VERSION}/{f}" for f in FILES)]
     inventory = {}
     for path in paths:

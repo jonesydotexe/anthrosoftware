@@ -25,6 +25,7 @@ PUBLIC = (
     "demos/app.js",
     "demos/examples.json",
     "demos/play.js",
+    "demos/journey.js",
     "demos/worker.js",
     "demos/runtime-notices.md",
     "demos/index.html",

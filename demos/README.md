@@ -9,6 +9,14 @@ Open `/demos/` on the staged Pages site. The first demo loads about 12 MB of run
 - **Choice · decision workflow** compares suppliers. Think also links to its [standalone browser app](../apps/think/) with a separate storage policy.
 - When **Demos available offline** appears, the browser has cached the application and runtime for this site. This requires service workers and storage on HTTPS or localhost. Clearing site data removes the cache. Other linked projects require their own connectivity.
 
+## Journey mode
+
+Choose **Journey · The Expedition** or open `/demos/#expedition`. Create generates a seeded island. Explore finds a path to your chosen destination. Plan schedules the legs in order, Assess checks the tide deadline and Decide records whether to leave or defer.
+
+Try the coastal trail to Beacon at ten minutes per leg with a 25-minute deadline. Defer, revise the pace to five minutes per leg and check the same deadline again. Inhabit moves your guide one stop at a time. Enter the time taken on each leg, including delays. Portray replays the places you actually visited. Review checks the arrival against your decision and the new assessment of elapsed time. Store saves and reads back the field journal for download.
+
+Inspect every input and output below the map. Undo removes the last action. Replanning drops dependent results. Switching to Playground and back keeps completed actions in this tab. Download the journal before reloading or starting over. The link opens a fresh journey on a new page.
+
 ## How it works
 
 The Pages build packages the reviewed Python modules, launcher and taxonomy from the same Git commit. It verifies the pinned Pyodide archive before copying five runtime assets to the site. See [runtime notices](runtime-notices.md). The service worker checks asset hashes before activating a new cache. It caches only the demo files and taxonomy. Inputs stay in the browser.

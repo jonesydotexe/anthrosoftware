@@ -72,10 +72,17 @@ function selectedApp(){
   const slug=location.hash.slice(1);
   return domains.flatMap(d=>d.categories).find(c=>c.name===slug);
 }
+let lastDemo="weigh";
 function showRoute(){
   const app=selectedApp();
-  selection=app?.name || (location.hash==="#choice"?"choice":"weigh");
-  if(selection==="choice") renderChoice();
+  const journey=location.hash==="#expedition";
+  document.body.classList.toggle("journey-mode",journey);
+  $("#journey").setAttribute("aria-pressed",String(journey));
+  $("#playground").setAttribute("aria-pressed",String(!journey));
+  selection=journey?"expedition":app?.name || (location.hash==="#choice"?"choice":"weigh");
+  if(!journey)lastDemo=selection;
+  if(journey) expedition.mount();
+  else if(selection==="choice") renderChoice();
   else renderApp(app || domains.flatMap(d=>d.categories).find(c=>c.name===selection));
   matrix();
 }
@@ -93,7 +100,7 @@ function matrix(){
 function openDemo(name,previous){
   if(busy)return;
   if(location.hash!=="#"+name)history.pushState(null,"","#"+name);
-  selection=name;
+  selection=lastDemo=name;
   renderApp(domains.flatMap(d=>d.categories).find(c=>c.name===name),previous);
   matrix();
   const heading=panel.querySelector("h2");
@@ -175,8 +182,10 @@ function renderChoice(){
   controls.append(execute,reset);panel.append(inputBox,controls,output);output.append(node("p","Change the weights or delivery evidence to compare outcomes."));
 }
 $("#workflow").onclick=()=>{if(!busy){if(location.hash!=="#choice")history.pushState(null,"","#choice");showRoute()}};
+$("#journey").onclick=()=>{if(!busy)location.hash="expedition"};
+$("#playground").onclick=()=>{if(selection==="expedition")location.hash=lastDemo};
 $("#search").oninput=matrix;
-document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("#search").focus()}});
+document.addEventListener("keydown",e=>{if(selection!=="expedition"&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("#search").focus()}});
 $("#theme").onclick=()=>{const enabled=document.body.classList.toggle("dark");$("#theme").textContent=enabled?"Light mode":"Dark mode"};
 (async()=>{
   try{const taxonomy=await fetch("../core/taxonomy.json").then(r=>{if(!r.ok)throw Error("Taxonomy unavailable");return r.json()});
