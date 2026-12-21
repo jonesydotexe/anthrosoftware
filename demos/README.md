@@ -9,6 +9,14 @@ Open `/demos/` on the staged Pages site. The first demo loads about 12 MB of run
 - **Choice · decision workflow** compares suppliers. Think also links to its [standalone browser app](../apps/think/) with a separate storage policy.
 - When **Demos available offline** appears, the browser has cached the application and runtime for this site. This requires service workers and storage on HTTPS or localhost. Clearing site data removes the cache. Other linked projects require their own connectivity.
 
+## Showcase mode
+
+Choose **Showcase** or open `/demos/#showcase` to start the automatic tour. Each prototype runs twice. Watch the original result, look for the changed inputs underlined in gold, then compare both outputs. A full pass takes about four minutes at 1× plus computation time.
+
+Pause, replay, jump to a prototype or change speed from 0.5× to 4×. Turn on **Loop** for continuous playback. The timer stops while the tab is hidden. Opening the input and output details pauses playback. A call already in progress can finish while paused.
+
+**Try in Playground** opens the most recently displayed result's inputs for editing. **Save tour results** downloads the latest completed pair per prototype, including the actual command arguments and outputs. Save before leaving Showcase. The tour starts fresh on entry.
+
 ## Journey mode
 
 Choose **Journey · The Expedition** or open `/demos/#expedition`. Create generates a seeded island. Explore finds a path to your chosen destination. Plan schedules the legs in order, Assess checks the tide deadline and Decide records whether to leave or defer.
