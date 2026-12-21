@@ -72,23 +72,24 @@ function selectedApp(){
   const slug=location.hash.slice(1);
   return domains.flatMap(d=>d.categories).find(c=>c.name===slug);
 }
-let lastDemo="weigh";
+let lastDemo="weigh", lastJourney="expedition";
 let stopShowcase;
 function showRoute(previous,example){
   stopShowcase?.();
   stopShowcase=null;
   const app=selectedApp();
-  const journey=location.hash==="#expedition";
+  const journey=journeys.get(location.hash.slice(1));
+  if(journey)lastJourney=journey.id;
   const tour=location.hash==="#showcase";
-  document.body.classList.toggle("journey-mode",journey);
+  document.body.classList.toggle("journey-mode",!!journey);
   document.body.classList.toggle("showcase-mode",tour);
   $("#showcase").setAttribute("aria-pressed",String(tour));
-  $("#journey").setAttribute("aria-pressed",String(journey));
+  $("#journey").setAttribute("aria-pressed",String(!!journey));
   $("#playground").setAttribute("aria-pressed",String(!journey&&!tour));
-  selection=tour?"showcase":journey?"expedition":app?.name || (location.hash==="#choice"?"choice":"weigh");
+  selection=tour?"showcase":journey?journey.id:app?.name || (location.hash==="#choice"?"choice":"weigh");
   if(!journey&&!tour)lastDemo=selection;
   if(tour) stopShowcase=showcase(panel,domains);
-  else if(journey) expedition.mount();
+  else if(journey) journey.mount();
   else if(selection==="choice") renderChoice();
   else renderApp(app || domains.flatMap(d=>d.categories).find(c=>c.name===selection),previous,example);
   matrix();
@@ -187,11 +188,11 @@ function renderChoice(){
   controls.append(execute,reset);panel.append(inputBox,controls,output);output.append(node("p","Change the weights or delivery evidence to compare outcomes."));
 }
 $("#workflow").onclick=()=>{if(!busy){if(location.hash!=="#choice")history.pushState(null,"","#choice");showRoute()}};
-$("#journey").onclick=()=>{if(!busy)location.hash="expedition"};
+$("#journey").onclick=()=>{if(!busy)location.hash=lastJourney};
 $("#showcase").onclick=()=>{if(!busy)location.hash="showcase"};
-$("#playground").onclick=()=>{if(selection==="expedition"||selection==="showcase")location.hash=lastDemo};
+$("#playground").onclick=()=>{if(journeys.has(selection)||selection==="showcase")location.hash=lastDemo};
 $("#search").oninput=matrix;
-document.addEventListener("keydown",e=>{if(!["expedition","showcase"].includes(selection)&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("#search").focus()}});
+document.addEventListener("keydown",e=>{if(!journeys.has(selection)&&selection!=="showcase"&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("#search").focus()}});
 $("#theme").onclick=()=>{const enabled=document.body.classList.toggle("dark");$("#theme").textContent=enabled?"Light mode":"Dark mode"};
 (async()=>{
   try{const taxonomy=await fetch("../core/taxonomy.json").then(r=>{if(!r.ok)throw Error("Taxonomy unavailable");return r.json()});

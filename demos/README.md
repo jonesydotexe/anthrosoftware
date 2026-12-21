@@ -19,11 +19,23 @@ Pause, replay, jump to a prototype or change speed from 0.5× to 4×. Turn on **
 
 ## Journey mode
 
-Choose **Journey · The Expedition** or open `/demos/#expedition`. Create generates a seeded island. Explore finds a path to your chosen destination. Plan schedules the legs in order, Assess checks the tide deadline and Decide records whether to leave or defer.
+Choose **Journey** and switch between five scenarios. The counter counts distinct prototypes in the current runs. Decide appears in two journeys and counts once. Each step calls the original engine with the preceding results and any new choices. A check mark indicates a completed journey.
+
+| Journey | Prototype order | What travels between steps |
+| --- | --- | --- |
+| Expedition · `#expedition` | Create → Explore → Plan → Assess → Decide → Inhabit → Portray → Review → Store | An island becomes a route, itinerary, decision, actual crossing and reviewed journal. |
+| Supply · `#supply` | Simulate → Compare → Weigh → Decide | Projected stock determines eligibility. Rank the matching boats and try blocking the first choice. |
+| Dispatch · `#dispatch` | Launch → Arrange → Command → Work | Active and open sessions become panels. Their positions order a batch of notes for the bulletin. |
+| Signal · `#signal` | Connect → Relate → Verify → Infer | Join station reports, tune a channel, check the exact words and apply a rule to the cited sources. |
+| Apprentice · `#apprentice` | Recall → Define → Think → Learn → Speak | A retrieved term becomes a contextual study card, recall attempt and draft with a review date. |
+
+Append the hash to `/demos/` to open a scenario directly. Switching journeys retains completed actions on the current page. Undo or start over affects only the selected journey. Inspect inputs and outputs below each board. The Apprentice hides the log during the quiz to avoid revealing the answer. Download the report or journal before refreshing. No personal inputs are stored in the offline cache.
+
+### The Expedition
 
 Try the coastal trail to Beacon at ten minutes per leg with a 25-minute deadline. Defer, revise the pace to five minutes per leg and check the same deadline again. Inhabit moves your guide one stop at a time. Enter the time taken on each leg, including delays. Portray replays the places you actually visited. Review checks the arrival against your decision and the new assessment of elapsed time. Store saves and reads back the field journal for download.
 
-Inspect every input and output below the map. Undo removes the last action. Replanning drops dependent results. Switching to Playground and back keeps completed actions in this tab. Download the journal before reloading or starting over. The link opens a fresh journey on a new page.
+Replanning drops dependent results. Switching to Playground and back keeps completed actions in this tab.
 
 ## How it works
 

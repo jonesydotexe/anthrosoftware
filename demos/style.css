@@ -146,3 +146,33 @@
  .tour-tools span{margin:0}
 }
 @media(max-width:359px){.tour-cards{grid-template-columns:1fr}}
+
+/* Journey navigation and scenario boards */
+.journey-menu{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
+.journey-menu a{padding:8px 12px;border-radius:8px;font-size:14px;font-weight:600;text-decoration:none;background:var(--soft)}
+.journey-menu a[aria-current]{background:#176151;color:white}
+.journey-menu a:hover{text-decoration:underline}
+.coverage{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;margin-left:auto}
+.journey-steps.short{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}
+.journey-log .pair span{white-space:pre-line;overflow-wrap:anywhere}
+.mission{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:clamp(18px,3vw,32px);color:#fff;overflow-wrap:anywhere}
+.mission.supply{background:linear-gradient(135deg,#12344a,#145a5c)}
+.mission.dispatch{background:linear-gradient(145deg,#172c46,#293b67)}
+.mission.signal{background:linear-gradient(150deg,#193c38,#235138)}
+.mission.apprentice{background:linear-gradient(140deg,#3b2945,#634069)}
+.mission .headline{font:600 23px/1.3 system-ui}
+.mission h3{margin:0;color:#fff3d7}
+.mission .pair{padding-top:12px}
+.mission .pair span{color:#d0f5ed}
+.mission.apprentice .pair span{max-width:68%}
+.mission svg{display:block;width:100%}
+.mission-tag{font-size:12px;text-transform:uppercase;letter-spacing:.15em;color:#d4ebe9}
+.mission-note{white-space:pre-line;line-height:1.7}
+.mission-note:empty{display:none}
+@media(max-width:680px){
+ .journey-menu{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:12px}
+ .journey-menu a,.coverage{padding:7px 2px;font-size:12px;text-align:center}
+ .coverage{margin:0;padding:0}
+ .journey-steps.short{grid-template-columns:repeat(3,1fr)}
+ .mission{font-size:14px;gap:10px}
+}
