@@ -161,7 +161,8 @@ function openDemo(name,previous){
 function renderApp(c,previous){
   if(!local){renderCatalog(c);return}
   panel.replaceChildren(node("h2",c.name),node("p",c.purpose));
-  panel.append(playground(c.name,previous));
+  const handoff=c.name==="portray" && previous?.scene?.world_specification;
+  if(!handoff)panel.append(playground(c.name,previous));
   appendThinkLaunch(c);
   const op=select(c.operations.map(o=>[o,o]));op.setAttribute("aria-label","Operation");
   const editor=node("textarea");editor.setAttribute("aria-label","JSON input");editor.spellcheck=false;
@@ -194,7 +195,17 @@ function renderApp(c,previous){
   const controls=node("div",undefined,"controls");controls.append(execute,reset,copy);
   const advanced=node("details");
   advanced.append(node("summary","All operations · JSON editor"),labelled("Operation",op),node("label","Input · editable JSON","input-label"),editor,options,controls,output);
-  panel.append(advanced);load();
+  panel.append(advanced);
+  if(handoff)op.value="draw";
+  load();
+  if(handoff){
+    advanced.open=true;
+    editor.value=JSON.stringify(previous,null,2);
+    const origin=node("p","From Create · seed "+handoff.seed+". Review the scene and run draw.");
+    panel.insertBefore(origin,advanced);
+    for(const [target,event] of [[op,"change"],[reset,"click"],[editor,"input"]])
+      target.addEventListener(event,()=>origin.remove(),{once:true});
+  }
 }
 function renderChoice(){
   if(!local){renderCatalog(null);return}

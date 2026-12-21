@@ -106,6 +106,36 @@ with tempfile.TemporaryDirectory() as tmp:
                 assert preview(name) != before, name
                 page.get_by_text("Reset demo", exact=True).click()
                 assert preview(name) == before, name
+            page.get_by_role("button", name="create", exact=True).click()
+            preview("create")
+            brief = page.get_by_label("World brief")
+            brief.fill("Northern <b>harbour</b>")
+            page.get_by_label("Map layout").select_option("ring")
+            expect(page.locator(".display li")).to_have_count(4)
+            expect(page.locator(".display b")).to_have_count(0)
+            first = json.loads(page.locator(".play pre").text_content())[0]
+            page.get_by_text("Keep A", exact=True).click()
+            expect(page.get_by_text("Keep A", exact=True)).to_be_disabled()
+            page.locator('input[type="range"]').press("ArrowRight")
+            preview("create")
+            second = json.loads(page.locator(".play pre").text_content())[0]
+            assert first["input"]["constraints"]["seed"] + 1 == second["input"]["constraints"]["seed"]
+            page.get_by_text("Keep B", exact=True).click()
+            brief.fill("")
+            expect(page.get_by_text("Open in Portray")).to_have_count(0)
+            page.get_by_text("Reopen A").click()
+            preview("create")
+            assert json.loads(page.locator(".play pre").text_content())[0] == first
+            page.get_by_text("Open in Portray").click()
+            assert json.loads(page.get_by_label("JSON input").input_value()) == {"scene":first["result"]}
+            page.get_by_role("button", name="Run operation").click()
+            expect(page.locator(".map-preview line")).to_have_count(4)
+            page.get_by_role("button", name="create", exact=True).click()
+            page.get_by_text("Reopen B").click()
+            preview("create")
+            assert json.loads(page.locator(".play pre").text_content())[0] == second
+            page.get_by_text("Clear A", exact=True).click()
+            expect(page.get_by_text("Keep A", exact=True)).to_be_enabled()
             page.set_viewport_size({"width": 1440, "height": 1000})
             page.locator("#workflow").click()
             page.get_by_role("button", name="Run decision workflow").click()

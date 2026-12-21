@@ -86,10 +86,14 @@ const recipes = {
   },
   create: {
     title:"Invent an island",hint:"Turn a brief and seed into a repeatable setting. Change the seed for a different story.",
-    fields:[entry("World brief","A lighthouse in fog","A forgotten observatory"),range("Seed",7,1,99,35)],action:"Generate world",
-    async play(call,[brief,seed]) {
-      const {world_specification:w}=await call("create","generate",{brief,constraints:{seed,names:places}});
-      return [big(w.title),line(w.premise),...w.places.map(p=>pair(p.name,p.event))];
+    fields:[entry("World brief","A lighthouse in fog","A forgotten observatory"),range("Seed",7,1,99,35),layout],action:"Generate world",
+    async play(call,[brief,seed,layout]) {
+      const {world_specification:w}=await call("create","generate",{brief,constraints:{seed,layout,names:places}});
+      const labels=new Map(w.places.map(p=>[p.id,p.name]));
+      const links=node("ul");
+      for(const [a,b] of w.links)links.append(node("li",labels.get(a)+" ↔ "+labels.get(b)));
+      return [big(w.title),line(w.premise),...w.places.map(p=>pair(p.name,p.event)),
+              node("strong","Connections · "+w.layout),links];
     }
   },
   explore: {
@@ -285,6 +289,8 @@ function buildMap(call,shape) {
   return call("create","generate",{brief:"Island field trip",constraints:{names:places,layout:shape}});
 }
 
+// Snapshots survive app switches within this page only.
+const variants=new Map();
 function playground(name,previous) {
   const recipe=recipes[name], box=node("section",undefined,"play");
   const form=node("div",undefined,"play-inputs"), stage=node("div",undefined,"stage");
@@ -313,6 +319,25 @@ function playground(name,previous) {
     form.append(field);
     return input;
   });
+  const shelf=node("section");
+  function showVariants(){
+    shelf.replaceChildren(node("h4","World variants"),
+      node("p","Keep two briefs until refresh. Save run downloads the current input and world."));
+    for(const [slot,{input,result}] of variants){
+      const w=result.world_specification;
+      shelf.append(pair(slot+" · seed "+w.seed+" · "+w.layout,w.brief),
+        btn("Reopen "+slot,()=>{
+          const values=[input.brief,input.constraints.seed,input.constraints.layout];
+          fields.forEach((field,i)=>{field.value=values[i];field.oninput?.()});
+          schedule();
+        }),btn("Clear "+slot,()=>{
+          variants.delete(slot);
+          showVariants();
+          const keep=actions.querySelector("[data-slot="+slot+"]");
+          if(keep)keep.disabled=false;
+        }));
+    }
+  }
   function load(key) {
     fields.forEach((field,i)=>{
       field.value=recipe.fields[i][key];
@@ -345,6 +370,20 @@ function playground(name,previous) {
         output.replaceChildren(...view);
         trace.replaceChildren(summary,pre(calls));
         trace.hidden=false;
+        if(name==="create"){
+          for(const slot of ["A","B"]){
+            const keep=btn("Keep "+slot,()=>{
+              if(variants.has(slot))return;
+              variants.set(slot,calls[0]);
+              showVariants();
+              keep.disabled=true;
+            });
+            keep.disabled=variants.has(slot);
+            keep.dataset.slot=slot;
+            actions.append(keep);
+          }
+          actions.append(btn("Open in Portray",()=>openDemo("portray",{scene:calls[0].result})));
+        }
         if(name==="weigh")
           actions.append(btn("Use ranking in Decide →",()=>openDemo("decide",calls[0].result.ranking)));
         if(name==="decide" && calls[0].result.decision.option)
@@ -378,6 +417,7 @@ function playground(name,previous) {
   if(previous && name==="decide") hint="Your ranking from Weigh · "+previous.join(" → ")+". Choose the first available ride.";
   if(previous && name==="review") hint="Your choice from Decide · "+previous.option+". Report what actually happened.";
   box.append(node("h3",recipe.title),node("p",hint),split,actions,trace);
+  if(name==="create"){showVariants();box.append(shelf)}
   load("value");
   return box;
 }

@@ -136,3 +136,21 @@ the replay into the same operation and run on the same engine version.
 Copy result includes the synthetic flag, operation, source, input and result.
 Save before another run, reset or navigation clears the displayed result.
 No persistent history or changes to the CLI contract.
+
+## IMAGINE-003 · Create and reopen a world
+
+In the local Create preview, enter a brief, choose seed 1–99 and select a
+chain, star or ring. The four named places stay fixed. The engine uses the
+trimmed brief and seed for the title, premise and events. Links follow the
+layout. Distinct seeds can produce similar stories.
+
+Keep A captures a successful run. Change the seed and Keep B. Reopen either
+slot to regenerate from its inputs without modifying the other slot. Clear a
+slot before replacing it. These slots survive switching applications and
+resetting the live example within the page. Refresh clears both. Save run
+downloads the active CLI trace. For offline replay with the same engine,
+paste the first record's input into Create → generate in the local JSON editor.
+
+Open in Portray copies the active world into the draw editor as scene.
+Review the JSON and choose Run operation to render. Later scene edits leave
+the kept briefs unchanged. Unkept edits are lost on navigation.
