@@ -207,7 +207,7 @@ function mapNodeBinding(n){
  return null;
 }
 function addMapRecord(arr){const item={id:uid(),text:''};if(arr==='assumptions')item.state='unverified';if(arr==='evidence')Object.assign(item,{source:'',target:'',stance:'neutral'});if(arr==='tests')Object.assign(item,{criterion:'',state:'planned'});state[arr].push(item);selectedMap=[...localMapGraph().notes.values()].find(n=>n.anchor===arr+':'+item.id).id;render();const vp=$('mapview').querySelector('.map-viewport'),card=$('mapview').querySelector('[data-node-id="'+selectedMap+'"]');if(vp&&card){const v=vp.getBoundingClientRect?.(),c=card.getBoundingClientRect?.();if(v&&c){vp.scrollTop+=c.top-v.top-vp.clientHeight/3;vp.scrollLeft+=c.left-v.left-vp.clientWidth/3}else{vp.scrollTop=Math.max(0,parseInt(card.style.top,10)*zoom-vp.clientHeight/3);vp.scrollLeft=Math.max(0,parseInt(card.style.left,10)*zoom-vp.clientWidth/3)}}$('mapview').querySelector('textarea')?.focus();return item}
-function removeMapRecord(n){const rec=recordByAnchor(n.anchor);if(!rec)return;if(!confirm('Remove this reasoning record? Nested questions will be retained with their original source snapshot.'))return;state[rec.arr]=state[rec.arr].filter(x=>x.id!==rec.item.id);if(rec.arr==='alternatives')state.evidence.forEach(e=>{if(e.target===rec.item.id)e.target=''});selectedMap='index';render()}
+function removeMapRecord(n){const rec=recordByAnchor(n.anchor);if(!rec)return;if(!confirm('Remove this reasoning record? Nested questions will be retained with their original source snapshot.'))return;state[rec.arr]=state[rec.arr].filter(x=>x.id!==rec.item.id);if(rec.arr==='alternatives')state.evidence.forEach(e=>{if(e.target===rec.item.id)e.target=''});selectedMap='index';render();$('mapview').querySelector('.map-card[aria-pressed=true]')?.focus()}
 function detachRose(){const p=$('rose-inline');p.hidden=true;document.body.append(p);active=null}
 let stopViewport=()=>{}, viewportOwner, fitMode='map';
 function renderMap(){
@@ -216,11 +216,22 @@ function renderMap(){
   viewportOwner=state;
   fitMode='map';
  }
- const root=$('mapview');const oldView=root.querySelector('.map-viewport'),oldBranch=root.dataset.branch,oldScroll=oldView&&oldBranch===currentId?[oldView.scrollLeft,oldView.scrollTop]:[0,0];detachRose();root.replaceChildren();root.dataset.branch=currentId;const graph=localMapGraph(),layout=mapLayout(graph,state);
+ const root=$('mapview');
+ const prior=document.activeElement;
+ const restoreCard=root.contains?.(prior)&&prior?.classList.contains('map-card');
+ const priorSelect=prior?.closest?.('.map-inspector select');
+ const selectIndex=priorSelect?[...root.querySelectorAll('.map-inspector select')].indexOf(priorSelect):-1;
+ const oldView=root.querySelector('.map-viewport'),oldBranch=root.dataset.branch,oldScroll=oldView&&oldBranch===currentId?[oldView.scrollLeft,oldView.scrollTop]:[0,0];detachRose();root.replaceChildren();root.dataset.branch=currentId;const graph=localMapGraph(),layout=mapLayout(graph,state);
  if(!graph.notes.has(selectedMap))selectedMap=graph.notes.keys().next().value;
  root.append(node('h1','',state.canvas?'Imported Canvas':'Mind map'));if(state.canvas)root.append(node('p','hint','File and link nodes retain references only; referenced files are not opened or bundled. Imported nodes keep their original types.'));
  const top=node('div','maptop'),toolbar=node('div','map-zoom'),read=node('span','hint'),view=node('div','map-viewport'),extent=node('div','map-extent'),world=node('div','map-world'),inspector=panel();
  inspector.classList?.add('map-inspector');view.setAttribute('aria-label','Scrollable reasoning mind map');view.tabIndex=0;
+ view.setAttribute('role','group');
+ const keys=node('p','hint map-keys','Arrows navigate. Page Up and Page Down step through all cards. Home and End jump to the first and last. Enter or Space opens the editor. Escape returns to the card. Alt + arrows move a card.');
+ keys.id='map-keys';
+ view.setAttribute('aria-describedby',keys.id);
+ read.setAttribute('role','status');
+ read.setAttribute('aria-label','Map zoom');
  view.setAttribute('aria-description','Drag a card to move it. Swipe the background to pan. Pinch or use the zoom buttons. Alt and arrow keys move a focused card.');
  let frame=mapDisplayFrame(layout);
  const applyZoom=()=>{extent.style.width=Math.ceil((frame.right-frame.left)*zoom)+'px';extent.style.height=Math.ceil((frame.bottom-frame.top)*zoom)+'px';world.style.left=(-frame.left*zoom)+'px';world.style.top=(-frame.top*zoom)+'px';world.style.transform='scale('+zoom+')';read.textContent=Math.round(zoom*100)+'%'};
@@ -267,9 +278,17 @@ function renderMap(){
  const touchHelp=node('p','hint touch-help','Drag a card to move it. Swipe empty space to pan. Pinch to zoom.');
  const addBar=node('div','map-add'),kind=node('select');kind.setAttribute('aria-label','Type of new node');for(const [value,title] of [['alternatives','Alternative'],['assumptions','Assumption'],['evidence','Evidence'],['tests','Test']]){const option=node('option','',title);option.value=value;kind.append(option)}kind.value='alternatives';addBar.append(kind,button('+ Add node',()=>addMapRecord(kind.value),'primary'),button('Review',()=>go(5)));if(state.canvas){addBar.replaceChildren(button('+ Add text node',addImportedNode,'primary'))}top.append(addBar,toolbar);root.append(top,node('p','hint','Drag nodes to arrange the map. Alt + arrow keys move a focused node. Select Save locally to retain positions.'));
  world.style.width=layout.width+'px';world.style.height=layout.height+'px';const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','map-lines');svg.setAttribute('width',layout.width);svg.setAttribute('height',layout.height);svg.setAttribute('viewBox','0 0 '+layout.width+' '+layout.height);svg.setAttribute('aria-hidden','true');const lineGroup=document.createElementNS('http://www.w3.org/2000/svg','g');lineGroup.setAttribute('transform','translate('+layout.ox+' '+layout.oy+')');const defs=document.createElementNS('http://www.w3.org/2000/svg','defs'),marker=document.createElementNS('http://www.w3.org/2000/svg','marker'),tri=document.createElementNS('http://www.w3.org/2000/svg','path');marker.setAttribute('id','map-arrow');marker.setAttribute('viewBox','0 0 10 10');marker.setAttribute('refX','9');marker.setAttribute('refY','5');marker.setAttribute('markerWidth','7');marker.setAttribute('markerHeight','7');marker.setAttribute('orient','auto-start-reverse');tri.setAttribute('d','M 0 0 L 10 5 L 0 10 z');tri.setAttribute('fill','#9ca3af');marker.append(tri);defs.append(marker);svg.append(defs,lineGroup);
- const paths=[];
- for(const rel of graph.relations){const a=layout.positions.get(rel.from),b=layout.positions.get(rel.to);if(!a||!b)continue;const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',rel.raw?importedEdgePath(a,b,rel.raw):edgePath(a,b));p.setAttribute('fill','none');p.setAttribute('stroke',rel.raw?.color?displayColour(rel.raw.color):rel.label==='supports'?colours.Q:rel.label==='challenges'?colours.P:rel.label.startsWith('Questions')?colours.Y:'#56616e');p.setAttribute('stroke-width',rel.label.startsWith('Questions')?'2':'1.3');if(rel.label.startsWith('Questions'))p.setAttribute('stroke-dasharray','5 4');if(rel.raw){if(rel.raw.toEnd!=='none')p.setAttribute('marker-end','url(#map-arrow)');if(rel.raw.fromEnd==='arrow')p.setAttribute('marker-start','url(#map-arrow)')}lineGroup.append(p);paths.push({rel,p});if(rel.label){const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('class','edge-label');t.setAttribute('text-anchor','middle');t.setAttribute('x',(a.x+a.w/2+b.x+b.w/2)/2);t.setAttribute('y',(a.y+a.h/2+b.y+b.h/2)/2-5);t.textContent=rel.label;lineGroup.append(t);paths[paths.length-1].t=t}}
- const redraw=()=>{resizeMapLayout(layout);world.style.width=layout.width+'px';world.style.height=layout.height+'px';svg.setAttribute('width',layout.width);svg.setAttribute('height',layout.height);svg.setAttribute('viewBox','0 0 '+layout.width+' '+layout.height);for(const {rel,p,t} of paths){const a=layout.positions.get(rel.from),b=layout.positions.get(rel.to);p.setAttribute('d',rel.raw?importedEdgePath(a,b,rel.raw):edgePath(a,b));if(t){t.setAttribute('x',(a.x+a.w/2+b.x+b.w/2)/2);t.setAttribute('y',(a.y+a.h/2+b.y+b.h/2)/2-5)}}frame=mapDisplayFrame(layout,frame);applyZoom()};
+ // Keep this index local to the rendered map. Both endpoints share one SVG entry.
+ const incident=new Map();
+ function trackEdge(id,edge){
+  if(!incident.has(id))incident.set(id,[]);
+  incident.get(id).push(edge);
+ }
+ for(const rel of graph.relations){const a=layout.positions.get(rel.from),b=layout.positions.get(rel.to);if(!a||!b)continue;const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',rel.raw?importedEdgePath(a,b,rel.raw):edgePath(a,b));p.setAttribute('fill','none');p.setAttribute('stroke',rel.raw?.color?displayColour(rel.raw.color):rel.label==='supports'?colours.Q:rel.label==='challenges'?colours.P:rel.label.startsWith('Questions')?colours.Y:'#56616e');p.setAttribute('stroke-width',rel.label.startsWith('Questions')?'2':'1.3');if(rel.label.startsWith('Questions'))p.setAttribute('stroke-dasharray','5 4');if(rel.raw){if(rel.raw.toEnd!=='none')p.setAttribute('marker-end','url(#map-arrow)');if(rel.raw.fromEnd==='arrow')p.setAttribute('marker-start','url(#map-arrow)')}lineGroup.append(p);const edge={rel,p};
+  trackEdge(rel.from,edge);
+  if(rel.from!==rel.to)trackEdge(rel.to,edge);
+  if(rel.label){const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('class','edge-label');t.setAttribute('text-anchor','middle');t.setAttribute('x',(a.x+a.w/2+b.x+b.w/2)/2);t.setAttribute('y',(a.y+a.h/2+b.y+b.h/2)/2-5);t.textContent=rel.label;lineGroup.append(t);edge.t=t}}
+ const redraw=id=>{resizeMapLayout(layout);world.style.width=layout.width+'px';world.style.height=layout.height+'px';svg.setAttribute('width',layout.width);svg.setAttribute('height',layout.height);svg.setAttribute('viewBox','0 0 '+layout.width+' '+layout.height);for(const {rel,p,t} of incident.get(id)??[]){const a=layout.positions.get(rel.from),b=layout.positions.get(rel.to);p.setAttribute('d',rel.raw?importedEdgePath(a,b,rel.raw):edgePath(a,b));if(t){t.setAttribute('x',(a.x+a.w/2+b.x+b.w/2)/2);t.setAttribute('y',(a.y+a.h/2+b.y+b.h/2)/2-5)}}frame=mapDisplayFrame(layout,frame);applyZoom()};
  world.append(svg);const cards=new Map();
  const refresh=(n)=>{
   const next=localMapGraph().notes.get(n.id);if(!next)return;Object.assign(n,next);
@@ -277,8 +296,12 @@ function renderMap(){
  };
  const show=()=>{
    detachRose();
-   for(const [id,c] of cards)c.setAttribute('aria-pressed',String(id===selectedMap));
+   for(const [id,c] of cards){
+    c.tabIndex=id===selectedMap?0:-1;
+    c.setAttribute('aria-pressed',String(id===selectedMap));
+   }
    const n=graph.notes.get(selectedMap),bind=mapNodeBinding(n);inspector.replaceChildren();
+   inspector.setAttribute('aria-label','Inspector for '+n.title);
    const header=node('div','row');header.append(node('h2','',n.title));if(bind?.record)header.append(button('Remove',()=>removeMapRecord(n),'ghost danger'));inspector.append(header);
    if(bind){
     field(inspector,bind.label,bind.get(),v=>{bind.set(v);refresh(n)},'Write here…',{rows:4});
@@ -304,6 +327,38 @@ function renderMap(){
    const create=button('Investigate',()=>{if(!input.value.trim()){input.focus();return}if(n.branchId){const q=input.value;openInvestigation(n.branchId,true);createBranch(localMapGraph().notes.get('index'),q)}else{refresh(n);createBranch(n,input.value)}},'primary');input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();create.click()}});
    question.append(l,ask);ask.append(input,create);inspector.append(question);
  };
+ const order=[...graph.notes.keys()];
+ const directions=new Map([['ArrowLeft',[-1,0]],['ArrowRight',[1,0]],['ArrowUp',[0,-1]],['ArrowDown',[0,1]]]);
+ function neighbour(id,key){
+  if(key==='Home')return order[0];
+  if(key==='End')return order.at(-1);
+  // A linear route also reaches overlapping and coincident cards.
+  if(key==='PageDown'||key==='PageUp')return order[order.indexOf(id)+(key==='PageDown'?1:-1)];
+  const [dx,dy]=directions.get(key),p=layout.positions.get(id);
+  let best=Infinity,target;
+  for(const [other,q] of layout.positions){
+   const x=q.x-p.x+(q.w-p.w)/2,y=q.y-p.y+(q.h-p.h)/2;
+   const forward=x*dx+y*dy,side=Math.abs(x*dy-y*dx);
+   if(forward<=0)continue;
+   const score=Math.hypot(x,y)+side*2;
+   if(score<best){best=score;target=other}
+  }
+  return target;
+ }
+ function focusCard(id){
+  const card=cards.get(id);
+  if(!card)return;
+  if(selectedMap!==id){selectedMap=id;show()}
+  card.focus();
+  card.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'instant'});
+ }
+ inspector.id='map-inspector';
+ inspector.setAttribute('role','region');
+ inspector.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||e.isComposing||e.defaultPrevented)return;
+  e.preventDefault();
+  focusCard(selectedMap);
+ });
  // Touch belongs to the viewport so fingers on different cards form one gesture.
  const touchCards=new WeakMap(), contacts=new Map();
  let single=null, pinch=null, suppressUntil=0;
@@ -383,19 +438,42 @@ function renderMap(){
  },true);
  for(const n of graph.notes.values()){
   const pos=layout.positions.get(n.id);let ignoreClickUntil=0,drag=null;
-  const c=button('',()=>{if(Date.now()<ignoreClickUntil)return;selectedMap=n.id;show()},'map-card');
+  const c=button('',event=>{
+   if(event?.detail!==0&&Date.now()<ignoreClickUntil)return;
+   selectedMap=n.id;
+   show();
+   if(event?.detail===0)(inspector.querySelector('textarea')??inspector.querySelector('button')??inspector.querySelector('input'))?.focus();
+  },'map-card');
   c.dataset.nodeId=n.id;c.style.left=(pos.x+layout.ox)+'px';c.style.top=(pos.y+layout.oy)+'px';if(n.raw?.type==='group')c.classList?.add('import-group');c.style.width=pos.w+'px';c.style.height=pos.h+'px';c.style.setProperty('--node-color',n.color);c.title='Click to edit · Drag to move · Alt + arrow keys to move';c.append(node('b','',n.title),node('span','',n.body));
   const count=branches.filter(b=>b.parent===currentId&&b.anchor===n.anchor).length;if(count)c.append(node('small','',count+' nested question'+(count===1?'':'s')));
-  const move=(x,y)=>{const updated=writePosition(state,n.anchor,Math.max(-layout.ox,x),Math.max(-layout.oy,y));Object.assign(pos,updated);c.style.left=(pos.x+layout.ox)+'px';c.style.top=(pos.y+layout.oy)+'px';if(n.raw?.type==='group')c.classList?.add('import-group');redraw()};
+  const move=(x,y)=>{const updated=writePosition(state,n.anchor,Math.max(-layout.ox,x),Math.max(-layout.oy,y));Object.assign(pos,updated);c.style.left=(pos.x+layout.ox)+'px';c.style.top=(pos.y+layout.oy)+'px';if(n.raw?.type==='group')c.classList?.add('import-group');redraw(n.id)};
   touchCards.set(c,{pos,move});
   c.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button!==0||drag)return;pointers++;drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:pos.x,top:pos.y,sx:view.scrollLeft||0,sy:view.scrollTop||0,origin:world.getBoundingClientRect?.(),moved:false};c.setPointerCapture?.(e.pointerId)});
   c.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<5)return;if(!drag.moved){drag.moved=true;c.classList?.add('dragging')}e.preventDefault();const r=view.getBoundingClientRect?.();if(r){if(e.clientX>r.right-35)view.scrollLeft+=14;else if(e.clientX<r.left+35)view.scrollLeft-=14;if(e.clientY>r.bottom-35)view.scrollTop+=14;else if(e.clientY<r.top+35)view.scrollTop-=14}const origin=world.getBoundingClientRect?.(),shiftX=origin&&drag.origin?drag.origin.left-origin.left:(view.scrollLeft||0)-drag.sx,shiftY=origin&&drag.origin?drag.origin.top-origin.top:(view.scrollTop||0)-drag.sy;move(drag.left+(dx+shiftX)/zoom,drag.top+(dy+shiftY)/zoom)});
   const finish=e=>{if(!drag||drag.id!==e.pointerId)return;const moved=drag.moved;drag=null;pointers--;if(!pointers&&pending){pending=false;refit(true)}if(moved){c.classList?.remove('dragging');ignoreClickUntil=Date.now()+350;$('status').textContent='Node moved. Save locally to preserve the layout.';selectedMap=n.id;show()}};
   c.addEventListener('pointerup',finish);c.addEventListener('pointercancel',finish);c.addEventListener('lostpointercapture',finish);
-  c.addEventListener('keydown',e=>{if(!e.altKey)return;const d={ArrowLeft:[-16,0],ArrowRight:[16,0],ArrowUp:[0,-16],ArrowDown:[0,16]}[e.key];if(!d)return;e.preventDefault();move(pos.x+d[0],pos.y+d[1]);$('status').textContent='Node moved. Save locally to preserve the layout.'});
+  c.setAttribute('aria-controls','map-inspector');
+  c.setAttribute('aria-keyshortcuts','Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown');
+  c.addEventListener('keydown',e=>{
+   if(e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return;
+   const d=directions.get(e.key);
+   if(e.altKey){
+    if(!d)return;
+    e.preventDefault();
+    move(pos.x+d[0]*16,pos.y+d[1]*16);
+    c.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'instant'});
+    $('status').textContent=n.title+' moved to '+pos.x+', '+pos.y+'. Save locally to preserve the layout.';
+    return;
+   }
+   if(!d&&!['Home','End','PageUp','PageDown'].includes(e.key))return;
+   e.preventDefault();
+   focusCard(neighbour(n.id,e.key));
+  });
   c.ondblclick=()=>inspector.querySelector('textarea')?.focus();cards.set(n.id,c);world.append(c)
  }
- extent.append(world);view.append(extent);const board=node('div','map-board');board.append(view,inspector);root.append(touchHelp,board);applyZoom();view.scrollLeft=oldScroll[0]||0;view.scrollTop=oldScroll[1]||0;show();watchViewport();
+ extent.append(world);view.append(extent);const board=node('div','map-board');board.append(view,inspector);root.append(keys,touchHelp,board);applyZoom();view.scrollLeft=oldScroll[0]||0;view.scrollTop=oldScroll[1]||0;show();watchViewport();
+ if(restoreCard)focusCard(selectedMap);
+ if(selectIndex>=0)inspector.querySelectorAll('select')[selectIndex]?.focus();
 }
 $('view-toggle').onclick=()=>{mapMode=!mapMode;render()};
 function placeRose(){const p=$('rose-inline');p.hidden=!roseEnabled||!active;if(roseEnabled&&active)active.wrap.append(p);else document.body.append(p)}

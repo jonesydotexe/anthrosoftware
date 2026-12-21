@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from pages import stage
 
 BLOCKED = (
+    "demos/serve.py", "demos/session", "demos/browser_test.py", "tools/streams.py", "anthro",
     ".env", ".git/config", ".github/workflows/validate.yml", "AGENTS.md",
     "tests/test_pages.py", "scripts/pages.py", "context/control.py",
     "demos/fixtures.jsonl", "demos/run", "apps/think/tests/browser.mjs",

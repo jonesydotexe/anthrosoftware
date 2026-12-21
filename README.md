@@ -2,6 +2,10 @@
 
 **0.2.0-dev.1 · 25 command-line prototypes** · [CommonWorks registry](https://github.com/jonesydotexe/commonworks/blob/dev/manifest.toml)
 
+## Play with all 25 prototypes
+
+The DEV Pages build runs the original Python prototypes in your browser using Pyodide. Open `/demos/#weigh` on a staged site, change the travel priorities, then send the ranking to Decide and review your choice. See the [playground guide](demos/README.md) for static preview and native runner instructions.
+
 ## Try the five-domain workflow
 
 Run `python3 examples/route.py --minutes 15` from the checkout. The [package guide](docs/package.md) explains the synthetic trip, local ZIP build and clean-install checks. No application installation is needed.

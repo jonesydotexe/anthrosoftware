@@ -1,3 +1,4 @@
+import {benchmark} from './performance-browser.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
@@ -18,6 +19,29 @@ try {
   const map=page.locator('#mapview');await map.waitFor({state:'visible'});
   const card=map.locator('[data-node-id="index"]');
   const editor=map.locator('.map-inspector textarea').first();
+  await card.focus();
+  const current=map.locator('.map-card[tabindex="0"]');
+  assert.equal(await current.count(),1);
+  await page.keyboard.press('PageDown');
+  assert(await current.evaluate(c=>c===document.activeElement&&c.dataset.nodeId!=='index'));
+  await page.keyboard.press('Home');
+  assert(await card.evaluate(c=>c===document.activeElement&&c.getAttribute('aria-pressed')==='true'));
+  await page.keyboard.press('Enter');
+  assert(await editor.evaluate(t=>t===document.activeElement));
+  await page.keyboard.press('Escape');
+  assert(await card.evaluate(c=>c===document.activeElement&&getComputedStyle(c).outlineStyle!=='none'));
+  await page.keyboard.press('Space');
+  assert(await editor.evaluate(t=>t===document.activeElement));
+  await page.keyboard.press('Escape');
+  assert.equal(await map.getByRole('button',{name:'Zoom in',exact:true}).count(),1);
+  assert.equal(await map.getByRole('button',{name:'Zoom out',exact:true}).count(),1);
+  assert.equal(await map.getByRole('region',{name:/^Inspector for /}).count(),1);
+  assert.equal(await map.getByRole('group',{name:'Scrollable reasoning mind map'}).count(),1);
+  assert.equal(await card.getAttribute('aria-controls'),'map-inspector');
+  await page.emulateMedia({reducedMotion:'reduce',forcedColors:'active'});
+  assert(await card.evaluate(c=>getComputedStyle(c).transitionDuration==='0s'&&getComputedStyle(c).outlineStyle!=='none'));
+  await page.emulateMedia({reducedMotion:'no-preference',forcedColors:'none'});
+  console.log('THINK006 accessibility passed');
   await editor.fill('Test the map-first application');
   assert.match(await card.innerText(),/Test the map-first application/);
   const before=await card.evaluate(e=>({x:parseInt(e.style.left),y:parseInt(e.style.top)}));
@@ -77,6 +101,8 @@ try {
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('think.reasoning.v1')).alternatives.length),3);
   assert.deepEqual(errors,[]);
   console.log('Browser checks passed: editing, drag, persistence, nested inquiry, Canvas import/export, invalid input and runtime errors.');
+  await page.close();
+  await benchmark(browser,base);
 } finally {
   await browser?.close();
   if(server.exitCode===null){server.kill();await once(server,'exit').catch(()=>{})}

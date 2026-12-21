@@ -1,5 +1,6 @@
 """Exercise the upload boundary against the checkout and a disposable Git fixture."""
 from pathlib import Path
+import json
 import subprocess
 import sys
 import tempfile
@@ -9,6 +10,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import pages
+import browser_runtime as runtime
 
 
 class PagesTests(unittest.TestCase):
@@ -26,9 +28,22 @@ class PagesTests(unittest.TestCase):
             if file.is_file():
                 path = file.relative_to(self.out)
                 actual.add(path.as_posix())
-                self.assertEqual(file.read_bytes(), (ROOT / path).read_bytes())
+                if path.as_posix() not in runtime.GENERATED:
+                    expected = (ROOT / path).read_bytes()
+                    if sys.platform == "win32":
+                        expected = expected.replace(b"\r\n", b"\n")
+                    self.assertEqual(file.read_bytes(), expected)
+        self.assertTrue(runtime.GENERATED <= actual)
+        sources = json.loads((self.out / runtime.BUNDLE).read_text("utf8"))
+        self.assertEqual(set(sources), set(runtime.SOURCES))
+        for name, source in sources.items():
+            self.assertEqual(source, (ROOT / name).read_text("utf8"))
+        for name, data in runtime.runtime_files():
+            self.assertEqual((self.out / name).read_bytes(), data)
+        worker = (ROOT / runtime.OFFLINE).read_text("utf8").encode()
+        self.assertEqual((self.out / runtime.OFFLINE).read_bytes(), runtime.offline_worker(self.out, worker))
         self.assertEqual(actual, inventory)
-        self.assertEqual(len(pages.PUBLIC), 34)
+        self.assertEqual(len(pages.PUBLIC), 38)
         self.assertTrue(set(pages.PUBLIC) <= actual)
         offline = {"apps/think/" + p for p in ("offline.mjs", "manifest.webmanifest", "sw.js",
                                                 "think-192.png", "think-512.png")}
@@ -36,10 +51,10 @@ class PagesTests(unittest.TestCase):
         if not pages.requires_pwa((self.out / "apps/think/index.html").read_bytes()):
             offline = set()
         self.assertEqual(actual & pages.PWA, offline)
-        self.assertLessEqual(actual - set(pages.PUBLIC) - offline, {"apps/think/notes.mjs", "apps/think/discovery.mjs"})
+        self.assertLessEqual(actual - set(pages.PUBLIC) - offline - runtime.GENERATED, {"apps/think/notes.mjs", "apps/think/discovery.mjs"})
         for name in actual:
             self.assertFalse(name.startswith(("tests/", "scripts/", "context/", "workstations/")))
-            if name in offline:
+            if name in offline or name in runtime.GENERATED:
                 continue
             self.assertIn(Path(name).suffix, {".html", ".css", ".js", ".mjs", ".md", ".json"})
         workflow = (ROOT / ".github/workflows/validate.yml").read_text()
@@ -139,8 +154,11 @@ class PagesTests(unittest.TestCase):
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(name)
-        (self.root / "alias.html").symlink_to("private.json")
         git("add", "-f", ".")
+        # Exercise the committed symlink mode even without Windows symlink privileges.
+        oid = subprocess.check_output(["git", "hash-object", "-w", "--stdin"],
+                                      input=b"private.json", cwd=self.root).strip().decode()
+        git("update-index", "--add", "--cacheinfo", f"120000,{oid},alias.html")
         git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "fixture")
         (self.root / "index.html").write_text("uncommitted")
         with patch.object(pages, "PUBLIC", ("index.html",)):

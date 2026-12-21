@@ -9,6 +9,7 @@ COMMANDS = {(c["name"], op) for d in TAXONOMY["domains"] for c in d["categories"
 TOKEN = secrets.token_urlsafe(24)
 RUN_LOCK = threading.Lock()
 FILES = {"/demos/": (DEMO / "index.html", "text/html; charset=utf-8"), "/demos/style.css": (DEMO / "style.css", "text/css"), "/demos/app.js": (DEMO / "app.js", "text/javascript"), "/core/taxonomy.json": (ROOT / "core/taxonomy.json", "application/json")}
+FILES["/demos/play.js"] = (DEMO / "play.js", "text/javascript")
 # Serve only the reviewed static Think frontend; never expose arbitrary repository paths.
 THINK = ROOT / "apps/think"
 for route, filename, mime in (
@@ -51,7 +52,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(302); self.send_header("Location","/demos/"); self.send_header("Content-Length","0"); self.end_headers(); return
         if self.path not in FILES or not FILES[self.path][0].is_file(): return self.send_json(404,{"error":"Not found"})
         path,mime=FILES[self.path]; body=path.read_bytes()
-        if self.path=="/demos/": body=body.replace(b'data-mode="catalog"', b'data-mode="local"', 1)
+        if self.path=="/demos/":
+            body = body.replace(b'data-mode="browser"', b'data-mode="local"', 1)
+            body = body.replace(b' <a href="runtime-notices.md">Runtime notices</a>', b" Private runner")
         self.send_bytes(200,body,mime)
     def do_POST(self):
         if self.path!="/demos/run": return self.send_json(404,{"error":"Not found"})
