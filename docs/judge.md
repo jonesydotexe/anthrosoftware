@@ -105,3 +105,117 @@ Duplicate members and multiple records must fail before a valid retry.
 Manual checks outstanding before maturity promotion include real Android
 touch and zoom, screen reader announcements, sequential Tab navigation,
 visible focus and contrast review. No WCAG conformance claim.
+
+## JUDGE-007 · Semantic audit
+
+Reviewed the provisional core/taxonomy.json and the five Judge modules at
+4fdd7ce. The headings below give the canonical owner. Combine the owner and
+verb with a space to obtain the existing CLI key. These keys identify the
+contracts in tests/portfolio.py. The taxonomy does not supply independent,
+rename-stable operation IDs. Infrastructure should map existing keys to its
+registry before any rename. No IDs, aliases or operations are allocated here.
+
+Each section states shared inputs, rejection conditions and exclusions.
+Each row adds the operation-specific precondition and result. These are
+current behaviours. Delegation notes describe responsibility boundaries,
+not automatic calls. Invalid input returns CLI status 3 with no output for
+the rejected record. Earlier valid stream records remain emitted.
+
+### assess
+
+Supply observations as a list of supported numbers or nulls. Optional
+criteria contain inclusive min and/or max bounds in ascending order.
+Every result includes evidence_gaps with zero-based null positions.
+Verify owns source checks. Simulate owns projections.
+
+| Verb | Contract for findings |
+|---|---|
+| observe | Count total and available readings without judging them. |
+| identify | Require a bound. Return outside positions for measured breaches only. |
+| measure | Return observed min and max as strings, or nulls without data. |
+| estimate | Return the arithmetic mean of available values as text or null. No forecast. |
+| evaluate | Require a bound. A breach means fail, otherwise gaps or no values mean unknown, otherwise pass. |
+
+### weigh
+
+Require named nonnegative weights with positive total. A scoring matrix
+means nonempty option_scores with exactly the weighted criteria per row.
+Weights-only calls reject option_scores. Calculations use fractions, with
+decimal strings for display. Decide owns the human choice.
+
+| Verb | Input and result |
+|---|---|
+| value | Matrix → contributions by option and criterion, each score times its weight share. |
+| prioritise | Weights only → ranking of criterion names by descending weight. |
+| balance | Weights only → contributions as normalised shares. No resource allocation. |
+| rank | Matrix → ranking of options by descending exact total. Both rankings break equal values by ascending name. |
+| score | Matrix → contributions as totals per option, without ordering advice. |
+
+### compare
+
+Require two arrays in records and a common match_key. IDs must be unique
+per side and either integers or nonempty strings. Text and integer IDs
+differ. Row order does not affect equality. Connect owns combined datasets.
+
+| Verb | Result and exclusion |
+|---|---|
+| match | matches lists shared IDs in left order, without resolving fields. |
+| contrast | differences lists added, removed and changed IDs. |
+| distinguish | differences gives sorted changed field names per changed shared ID. Missing differs from null. |
+| test | matches is a Boolean for whole keyed equality, not evidence validity. |
+| eliminate | differences lists left-only IDs. No record is deleted. |
+
+### decide
+
+Require distinct nonblank option strings and at least one option. Optional
+constraints map known IDs to distinct nonblank conditions. Nonempty lists
+block selection. Results contain decision (status, option, rationale) and
+unresolved_conditions. Require a nonblank rationale except when omitted
+for select. Act owns execution and storage. Think owns deliberation.
+
+| Verb | Preconditions and resulting decision |
+|---|---|
+| select | First eligible in supplied order becomes selected. All blocked returns deferred with null option. The guide checks explicit intent before handoff. |
+| accept | One unblocked target → accepted. No execution. |
+| reject | One target, possibly blocked → rejected. The target remains recorded. |
+| commit | One unblocked target → committed. No write or scheduling. |
+| defer | Any valid list → deferred with null option even if eligible choices exist. |
+
+### review
+
+Require the inner decision record and an outcome object. Deferred requires
+a null target. Other supported statuses require a nonblank target.
+An omitted outcome option means unknown, explicit null means no action.
+goal_met accepts Boolean or null. Every operation returns discrepancies.
+A reported outcome is supplied evidence. Verify owns corroboration.
+
+| Verb | Result and exclusion |
+|---|---|
+| check | Return discrepancies alone for unknowns, mismatches, prohibited actions and missed goals. |
+| reflect | recommendations repeats the rationale and observations without interpreting motives. |
+| revise | recommendations supplies action codes per issue. Plan owns replanning. |
+| confirm | recommendations.confirmed requires no issues and a non-deferred decision. No authority is granted. |
+| reconsider | recommendations.next prioritises reopen over gather_evidence, then remain_deferred or retain. No replacement decision is issued. |
+
+### Open questions for Operations
+
+1. Compare match and Know Connect link both intersect IDs. The paired
+   regression uses the same text rows. Match yields B then A. Link yields
+   A then B plus a conflict. Decide whether to share indexing through
+   Infrastructure while retaining distinct order, type and conflict rules.
+2. Decide accept and commit have the same validation and differ only in
+   status. Review treats them alike. Define the lifecycle distinction
+   before relying on commitment as a stronger guarantee. Neither invokes Act.
+3. Explicit defer and all-blocked select can produce identical records.
+   Review receives only the inner decision. It cannot establish human intent
+   or recover constraints from that record. Decide whether provenance is
+   required before extending the handoff. Keep current contracts meanwhile.
+
+ROSE should review terminology after Operations resolves these questions.
+Security retains responsibility for authorisation boundaries. No maturity
+promotion follows from lexical uniqueness.
+
+Run `python3 tests/portfolio.py --replay` for the global name and shape
+checks, 25 exact-result and 25 invalid-input Judge cases, the paired
+Compare/Connect regression and the full launcher replay. This is a domain
+regression suite, not a substitute for Infrastructure's shared registry.
