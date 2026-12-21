@@ -10,14 +10,14 @@ let domains=[],fixtures={},token="",selection="choice",busy=false;
 const local=document.body.dataset.mode==="local";
 // The runner admits one CLI process at a time, including live previews.
 let queue=Promise.resolve();
-function run(app,operation,input){
-  const pending=queue.then(()=>request(app,operation,input));
+function run(app,operation,input,exact=false){
+  const pending=queue.then(()=>request(app,operation,input,exact));
   queue=pending.catch(()=>{});
   return pending;
 }
-async function request(app,operation,input){
+async function request(app,operation,input,exact){
   if(!local)return browserRequest(app,operation,input);
-  const response=await fetch("run",{method:"POST",headers:{"Content-Type":"application/json","X-Demo-Token":token},body:JSON.stringify({app,operation,input})});
+  const response=await fetch("run",{method:"POST",headers:{"Content-Type":"application/json","X-Demo-Token":token},body:JSON.stringify(exact?{app,operation,input_json:input}:{app,operation,input})});
   const payload=await response.json();if(!response.ok)throw Error(payload.error||"Engine request failed");return payload.result;
 }
 function appendThinkLaunch(c){
@@ -308,17 +308,18 @@ function weighPanel(){
   box.oninput=e=>{if(!report.contains(e.target))clear()};
   function addRow(name,q,s){
     clear();
-    const row=node("div"),id=node("input"),scores=node("div",undefined,"grid2");
+    const row=node("fieldset"),id=node("input"),scores=node("div",undefined,"grid2");
     id.value=name;
     scores.append(labelled("Quality",number(q,0,10)),labelled("Support",number(s,0,10)));
-    row.append(node("h4","Option"),labelled("Option ID",id),scores,
-      btn("Remove option",()=>{row.remove();clear()}));
+    row.style.minWidth="0";row.append(node("legend","Option"),labelled("Option ID",id),scores,
+      btn("Remove option",()=>{row.remove();Array.from(rows.children).forEach((r,i)=>r.querySelector("legend").textContent="Option "+(i+1));clear()}));
     rows.append(row);
+    row.querySelector("legend").textContent="Option "+rows.children.length;
   }
   addRow("A",9,7);
   addRow("B",7,9);
   const read=el=>{
-    if(!el.value||!el.validity.valid)throw Error("Use whole numbers within the stated ranges.");
+    if(!/^\d+$/.test(el.value)||!el.validity.valid)throw Error("Use whole numbers within the stated ranges.");
     return Number(el.value);
   };
   const calculate=btn("Calculate ranking",async()=>{
@@ -408,17 +409,20 @@ function renderApp(c,previous,guide){
   const op=select(c.operations.map(o=>[o,o]));op.setAttribute("aria-label","Operation");
   const editor=node("textarea");editor.setAttribute("aria-label","JSON input");editor.spellcheck=false;
   const output=node("div");output.className="result";output.setAttribute("aria-live","polite");
+  const exact=local&&["assess","weigh","compare","decide","review"].includes(c.name);
+  output.setAttribute("aria-live","polite");
   let last=null;
+  editor.oninput=()=>{last=null;output.replaceChildren()};
   const load=()=>{editor.value=JSON.stringify(fixtures[c.name+" "+op.value],null,2);output.replaceChildren(node("p","Run the operation to see the engine result."));last=null};
   op.onchange=load;
   const execute=btn("Run operation",async()=>{
     if(busy)return;busy=true;execute.disabled=true;op.disabled=true;editor.disabled=true;output.replaceChildren(node("p","Executing original Python engine…"));
-    try{const input=JSON.parse(editor.value);last=await run(c.name,op.value,input);output.replaceChildren(node("h3","Engine result"),pre(last),node("p","Executed locally via anthro "+c.name+" "+op.value,"hint"))}
+    try{const input=exact?editor.value:JSON.parse(editor.value);last=await run(c.name,op.value,input,exact);output.replaceChildren(node("h3","Engine result"),exact?node("pre",last):pre(last),node("p","Executed locally via anthro "+c.name+" "+op.value,"hint"))}
     catch(e){last=null;output.replaceChildren(node("p",e.message,"error"))}
     finally{busy=false;execute.disabled=false;op.disabled=false;editor.disabled=false}
   },"primary");
   const reset=btn("Reset example",()=>{if(!busy)load()});
-  const copy=btn("Copy result",async()=>{if(last===null)return;try{await navigator.clipboard.writeText(JSON.stringify(last,null,2));copy.textContent="Copied";setTimeout(()=>copy.textContent="Copy result",1500)}catch{copy.textContent="Clipboard unavailable"}});
+  const copy=btn("Copy result",async()=>{if(last===null)return;try{await navigator.clipboard.writeText(exact?last:JSON.stringify(last,null,2));copy.textContent="Copied";setTimeout(()=>copy.textContent="Copy result",1500)}catch{copy.textContent="Clipboard unavailable"}});
   const controls=node("div",undefined,"controls");controls.append(execute,reset,copy);
   const advanced=node("details");
   advanced.append(node("summary","All operations · JSON editor"),labelled("Operation",op),node("label","Input · editable JSON","input-label"),editor,controls,output);
@@ -444,7 +448,7 @@ function renderChoice(){
   }
   const controls=node("div",undefined,"controls"),output=node("div",undefined,"result");output.setAttribute("aria-live","polite");
   const step=(label,content)=>{let d=node("div",undefined,"step");d.append(node("strong",label),node("span",content));return d};
-  const read=(el,allowBlank=false)=>{if(allowBlank&&el.value==="")return null;if(el.value===""||!Number.isInteger(Number(el.value))||Number(el.value)<Number(el.min)||Number(el.value)>Number(el.max))throw Error("Enter a valid number for each required field.");return Number(el.value)};
+  const read=(el,allowBlank=false)=>{if(allowBlank&&el.value===""&&!el.validity.badInput)return null;if(!/^\d+$/.test(el.value))throw Error("Use whole numbers.");if(el.value===""||!Number.isInteger(Number(el.value))||Number(el.value)<Number(el.min)||Number(el.value)>Number(el.max))throw Error("Enter a valid number for each required field.");return Number(el.value)};
   const execute=btn("Run decision workflow",async()=>{
     if(busy)return;busy=true;execute.disabled=true;const fields=Array.from(inputBox.querySelectorAll("input, select"));fields.forEach(x=>x.disabled=true);output.replaceChildren(node("p","Executing the five engines…"));
     try{

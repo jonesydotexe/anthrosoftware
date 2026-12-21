@@ -334,6 +334,43 @@ with tempfile.TemporaryDirectory() as tmp:
                     expect(report).to_contain_text("Missing by position (from 1) — 2")
                     expect(report).to_contain_text("Mean 10.5")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            # Judge editor must preserve decimal tokens and reject ambiguous inputs.
+            page.get_by_text("All operations · JSON editor").click()
+            page.get_by_label("Operation", exact=True).select_option("evaluate")
+            editor = page.get_by_label("JSON input")
+            execute = page.get_by_role("button", name="Run operation", exact=True)
+            raw = page.locator("#panel details").filter(has=editor).locator(".result")
+            for invalid in ('{"observations":[],"observations":[1]}', '{}\n{}'):
+                editor.fill(invalid)
+                execute.press("Enter")
+                expect(raw.locator(".error")).to_be_visible()
+            editor.fill('{\n"observations":[9007199254740992.1],"criteria":{"max":9007199254740992}}')
+            execute.press("Enter")
+            expect(raw.locator("pre")).to_contain_text('"fail"')
+            editor.fill('{}')
+            expect(raw).to_be_empty()
+
+            def judge_layout():
+                for width in (390, 1440):
+                    page.set_viewport_size({"width": width, "height": 844})
+                    for app, action in [("assess", "Check readings"), ("compare", "Compare records"),
+                                        ("weigh", "Calculate ranking"), ("review", "Review outcome"),
+                                        ("decide", "Guide a supplier decision")]:
+                        page.get_by_role("button", name=app, exact=True).press("Enter")
+                        control = page.get_by_role("button", name=action, exact=True)
+                        control.focus()
+                        expect(control).to_be_focused()
+                        page.keyboard.press("Space")
+                        if app == "decide":
+                            page.get_by_role("button", name="Run decision workflow").press("Enter")
+                            expect(choice).to_have_value("")
+                        else:
+                            expect(page.locator("#panel .result[role=status]")).to_contain_text({
+                                "weigh":"Weighted scores", "compare":"Record differences",
+                                "review":"valid JSON", "assess":"whole numbers"}[app])
+                        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (app, width)
+
+            judge_layout()
             page.keyboard.press("Control+k")
             expect(page.locator("#search")).to_be_focused()
             page.locator("#search").fill("learn")
@@ -341,6 +378,7 @@ with tempfile.TemporaryDirectory() as tmp:
             page.locator("#search").fill("")
             page.get_by_role("button", name="Dark mode").click()
             expect(page.locator("body")).to_have_class("dark")
+            judge_layout()
             for width, height in [(390, 844), (768, 1024), (1440, 1000)]:
                 page.set_viewport_size({"width": width, "height": height})
                 page.get_by_role("button", name="Choice · decision workflow").click()

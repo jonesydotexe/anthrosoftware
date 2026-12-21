@@ -16,7 +16,7 @@ All five have zero declared application dependencies. Each runs through anthro, 
 
 Run `python3 demos/serve.py`, open the printed address and choose assess. Enter `10, ?, 11` and maximum 10. Expect failure at position 3 and missing evidence at 2. Remove the last reading for unknown. Remove the gap for pass. Positions start at one in prose and zero in raw output. Limits are user assumptions. The engine compares supplied evidence without verifying it. The summary is a finding, never a decision. Inputs are temporary.
 
-The existing browser JSON path uses JavaScript numbers and can round precise input. The guide restricts values to safe integers. Use CLI for exact decimals. No new services, persistence or taxonomy changes.
+Local Judge JSON editors preserve numeric tokens. Guided fields remain integer-only. Public browser execution still uses JavaScript numbers.
 
 ## Proposed order
 
@@ -91,3 +91,17 @@ ties even when displayed contributions round. Changing inputs clears results.
 Send ranking to Decide opens a blank choice. Add blocking conditions,
 choose an eligible ID or defer and supply a rationale. Record decision
 makes the result available in Review for the current page session.
+
+## JUDGE-006 · Shared acceptance
+
+Run python3 demos/browser_test.py with Chromium and the staged browser runtime.
+The Judge matrix activates all five guides by keyboard at 390 and 1440 CSS
+pixels in light and dark modes, checking focus, status feedback and overflow.
+The local editor sends a single JSON object as text under the existing
+session and size controls. Decimal limits still belong to each CLI. Assess
+must fail a reading of 9007199254740992.1 against a maximum of 9007199254740992.
+Duplicate members and multiple records must fail before a valid retry.
+
+Manual checks outstanding before maturity promotion include real Android
+touch and zoom, screen reader announcements, sequential Tab navigation,
+visible focus and contrast review. No WCAG conformance claim.
