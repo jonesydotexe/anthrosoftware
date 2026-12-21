@@ -1,23 +1,33 @@
-# Application demonstrations (draft)
+# Interactive demos
 
-The public /demos/ route is a searchable catalog of 25 CLI prototypes. The **private local runner** adds one interactive demonstration per application. Every preview runs the original Python CLI. Think also has a separate browser prototype.
+Open `/demos/` on the staged Pages site. The first demo loads about 12 MB of runtime files before compression. Look for **Python ready · in browser**. The site runs the same 25 Python prototypes on your device. No installation or account is required.
 
-From the repository root with Python 3.11+:
+- In Weigh, adjust Speed and watch the rankings change. Send the ranking to Decide, mark a ride unavailable and review the choice against an outcome.
+- **Try another** switches between examples. **Reset demo** restores the default controls. **Save run** downloads your inputs and results as JSON.
+- **Inspect CLI inputs and results** shows the individual commands. The separate **All operations · JSON editor** includes all 125 registered operations.
+- Use Ctrl+K to search. Share a demo with a link such as `/demos/#explore` or `/demos/#plan`. Links identify the app and omit your inputs.
+- **Choice · decision workflow** compares suppliers. Think also links to its [standalone browser app](../apps/think/) with a separate storage policy.
+- When **Demos available offline** appears, the browser has cached the application and runtime for this site. This requires service workers and storage on HTTPS or localhost. Clearing site data removes the cache. Other linked projects require their own connectivity.
+
+## How it works
+
+The Pages build packages the reviewed Python modules, launcher and taxonomy from the same Git commit. It verifies the pinned Pyodide archive before copying five runtime assets to the site. See [runtime notices](runtime-notices.md). The service worker checks asset hashes before activating a new cache. It caches only the demo files and taxonomy. Inputs stay in the browser.
+
+The Web Worker invokes the launcher's registered handler through the original stream validator. It receives JSON as data. The browser does not start a shell, contact a Python API or execute user-supplied code. Desk models sessions and files in memory.
+
+## Development
+
+To reproduce Pages from the repository root with Git, Node.js and Python 3.11+, use a fresh output directory. The build stages committed files from HEAD. Set `PYODIDE_TGZ` to an existing copy of the pinned npm archive to build without downloading it.
 
 ```sh
-python3 demos/serve.py
+python3 scripts/pages.py ../pages-preview
+python3 -m http.server 8176 --bind 127.0.0.1 --directory ../pages-preview
 ```
 
-Open the printed loopback URL (default http://127.0.0.1:8174/demos/). Stop with Ctrl+C. Use `--port 8175` if needed. Windows can use `py -3`. The browser needs no external runtime/service; the public navigation links are optional.
+Open [the static preview](http://127.0.0.1:8176/demos/). Serving the raw checkout skips generation of the runtime and engine bundle.
 
-- Start in Weigh. Change Speed and watch the travel options reorder. Choose **Use ranking in Decide**, mark a ride unavailable, then **Review this choice** to compare the decision with an outcome.
-- Select any application for a populated example. Inputs run locally after a short pause. **Try another** switches between two examples. **Reset demo** restores the starting controls. Selecting an application directly starts a fresh example.
-- **Inspect CLI inputs and results** shows each step, including intermediate outputs. **Save run** downloads that record as JSON, including any text you entered. The page keeps no run history.
-- Open **All operations · JSON editor** for the original 125 command examples. Its inputs are independent of the interactive demo.
-- Choice: supplier comparison using the existing five engines and explicit handoffs matching tests/choice.py. Supplied inputs and reported outcomes are not independently verified.
-- Search (Ctrl+K), pointer/keyboard navigation, dark mode, reset, copy.
-- The public static catalog cannot launch Python. Select **think**, then **Open structured thinking map** to launch its standalone browser prototype in a new tab. This works in both the static catalog and private local runner; the five existing Think CLI operations stay available in the runner. Native Desk remains separate. The Think browser app runs client-side, uses optional origin-scoped local storage, and makes no CLI or AI service request. See [Think documentation](../apps/think/README.md) for export boundaries. The static route requires the Think application to be present in the same checkout/deployment.
+For native CLI development, `python3 demos/serve.py` starts the private loopback runner on port 8174. It supports the same controls and JSON editor. Keep that server private. Stop it with Ctrl+C.
 
-**Security boundary:** development-only loopback service; do not expose it over a network or deploy the server to Pages. Fixed operation allowlist, JSON size limit, subprocess timeout, a single in-flight run, Origin/Host/token checks; no arbitrary command surface. It is not a production sandbox or authentication system.
+## Verification
 
-Tests: `python3 demos/test_demo.py`; browser acceptance test in .github/workflows/demo-acceptance.yml. The browser test verifies both the project-prefix public catalog and local execution with edited examples. Existing CI remains unchanged.
+With the Playwright and Chromium versions from the demo acceptance workflow installed, run `python3 demos/browser_test.py`. It stages Pages under a project prefix, compares one registered example per operation against a fresh native CLI process, tests offline reload, checks all 25 interactive examples and repeats UI checks on the private runner. The committed example inputs must match `python3 tests/portfolio.py --examples`. Use `python3 demos/test_demo.py` for the native HTTP interface and access checks.
