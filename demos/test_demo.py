@@ -21,7 +21,20 @@ def post(app, op, record, token, origin=base):
             return response.status, json.load(response)
     except urllib.error.HTTPError as exc:
         return exc.code, json.load(exc)
+def check_express_assets():
+    for app in ("express", "learn", "plan", "recall", "speak"):
+        for name in ("README.md", "app.py", "tests.py"):
+            path = f"/apps/{app}/{name}"
+            try:
+                get(path)
+            except urllib.error.HTTPError as exc:
+                assert exc.code == 404
+            else:
+                raise AssertionError("Unexpected static exposure: " + path)
+
+
 try:
+    check_express_assets()
     assert b'data-mode="local"' in get("/demos/")
     assert b"<title>think" in get("/apps/think/")
     for path in ("style.css", "app.mjs", "core/rose/index.mjs", "core/rose/rcca.mjs",
@@ -33,7 +46,7 @@ try:
                 assert response.headers.get_content_type() == "text/javascript"
             elif path.endswith(".json"):
                 assert response.headers.get_content_type() == "application/json"
-    for path in ("/apps/learn/README.md", "/apps/learn/tests.py", "/apps/plan/README.md", "/apps/plan/tests.py", "/apps/recall/app.py", "/apps/express/README.md", "/apps/speak/tests.py", "/apps/speak/README.md", "/apps/think/README.md", "/apps/think/tests/browser.mjs", "/AGENTS.md"):
+    for path in ("/apps/think/README.md", "/apps/think/tests/browser.mjs", "/AGENTS.md"):
         try:
             get(path)
             raise AssertionError("Unexpected static exposure: " + path)
