@@ -24,16 +24,24 @@ def post(app, op, record, token, origin=base):
 try:
     assert b'data-mode="local"' in get("/demos/")
     assert b"<title>think" in get("/apps/think/")
-    for path in ("style.css", "app.mjs", "core/rose/index.mjs", "core/rose/rcca.mjs",
+    for path in ("sw.js", "offline.mjs", "manifest.webmanifest", "think-192.png", "think-512.png",
+                 "style.css", "app.mjs", "notes.mjs", "discovery.mjs",
+                 "core/rose/index.mjs", "core/rose/rcca.mjs",
                  "core/rose/vocabulary.json", "core/complete/index.mjs", "core/complete/context.mjs"):
         with urllib.request.urlopen(base + "/apps/think/" + path, timeout=10) as response:
             assert response.read()
             assert "script-src 'self'" in response.headers["Content-Security-Policy"]
-            if path.endswith(".mjs"):
+            if path.endswith(".webmanifest"):
+                assert response.headers.get_content_type() == "application/manifest+json"
+            elif path.endswith(".png"):
+                assert response.headers.get_content_type() == "image/png"
+            elif path.endswith((".mjs", ".js")):
                 assert response.headers.get_content_type() == "text/javascript"
             elif path.endswith(".json"):
                 assert response.headers.get_content_type() == "application/json"
-    for path in ("/apps/think/README.md", "/apps/think/tests/browser.mjs", "/AGENTS.md"):
+    for path in ("/apps/think/README.md", "/apps/think/tests/browser.mjs",
+                 "/apps/think/tests/discovery-browser.mjs", "/apps/think/tests/notes.md",
+                 "/apps/think/tests/shell.mjs", "/apps/think/backup.think.json", "/AGENTS.md"):
         try:
             get(path)
             raise AssertionError("Unexpected static exposure: " + path)
