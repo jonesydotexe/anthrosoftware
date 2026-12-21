@@ -5,6 +5,7 @@ import json
 import posixpath
 import subprocess
 import sys
+import browser_runtime
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = (
@@ -22,6 +23,10 @@ PUBLIC = (
     "dashboard/index.html",
     "demos/README.md",
     "demos/app.js",
+    "demos/examples.json",
+    "demos/play.js",
+    "demos/worker.js",
+    "demos/runtime-notices.md",
     "demos/index.html",
     "demos/style.css",
     "docs/architecture.md",
@@ -104,6 +109,13 @@ def stage(output, root=ROOT):
 
     output.mkdir()  # Refuse reused output, including a directory symlink.
     commit = git("rev-parse", "HEAD").strip().decode()
+    def read_blob(name):
+        record = git("ls-tree", "-z", commit, "--", name)
+        mode = b"100755" if name == "anthro" else b"100644"
+        if not record.startswith(mode + b" blob ") or record.split(b"\t", 1)[1] != name.encode() + b"\0":
+            raise ValueError(f"Missing or non-regular public asset: {name}")
+        return git("cat-file", "blob", record.split(b"\t")[0].split()[2].decode())
+
     pending = list(PUBLIC)
     staged = set()
     while pending:
@@ -114,13 +126,9 @@ def stage(output, root=ROOT):
                or not all(c.isalnum() or c in "-_." for c in part)
                for part in name.split("/")):
             raise ValueError(f"Invalid public path: {name}")
-        record = git("ls-tree", "-z", commit, "--", name)
-        if not record.startswith(b"100644 blob ") or record.split(b"\t", 1)[1] != name.encode() + b"\0":
-            raise ValueError(f"Missing or non-regular public asset: {name}")
-        oid = record.split(b"\t")[0].split()[2].decode()
+        data = read_blob(name)
         target = output / name
         target.parent.mkdir(parents=True, exist_ok=True)
-        data = git("cat-file", "blob", oid)
         if name == "apps/think/index.html" and requires_pwa(data):
             pending.extend(PWA)
         if name.endswith(".mjs"):
@@ -130,6 +138,8 @@ def stage(output, root=ROOT):
         staged.add(name)
     if staged & PWA:
         verify_shell(output / "apps/think", staged)
+    if "demos/worker.js" in staged:
+        staged.update(browser_runtime.build(output, read_blob))
     print(f"Staged {len(staged)} public files from {commit}")
     return staged
 
