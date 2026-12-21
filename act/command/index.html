@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Command · Act</title>
+<link rel="stylesheet" href="/command.css">
+<script type="module" src="/command.mjs"></script>
+<header><strong>ANTHRO / ACT</strong><button id="theme" aria-pressed="false">Dark mode</button></header>
+<main>
+<h1>Command</h1>
+<p>Route data to a local tool. No shell, background worker or saved queue.</p>
+<div class="grid">
+<section>
+<h2>Request</h2>
+<form id="request">
+<fieldset id="fields" disabled>
+<label>Action<select id="mode">
+<option value="execute">Execute · single record</option>
+<option value="automate">Automate · batch</option>
+<option value="direct">Direct · inspect route only</option>
+<option value="control">Control · simulated queue</option>
+<option value="stop">Stop · simulated queue</option>
+</select></label>
+<label>Tool<select id="tool"></select></label>
+<label>Operation<select id="target"></select></label>
+<p id="guide"></p>
+<div id="editor">
+<label for="args">Arguments · JSON</label>
+<textarea id="args" rows="10" spellcheck="false" autocomplete="off"></textarea>
+<button type="button" id="example">Load example</button>
+</div>
+<button class="primary" id="preview">Preview route</button>
+</fieldset>
+</form>
+</section>
+<section>
+<h2 tabindex="-1" id="heading">Review</h2>
+<p id="status" role="status">Loading permitted routes…</p>
+<div id="review" hidden>
+<p id="route"></p>
+<pre id="payload"></pre>
+<div id="approval" hidden>
+<p>Check the exact request. Approval expires after two minutes. The tool validates its inputs when run.</p>
+<label class="check"><input type="checkbox" id="consent"> <span id="permission"></span></label>
+<button class="primary" id="run" disabled>Run once</button>
+</div>
+<button id="cancel">Clear preview</button>
+</div>
+<div id="result" hidden>
+<h3 id="kind"></h3>
+<pre id="output"></pre>
+<button id="download">Export result</button>
+</div>
+</section>
+</div>
+</main>
+</html>
