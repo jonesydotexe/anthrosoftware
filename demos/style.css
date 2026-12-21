@@ -30,9 +30,9 @@
   .play-split {grid-template-columns:1fr}
 }
 @media(max-width:850px) {
-  body[data-mode=local] #matrix {grid-template-columns:1fr;gap:2px}
-  body[data-mode=local] .domain {margin-top:4px}
-  body[data-mode=local] .apps {grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
-  body[data-mode=local] .apps button {text-align:center;border:1px solid var(--line);border-bottom:3px solid var(--domain);font-size:clamp(11px,2.9vw,14px);padding:8px 0}
-  body[data-mode=local] aside {padding:10px}
+  body[data-mode] #matrix {grid-template-columns:1fr;gap:2px}
+  body[data-mode] .domain {margin-top:4px}
+  body[data-mode] .apps {grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+  body[data-mode] .apps button {text-align:center;border:1px solid var(--line);border-bottom:3px solid var(--domain);font-size:clamp(11px,2.9vw,14px);padding:8px 0}
+  body[data-mode] aside {padding:10px}
 }
