@@ -90,6 +90,107 @@ function matrix(){
   }
   $("#workflow").setAttribute("aria-pressed",String(selection==="choice"));
 }
+// Consume Portray's coordinates directly. The list remains usable at small widths.
+function drawPreview({lines,labels},source){
+  const section=node("section",undefined,"map-preview");
+  const shape=(tag,attrs)=>{
+    const el=document.createElementNS("http://www.w3.org/2000/svg",tag);
+    for(const [key,value] of Object.entries(attrs))el.setAttribute(key,value);
+    return el;
+  };
+  const width=Math.max(...labels.map(l=>l.at[0]))+80;
+  const height=Math.max(...labels.map(l=>l.at[1]))+40;
+  const svg=shape("svg",{viewBox:`0 0 ${width} ${height}`,width,"aria-hidden":"true"});
+  const index=new Map(labels.map(({at},i)=>[at.join(),i]));
+  const exits=labels.map(()=>[]);
+  for(const [a,b] of lines){
+    const i=index.get(a.join()),j=index.get(b.join());
+    exits[i].push(j+1);
+    exits[j].push(i+1);
+    svg.append(shape("line",{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:"currentColor","stroke-width":3}));
+  }
+  const key=node("ol");
+  labels.forEach(({at:[x,y],text},i)=>{
+    const number=shape("text",{x,y:y+7,"text-anchor":"middle",fill:"#22262c","font-size":21});
+    number.textContent=i+1;
+    svg.append(shape("circle",{cx:x,cy:y,r:24,fill:"#e1b68c",stroke:"currentColor"}),number);
+    const item=node("li");
+    item.append(node("strong",text),exits[i].length?" · Links to "+exits[i].join(", "):" · Isolated");
+    key.append(item);
+  });
+  const save=btn("Save input JSON",()=>{
+    const link=node("a");
+    link.href=URL.createObjectURL(new Blob([source,"\n"],{type:"application/json"}));
+    link.download="portray-draw.json";
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  });
+  section.append(node("h3","Scene map"),svg,key,save);
+  return section;
+}
+
+function scenarioControls(){
+  const box=node("fieldset"), grid=node("div",undefined,"grid2");
+  box.append(node("legend","Experiment overrides"),node("p","Leave blank to use the JSON below. Overrides apply to a copy. Each delta uses the same sequence of seeds."),grid);
+  const limit=1e12;
+  const fields={
+    initial:number("",-limit,limit), seed:number("",-limit,limit),
+    steps:number("",1,256), runs:number("",1,32), noise:number("",0,limit)
+  };
+  for(const [key,input] of Object.entries(fields))grid.append(labelled(key,input));
+  const rates=node("input");
+  rates.placeholder="-1, 1";
+  grid.append(labelled("Deltas (comma-separated)",rates));
+  function apply(input){
+    for(const [key,field] of Object.entries(fields)){
+      if(!field.reportValidity())throw Error("Check "+key+" and enter a whole number in range.");
+      if(field.value==="")continue;
+      const target=key==="initial"?input.model:key==="seed"?input:(input.parameters??={});
+      target[key]=field.valueAsNumber;
+    }
+    if(rates.value.trim()){
+      const parts=rates.value.split(",").map(s=>s.trim());
+      if(parts.length>16 || parts.some(s=>!/^[-+]?\d+$/.test(s)||Math.abs(Number(s))>limit)
+          || new Set(parts.map(Number)).size<2)throw Error("Enter 2–16 integer deltas with at least two distinct values.");
+      (input.parameters??={}).deltas=parts.map(Number);
+    }
+    return input;
+  }
+  return {box,apply};
+}
+
+function scenarioResult(operation,result,source,input){
+  const section=node("section",undefined,"simulation");
+  section.append(node("h3","Synthetic outcome · "+operation),node("p","Last successful run. These values are simulated, not observations."));
+  if(result.state_history){
+    const table=node("table"),row=table.insertRow();
+    table.createCaption().textContent="Synthetic final values by delta";
+    for(const title of ["Delta","Min","Max","Finals in seed order"])row.append(node("th",title));
+    for(const item of result.outcome_summary){
+      const line=table.insertRow();
+      for(const value of [item.delta,item.min,item.max,item.finals.join(", ")])line.append(node("td",value));
+    }
+    const wrap=node("div",undefined,"tablewrap");
+    wrap.tabIndex=0;
+    wrap.append(table);
+    const runs=result.outcome_summary[0].finals.length;
+    section.append(node("p","Seeds · "+result.state_history.slice(0,runs).map(h=>h.seed).join(", ")),wrap);
+  }
+  const controls=node("div",undefined,"controls");
+  function save(label,kind,text){
+    return btn(label,()=>{
+      const a=node("a");
+      a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));
+      a.download="simulate-"+operation+"-"+kind+".json";
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    });
+  }
+  controls.append(save("Save original JSON","source",source),save("Save replay JSON","replay",JSON.stringify(input,null,2)));
+  section.append(controls);
+  return section;
+}
+
 function openDemo(name,previous){
   if(busy)return;
   if(location.hash!=="#"+name)history.pushState(null,"","#"+name);
@@ -104,26 +205,51 @@ function openDemo(name,previous){
 }
 function renderApp(c,previous){
   panel.replaceChildren(node("h2",c.name),node("p",c.purpose));
-  panel.append(playground(c.name,previous));
+  const handoff=c.name==="portray" && previous?.scene?.world_specification;
+  if(!handoff)panel.append(playground(c.name,previous));
   appendThinkLaunch(c);
   const op=select(c.operations.map(o=>[o,o]));op.setAttribute("aria-label","Operation");
   const editor=node("textarea");editor.setAttribute("aria-label","JSON input");editor.spellcheck=false;
   const output=node("div");output.className="result";output.setAttribute("aria-live","polite");
-  let last=null;
-  const load=()=>{editor.value=JSON.stringify(fixtures[c.name+" "+op.value],null,2);output.replaceChildren(node("p","Run the operation to see the engine result."));last=null};
+  const simulation=c.name==="simulate", options=node("div");
+  let last=null, scenario;
+  const load=()=>{
+    scenario=simulation && op.value==="experiment"?scenarioControls():null;
+    options.replaceChildren(...(scenario?[scenario.box]:[]));
+    editor.value=JSON.stringify(fixtures[c.name+" "+op.value],null,2);output.replaceChildren(node("p","Run the operation to see the engine result."));last=null};
   op.onchange=load;
   const execute=btn("Run operation",async()=>{
     if(busy)return;busy=true;execute.disabled=true;op.disabled=true;editor.disabled=true;output.replaceChildren(node("p","Executing original Python engine…"));
-    try{const input=JSON.parse(editor.value);last=await run(c.name,op.value,input);output.replaceChildren(node("h3","Engine result"),pre(last),node("p","Executed locally via anthro "+c.name+" "+op.value,"hint"))}
+    try{
+      const source=editor.value;
+      const original=JSON.parse(source);
+      const input=scenario?scenario.apply(original):original;
+      if(scenario)scenario.box.disabled=true;
+      const result=await run(c.name,op.value,input);
+      last=simulation?{synthetic:true,operation:op.value,source,input,result}:result;
+      output.replaceChildren(node("h3","Engine result"),pre(result),node("p","Executed locally via anthro "+c.name+" "+op.value,"hint"))
+      if(simulation)output.prepend(scenarioResult(op.value,result,source,input));
+      if(c.name==="portray" && op.value==="draw")output.prepend(drawPreview(last.representation,source));
+    }
     catch(e){last=null;output.replaceChildren(node("p",e.message,"error"))}
-    finally{busy=false;execute.disabled=false;op.disabled=false;editor.disabled=false}
+    finally{if(scenario)scenario.box.disabled=false;busy=false;execute.disabled=false;op.disabled=false;editor.disabled=false}
   },"primary");
   const reset=btn("Reset example",()=>{if(!busy)load()});
   const copy=btn("Copy result",async()=>{if(last===null)return;try{await navigator.clipboard.writeText(JSON.stringify(last,null,2));copy.textContent="Copied";setTimeout(()=>copy.textContent="Copy result",1500)}catch{copy.textContent="Clipboard unavailable"}});
   const controls=node("div",undefined,"controls");controls.append(execute,reset,copy);
   const advanced=node("details");
-  advanced.append(node("summary","All operations · JSON editor"),labelled("Operation",op),node("label","Input · editable JSON","input-label"),editor,controls,output);
-  panel.append(advanced);load();
+  advanced.append(node("summary","All operations · JSON editor"),labelled("Operation",op),node("label","Input · editable JSON","input-label"),editor,options,controls,output);
+  panel.append(advanced);
+  if(handoff)op.value="draw";
+  load();
+  if(handoff){
+    advanced.open=true;
+    editor.value=JSON.stringify(previous,null,2);
+    const origin=node("p","From Create · seed "+handoff.seed+". Review the scene and run draw.");
+    panel.insertBefore(origin,advanced);
+    for(const [target,event] of [[op,"change"],[reset,"click"],[editor,"input"]])
+      target.addEventListener(event,()=>origin.remove(),{once:true});
+  }
 }
 function renderChoice(){
   panel.replaceChildren(node("h2","Choice"),node("p","Compare two suppliers using explicit preferences and delivery evidence. Each stage executes an existing AnthroSoftware engine."));

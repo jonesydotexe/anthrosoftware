@@ -142,6 +142,38 @@ with tempfile.TemporaryDirectory() as tmp:
                 page.get_by_text("Save run", exact=True).click()
             assert json.loads(download.value.path().read_text("utf8"))[0]["input"]["decision"]["option"] == "Train"
             check_all_demos()
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.get_by_role("button", name="create", exact=True).click()
+            preview("create")
+            brief = page.get_by_label("World brief")
+            brief.fill("Northern <b>harbour</b>")
+            page.get_by_label("Map layout").select_option("ring")
+            expect(page.locator(".display li")).to_have_count(4)
+            expect(page.locator(".display b")).to_have_count(0)
+            first = json.loads(page.locator(".play pre").text_content())[0]
+            page.get_by_text("Keep A", exact=True).click()
+            expect(page.get_by_text("Keep A", exact=True)).to_be_disabled()
+            page.locator('input[type="range"]').press("ArrowRight")
+            preview("create")
+            second = json.loads(page.locator(".play pre").text_content())[0]
+            assert first["input"]["constraints"]["seed"] + 1 == second["input"]["constraints"]["seed"]
+            page.get_by_text("Keep B", exact=True).click()
+            brief.fill("")
+            expect(page.get_by_text("Open in Portray")).to_have_count(0)
+            page.get_by_text("Reopen A").click()
+            preview("create")
+            assert json.loads(page.locator(".play pre").text_content())[0] == first
+            page.get_by_text("Open in Portray").click()
+            assert json.loads(page.get_by_label("JSON input").input_value()) == {"scene":first["result"]}
+            page.get_by_role("button", name="Run operation").click()
+            expect(page.locator(".map-preview line")).to_have_count(4)
+            page.get_by_role("button", name="create", exact=True).click()
+            page.get_by_text("Reopen B").click()
+            preview("create")
+            assert json.loads(page.locator(".play pre").text_content())[0] == second
+            page.get_by_text("Clear A", exact=True).click()
+            expect(page.get_by_text("Keep A", exact=True)).to_be_enabled()
+            page.set_viewport_size({"width": 1440, "height": 1000})
             page.locator("#workflow").click()
             page.get_by_role("button", name="Run decision workflow").click()
             expect(page.locator(".outcome")).to_have_text("Supplier A")
@@ -175,6 +207,60 @@ with tempfile.TemporaryDirectory() as tmp:
             page.locator("#search").fill("")
             page.get_by_role("button", name="Dark mode").click()
             expect(page.locator("body")).to_have_class("dark")
+            page.set_viewport_size({"width":390,"height":844})
+            page.get_by_role("button", name="portray", exact=True).click()
+            page.get_by_text("All operations · JSON editor").click()
+            page.get_by_label("Operation", exact=True).select_option("draw")
+            source = '{"scene":{"places":[{"id":"a","name":"<b>Sea</b>"},{"id":"b"},{"id":"c"}],"links":[["a","b"]]}}'
+            page.get_by_label("JSON input").fill(source)
+            page.get_by_role("button", name="Run operation").click()
+            map_preview = page.locator(".map-preview")
+            expect(map_preview.locator("circle")).to_have_count(3)
+            expect(map_preview.locator("line")).to_have_count(1)
+            expect(map_preview.locator("li").first).to_have_text("<b>Sea</b> · Links to 2")
+            expect(map_preview.locator("li").last).to_contain_text("Isolated")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            page.get_by_label("JSON input").fill("{}")
+            with page.expect_download() as download:
+                page.get_by_role("button", name="Save input JSON").click()
+            assert download.value.path().read_text() == source + "\n"
+            page.get_by_role("button", name="Reset example").click()
+            expect(map_preview).to_have_count(0)
+            page.get_by_role("button", name="simulate", exact=True).click()
+            preview("simulate")
+            expect(page.get_by_text("Synthetic preview", exact=True)).to_be_visible()
+            live = page.locator(".display").inner_html()
+            page.get_by_text("All operations · JSON editor").click()
+            page.get_by_label("Operation", exact=True).select_option("experiment")
+            editor = page.get_by_label("JSON input")
+            original = editor.input_value()
+            for key, value in [("initial","5"), ("runs","2"), ("seed","7"), ("steps","3"),
+                               ("noise","0"), ("Deltas (comma-separated)","-1, 2")]:
+                page.get_by_label(key, exact=True).fill(value)
+            run = page.get_by_role("button", name="Run operation")
+            run.press("Enter")
+            comparison = page.locator(".simulation")
+            expect(comparison).to_contain_text("Synthetic outcome")
+            expect(comparison).to_contain_text("Seeds · 7, 8")
+            expect(comparison.locator("td")).to_have_text(["-1","2","2","2, 2","2","11","11","11, 11"])
+            expect(editor).to_have_value(original)
+            assert page.locator(".display").inner_html() == live
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            history = page.locator(".result pre").inner_text()
+            editor.fill("{}")
+            for kind in ["original","replay"]:
+                with page.expect_download() as download:
+                    page.get_by_role("button", name=f"Save {kind} JSON").click()
+                saved = download.value.path().read_text()
+                if kind == "original":
+                    assert saved == original
+            page.get_by_label("runs", exact=True).fill("33")
+            run.click()
+            expect(page.locator(".result .error")).to_be_visible()
+            page.get_by_role("button", name="Reset example").click()
+            editor.fill(saved)
+            run.click()
+            expect(page.locator(".result pre")).to_have_text(history)
             for width, height in [(390, 844), (768, 1024), (1440, 1000)]:
                 page.set_viewport_size({"width": width, "height": height})
                 page.get_by_role("button", name="Choice · decision workflow").click()

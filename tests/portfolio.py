@@ -43,6 +43,13 @@ repeated = dict(sim, seed=4, parameters={"runs": 2, "noise": 3})
 trials = call("simulate repeat", repeated)
 assert trials == call("simulate repeat", repeated) and len(trials["state_history"]) == 2
 assert len(call("simulate experiment", vary)["state_history"]) == 6
+paired = dict(sim, seed=-5, parameters={"steps": 8, "noise": 4, "runs": 3, "deltas": [-2, 3]})
+experiment = call("simulate experiment", paired)
+assert experiment == call("simulate experiment", paired)
+histories = experiment["state_history"]
+assert [h["seed"] for h in histories] == [-5, -4, -3] * 2
+for left, right in zip(histories[:3], histories[3:]):
+    assert [b-a for a,b in zip(left["values"], right["values"])] == [5*i for i in range(9)]
 
 world = commands["create"]("build", {"brief": "Port", "constraints": {"names": ["Sea", "Hill"]}})
 scene = {"scene": dict(world, path=["p1", "p2"])}
@@ -223,6 +230,33 @@ for op, action in [("embody", {"role": "guide"}), ("interact", {"move": "p2"}),
                    ("experience", {}), ("adapt", {"role": "host"}), ("roleplay", {"say": "Hi"})]:
     current = call("inhabit " + op, {"participant": "A", "world_state": current,
                                     "action": action})["next_state"]
+
+# Imagine boundaries. Mutate one valid fixture per operation, keeping the
+# shared catalogue intact. Invalid input must exit 3 without a result.
+for operation in apps["create"]["operations"]:
+    call("create " + operation, {"brief": "Port", "constraints": {"layout": "ring", "count": 2}}, 3)
+for operation, changes in [
+    ("discover", {"target": "p1"}), ("navigate", {"target": "absent"}),
+    ("search", {"query": " "}), ("investigate", {"starting_point": "absent"}),
+    ("wander", {"steps": 257}),
+]:
+    call("explore " + operation, dict(world, **changes), 3)
+for operation, changes in [
+    ("embody", {"world_state": current}), ("interact", {"action": {"move": "p1"}}),
+    ("experience", {"action": {"say": "Hi"}}), ("adapt", {"action": {"role": ""}}),
+    ("roleplay", {"participant": "absent"}),
+]:
+    key = "inhabit " + operation
+    call(key, dict(examples[key], **changes), 3)
+for operation, parameters in [
+    ("model", {"steps": 0}), ("predict", {"runs": 2}), ("vary", {"deltas": [2, 2]}),
+    ("repeat", {"deltas": [1, 2]}), ("experiment", {"runs": 0, "deltas": [1, 2]}),
+]:
+    call("simulate " + operation, dict(sim, parameters=parameters), 3)
+for operation in ("describe", "draw", "depict"):
+    call("portray " + operation, dict(scene, presentation_mode="html"), 3)
+for operation in ("animate", "narrate"):
+    call("portray " + operation, {"scene": dict(world, path=["p1", "p1"])}, 3)
 
 expected = {f"{name} {op}" for name, app in apps.items() for op in app["operations"]}
 assert examples.keys() == expected, examples.keys() ^ expected

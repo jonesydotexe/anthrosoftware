@@ -36,3 +36,6 @@
   body[data-mode] .apps button {text-align:center;border:1px solid var(--line);border-bottom:3px solid var(--domain);font-size:clamp(11px,2.9vw,14px);padding:8px 0}
   body[data-mode] aside {padding:10px}
 }
+.map-preview svg{display:block;max-width:100%;height:auto;margin:auto}
+.map-preview li{overflow-wrap:anywhere}
+fieldset,.simulation{min-width:0;overflow-wrap:anywhere}.simulation table{min-width:0}.simulation td{vertical-align:top}
