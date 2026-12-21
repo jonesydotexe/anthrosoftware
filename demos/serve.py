@@ -24,12 +24,21 @@ for route, filename, mime in (
 ):
     FILES[route] = (THINK / filename, mime)
 
-def invoke(app, operation, record):
+def invoke(app, operation, record, *, exact=False):
+    if exact:
+        if app not in ("assess","weigh","compare","decide","review") or not isinstance(record,str):
+            raise ValueError("Expected Judge JSON text")
+        # Validate a single object, retaining numeric tokens and duplicate keys
+        # for the CLI. Literal line breaks are illegal inside JSON strings.
+        line = record.replace("\r"," ").replace("\n"," ")
+        record = json.loads(line, parse_float=str)
+    else:
+        line = json.dumps(record,allow_nan=False)
     if not isinstance(app,str) or not isinstance(operation,str) or (app,operation) not in COMMANDS or not isinstance(record,dict):
         raise ValueError("Invalid registered operation or input object")
-    p = subprocess.run([sys.executable,"-B",str(ROOT/"anthro"),app,operation], input=(json.dumps(record,allow_nan=False)+"\n").encode(), capture_output=True, timeout=5, cwd=ROOT)
+    p = subprocess.run([sys.executable,"-B",str(ROOT/"anthro"),app,operation], input=(line+"\n").encode(), capture_output=True, timeout=5, cwd=ROOT)
     if p.returncode: raise ValueError(p.stderr.decode("utf-8",errors="replace").strip()[:400] or "Engine rejected input")
-    return json.loads(p.stdout)
+    return p.stdout.decode().strip() if exact else json.loads(p.stdout)
 class Handler(BaseHTTPRequestHandler):
     def send_bytes(self,status,body,mime):
         self.send_response(status)
@@ -64,9 +73,10 @@ class Handler(BaseHTTPRequestHandler):
             length=int(self.headers.get("Content-Length","0"))
             if not 0<length<=32768 or self.headers.get("Content-Type")!="application/json": raise ValueError("JSON body must be 1–32768 bytes")
             body=json.loads(self.rfile.read(length))
-            if not isinstance(body,dict) or set(body)!={"app","operation","input"}: raise ValueError("Invalid request")
+            if not isinstance(body,dict) or set(body) not in ({"app","operation","input"},{"app","operation","input_json"}): raise ValueError("Invalid request")
             if not RUN_LOCK.acquire(blocking=False): return self.send_json(429,{"error":"Engine busy; retry"})
-            try: result=invoke(body["app"],body["operation"],body["input"])
+            exact = "input_json" in body
+            try: result=invoke(body["app"],body["operation"],body["input_json" if exact else "input"],exact=exact)
             finally: RUN_LOCK.release()
             return self.send_json(200,{"result":result,"engine":"original Python CLI"})
         except (ValueError,TypeError,RecursionError) as exc: return self.send_json(400,{"error":str(exc)[:400]})

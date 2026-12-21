@@ -224,6 +224,62 @@ for op, action in [("embody", {"role": "guide"}), ("interact", {"move": "p2"}),
     current = call("inhabit " + op, {"participant": "A", "world_state": current,
                                     "action": action})["next_state"]
 
+# JUDGE-007. Exercise the real stream boundary without changing demo fixtures.
+domains = registry["domains"]
+assert len(domains) == 5 and all(len(d["categories"]) == 5 for d in domains)
+names = [op for d in domains for a in d["categories"] for op in a["operations"]]
+assert all(len(a["operations"]) == 5 for a in apps.values())
+assert len(names) == len(set(names)) == 125
+judge = next(d for d in domains if d["name"] == "judge")
+owned = {a["name"] + " " + op for a in judge["categories"] for op in a["operations"]}
+contracts = {}
+
+
+def contract(owner, outcomes, invalid):
+    for verb, expected_result in outcomes.items():
+        command = owner + " " + verb
+        assert command in owned and command not in contracts
+        contracts[command] = expected_result
+        assert call(command, examples[command]) == expected_result, command
+        call(command, dict(examples[command], **invalid), 3)
+
+
+contract("assess", {op: {"findings": result, "evidence_gaps": []} for op, result in {
+    "observe": {"total": 2, "available": 2}, "identify": {"outside": [1]},
+    "measure": {"min": "3", "max": "5"}, "estimate": {"mean": "4"},
+    "evaluate": {"status": "fail"}}.items()}, {"criteria": {"min": 5, "max": 4}})
+contract("weigh", {
+    "value": {"contributions": {"A": {"fit": "3"}, "B": {"fit": "2"}}},
+    "balance": {"contributions": {"fit": "1"}}, "prioritise": {"ranking": ["fit"]},
+    "rank": {"ranking": ["A", "B"]}, "score": {"contributions": {"A": "3", "B": "2"}},
+}, {"weights": {"fit": 0}})
+contract("compare", {
+    "match": {"matches": []}, "test": {"matches": False},
+    "contrast": {"differences": {"added": [2], "removed": [1], "changed": []}},
+    "distinguish": {"differences": []}, "eliminate": {"differences": [1]},
+}, {"records": [[{"id": 1}, {"id": 1}], []]})
+contract("decide", {op: {"decision": {"status": status, "rationale": "available",
+                                      "option": None if op == "defer" else "A"},
+                         "unresolved_conditions": {}} for op, status in {
+    "select": "selected", "accept": "accepted", "reject": "rejected",
+    "commit": "committed", "defer": "deferred"}.items()}, {"rationale": " "})
+contract("review", {
+    "check": {"discrepancies": []},
+    **{op: {"discrepancies": [], "recommendations": advice} for op, advice in {
+        "reflect": {"rationale": "available", "observed": {"option": "A", "goal_met": True}},
+        "revise": {"actions": []}, "confirm": {"confirmed": True},
+        "reconsider": {"next": "retain"}}.items()},
+}, {"outcome": {"goal_met": 1}})
+assert contracts.keys() == owned
+
+# Shared identifiers alone do not imply identical responsibility.
+snapshots = [[{"id": "B", "v": "old"}, {"id": "A"}],
+             [{"id": "A"}, {"id": "B", "v": "new"}]]
+assert call("compare match", {"records": snapshots, "match_key": "id"}) == {"matches": ["B", "A"]}
+assert call("connect link", {"datasets": snapshots, "field_mapping": {"left": "id", "right": "id"}}) == {
+    "combined_records": ["A", "B"],
+    "conflicts": [{"id": "B", "field": "v", "left": "old", "right": "new"}]}
+
 expected = {f"{name} {op}" for name, app in apps.items() for op in app["operations"]}
 assert examples.keys() == expected, examples.keys() ^ expected
 if __name__ == "__main__" and sys.argv[1:] == ["--replay"]:
