@@ -14,7 +14,7 @@ FILES["/demos/missions.js"] = (DEMO / "missions.js", "text/javascript")
 FILES["/demos/journey.js"] = (DEMO / "journey.js", "text/javascript")
 FILES["/demos/showcase.js"] = (DEMO / "showcase.js", "text/javascript")
 # Explicit shared Express assets. Keep the original Speak stylesheet URL working.
-for app in ("speak", "recall"):
+for app in ("speak", "recall", "plan"):
     directory = ROOT / "apps" / app
     FILES[f"/apps/{app}/"] = (directory / "index.html", "text/html; charset=utf-8")
     FILES[f"/apps/{app}/app.js"] = (directory / "app.js", "text/javascript; charset=utf-8")
