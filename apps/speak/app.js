@@ -1,4 +1,4 @@
-import {runLocal, downloadFile} from '../express/local.mjs';
+import {pauseControls, runLocal, downloadFile} from '../express/local.mjs';
 const field = id => document.getElementById(id);
 const form = document.querySelector('form');
 const statusLine = document.querySelector('[role=status]');
@@ -37,7 +37,9 @@ form.onsubmit = async event => {
     }
   };
   const controls = form.querySelector('fieldset');
-  controls.disabled = draft.readOnly = true;
+  draft.readOnly = true;
+  const resume = pauseControls(controls);
+  let destination;
   statusLine.textContent = 'Composing…';
   try {
     const result = await runLocal(request);
@@ -47,12 +49,13 @@ form.onsubmit = async event => {
     edited = false;
     updateDownloads();
     statusLine.textContent = 'Draft ready to edit.';
-    draft.focus();
+    destination = draft;
   } catch (error) {
     statusLine.textContent = error instanceof RangeError ? 'Shorten the input to fit the 32 KiB local limit.' :
       'Could not compose. Check the local runner and retry. Your draft is unchanged.';
   } finally {
-    controls.disabled = draft.readOnly = false;
+    draft.readOnly = false;
+    resume(destination);
   }
 };
 

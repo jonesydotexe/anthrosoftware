@@ -8,6 +8,7 @@ import tempfile
 import threading
 from playwright.sync_api import sync_playwright, expect
 from serve import make_server, ROOT, COMMANDS, invoke
+from test_express_access import check_express_access
 from test_expedition import check_expedition
 from test_missions import check_missions
 from test_showcase import check_showcase, check_journey_showcase
@@ -36,6 +37,7 @@ def check_learn(browser, live):
     expect(page.locator("#connection")).to_have_text("Local engine connected")
     page.fill("#search", "learn")
     page.get_by_role("button", name="learn", exact=True).tap()
+    expect(page.locator(".play > details")).to_be_visible()
     page.get_by_role("link", name="Open Learn workspace").tap()
     expect(page.locator("#answer")).to_be_empty()
     page.locator("#study").tap()
@@ -110,6 +112,7 @@ def check_plan(browser, live):
     expect(page.locator("#connection")).to_have_text("Local engine connected")
     page.fill("#search", "plan")
     page.get_by_role("button", name="plan", exact=True).tap()
+    expect(page.locator(".play > details")).to_be_visible()
     page.get_by_role("link", name="Open Plan workspace").tap()
     calculate = page.get_by_role("button", name="Calculate plan")
     result = page.locator("#result")
@@ -172,6 +175,7 @@ def check_recall(browser, live):
     expect(page.locator("#connection")).to_have_text("Local engine connected")
     page.fill("#search", "recall")
     page.get_by_role("button", name="recall", exact=True).tap()
+    expect(page.locator(".play > details")).to_be_visible()
     page.get_by_role("link", name="Open Recall workspace").tap()
     search = page.get_by_role("button", name="Search", exact=True)
     output = page.locator("#output")
@@ -222,6 +226,7 @@ def check_speak(browser, live):
     expect(page.locator("#connection")).to_have_text("Local engine connected")
     page.locator("#search").fill("speak")
     page.get_by_role("button", name="speak", exact=True).tap()
+    expect(page.locator(".play > details")).to_be_visible()
     page.get_by_role("link", name="Open Speak workspace").tap()
     compose = page.get_by_role("button", name="Compose draft")
     draft = page.locator("#draft")
@@ -453,6 +458,7 @@ with tempfile.TemporaryDirectory() as tmp:
             check_recall(browser, live)
             check_plan(browser, live)
             check_learn(browser, live)
+            check_express_access(browser, live)
             browser.close()
             print("Browser: Pyodide, private runner, Choice, Think, JSON, errors, keyboard and responsive checks passed")
     finally:

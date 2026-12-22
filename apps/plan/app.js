@@ -1,4 +1,4 @@
-import {runLocal, downloadFile} from '../express/local.mjs';
+import {pauseControls, runLocal, downloadFile} from '../express/local.mjs';
 const byId = id => document.getElementById(id);
 const form = document.querySelector('form');
 const statusLine = document.querySelector('[role=status]');
@@ -130,19 +130,20 @@ form.onsubmit = async event => {
   try { input = readPlan(); }
   catch (error) { statusLine.textContent = error.message; statusLine.focus(); return; }
   const controls = form.querySelector('fieldset');
-  controls.disabled = true;
+  const resume = pauseControls(controls);
+  let destination;
   statusLine.textContent = 'Calculating…';
   try {
     const result = await runLocal({app:'plan',operation,input});
     render(operation,result);
+    destination = statusLine;
     snapshot = {version:1,operation,input,result};
     byId('download').disabled = false;
   } catch (error) {
     statusLine.textContent = error instanceof RangeError ? 'Shorten the input to fit the 32 KiB local limit.' :
       'Calculation failed. Check the local runner and retry. Tasks are unchanged.';
   } finally {
-    controls.disabled = false;
-    statusLine.focus();
+    resume(destination);
   }
 };
 byId('download').onclick = () => {
