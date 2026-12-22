@@ -198,3 +198,20 @@
  .tour-options button{font-size:13px;padding:10px 8px}
  .tour-deadline{font-size:12px}
 }
+
+.what-if{margin:14px 0 20px;overflow-wrap:anywhere}
+.what-if h3{font-size:21px}
+.what-if-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px;margin-top:10px}
+.what-if-grid>div{display:flex;flex-direction:column;gap:5px;padding:14px;border-radius:10px;background:var(--soft);border-top:4px solid #ed924f}
+.what-if-grid .actual{background:#154c46;color:white;border-color:#59d2af}
+.what-if-grid small{font-weight:650;font-size:13px}
+.what-if-grid strong{font-size:19px}
+.what-if-grid span{font-size:14px}
+.tour-recap summary{cursor:pointer;color:var(--accent);font-weight:650;padding:10px 0}
+.tour-recap[open]~.what-if{display:none}
+.tour-recap>h3{border-top:1px solid var(--line);padding-top:14px}
+@media(max-width:680px){
+ .what-if-grid{gap:6px}
+ .what-if-grid>div{padding:9px 12px;gap:2px}
+ .what-if-grid strong{font-size:16px}
+}

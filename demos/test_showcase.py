@@ -72,13 +72,14 @@ def check_journey_showcase(page):
     tour.get_by_label("Playback speed").select_option("4")
     expect(phase).to_contain_text("Generate island")
     tour.get_by_text("Resume", exact=True).click()
-    expect(phase).to_have_text("End of tour · 5 of 5 completed", timeout=120000)
+    expect(phase).to_have_text("End of tour · 5 of 5 completed", timeout=160000)
     with page.expect_download() as download:
         tour.get_by_text("Save tour results").click()
     reports = json.loads(download.value.path().read_text("utf8"))
     assert [r["journey"] for r in reports] == ["expedition", "supply", "dispatch", "signal", "apprentice"]
     assert [len(r["actions"]) for r in reports] == [12, 4, 4, 4, 5]
     assert {c["app"] for r in reports for c in r["calls"]} == names and len(names) == 25
+    check_comparisons(page, reports)
     for report in reports:
         action, = [a for a in report["actions"] if "choice" in a]
         assert action["choice"]["source"] == "auto"
@@ -100,6 +101,14 @@ def check_journey_showcase(page):
     expect(jump).to_have_value("0")
     expect(tour.get_by_text("Save tour results")).to_be_disabled()
     overrides = check_viewer_choices(page)
+    for original, changed in zip(reports, overrides, strict=True):
+        for a, b in [(original, changed), (changed, original)]:
+            # The hypothetical path must match the independently played path.
+            other = b["whatIf"]["actual"]
+            replay, = [alt for alt in a["whatIf"]["alternatives"] if alt["value"] == other["value"]]
+            assert all(replay[k] == v for k, v in other.items())
+            assert replay["calls"] == b["calls"][-len(replay["calls"]):]
+            assert replay["steps"] == b["steps"][-len(replay["steps"]):]
     tour.get_by_text("Try in Journey").click()
     expect(page.locator(".coverage")).to_have_text("25 / 25 prototypes run")
     page.locator("#playground").click()
@@ -124,11 +133,16 @@ def check_viewer_choices(page):
             tour.get_by_text("Resume", exact=True).click()
         prompt.get_by_role("button", name=value).click()
         expect(prompt).to_be_hidden()
+        comparison = tour.locator(".tour-story > .what-if")
+        expect(comparison).to_be_visible(timeout=35000)
+        expect(comparison.locator(".actual")).to_contain_text("Your choice")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     expect(tour.locator(".tour-phase")).to_have_text("End of tour · 5 of 5 completed", timeout=15000)
     with page.expect_download() as download:
         tour.get_by_text("Save tour results").click()
     reports = json.loads(download.value.path().read_text("utf8"))
     assert len(reports) == 5
+    check_comparisons(page, reports)
     for report in reports:
         action, = [a for a in report["actions"] if "choice" in a]
         assert action["choice"]["source"] == "viewer"
@@ -145,3 +159,33 @@ def check_viewer_choices(page):
     assert "Practise again." in lesson[-1]["result"]["message"]
     print("Five viewer choices passed, including downstream outcomes and paused countdown", flush=True)
     return reports
+
+
+def check_comparisons(page, reports):
+    recap = page.locator(".tour-recap")
+    recap.locator("summary").click()
+    panels = recap.locator(".what-if")
+    expect(panels).to_have_count(5)
+    options = [{"10", "18"}, {"None", "Cutter", "Barge"}, {"plan", "explore", "store"},
+               {"Blue", "Gold"}, {"port", "stern", "starboard"}]
+    for i, report in enumerate(reports):
+        comparison = report["whatIf"]
+        picked, = [a for a in report["actions"] if "choice" in a]
+        actual = comparison["actual"]
+        assert actual["value"] == picked["inputs"][0]["value"]
+        assert comparison["source"] == picked["choice"]["source"]
+        cards = [actual, *comparison["alternatives"]]
+        assert len(cards) == len(options[i]) and {c["value"] for c in cards} == options[i]
+        for j, card in enumerate(cards):
+            view = panels.nth(i).locator(".what-if-grid > div").nth(j)
+            expect(view.locator("small")).to_contain_text(card["label"])
+            expect(view.locator("strong")).to_have_text(card["headline"])
+            expect(view.locator("span")).to_have_text(card["detail"])
+            if j:
+                assert card["actions"][0]["inputs"][0]["value"] == card["value"]
+                assert [c["app"] for c in card["calls"]] == [
+                    "inhabit portray portray assess review store store", "decide",
+                    "launch arrange command work", "relate verify infer", "learn speak"][i].split()
+                assert all(c["result"] for c in card["calls"])
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    recap.locator("summary").click()

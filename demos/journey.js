@@ -6,10 +6,10 @@ const expedition = {
   stages:["Create","Explore","Plan","Assess","Decide","Inhabit","Portray","Review","Store"]
 };
 
-function makeJourney(spec,viewer=null){
+function makeJourney(spec,viewer=null,checkpoint=null){
   const {stages,id}=spec;
   const start = {step:0, calls:[], log:[], visited:[], elapsed:0, legs:[]};
-  const history = [start];
+  const history = [checkpoint ?? start];
   let pending = false;
   let animation = [];
   const name = (s,id) => s.world.places.find(p=>p.id===id).name;
