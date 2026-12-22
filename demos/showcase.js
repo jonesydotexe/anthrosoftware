@@ -2,13 +2,21 @@
 
 // Each scene executes both Playground examples. Only the pauses between
 // actions are timed. Slow Python calls never consume the viewing time.
-function showcase(host,domains){
-  const apps=domains.flatMap(d=>d.categories.map(c=>({name:c.name,domain:d.product})));
+function showcase(host,domains,stories=false){
+  const apps=stories?journeySpecs.map(spec=>({name:spec.title,spec})):domains.flatMap(d=>d.categories.map(c=>({name:c.name,domain:d.product})));
   const records=new Map();
   const root=node("section",undefined,"tour");
+  const menu=node("nav",undefined,"journey-menu tour-menu");
+  menu.setAttribute("aria-label","Showcase tours");
+  for(const [hash,label] of [["#showcase","25 prototypes"],["#showcase-journeys","5 journeys"]]){
+    const link=node("a",label);
+    link.href=hash;
+    if(location.hash===hash)link.setAttribute("aria-current","page");
+    menu.append(link);
+  }
   const toolbar=node("div",undefined,"tour-bar");
-  const jump=select(apps.map(({name,domain},i)=>[i,(i+1)+" · "+domain+" / "+name]));
-  jump.setAttribute("aria-label","Jump to prototype");
+  const jump=select(apps.map(({name,domain},i)=>[i,(i+1)+" · "+(stories?name:domain+" / "+name)]));
+  jump.setAttribute("aria-label",stories?"Jump to journey":"Jump to prototype");
   const speed=select([["1","1×"],["0.5","0.5×"],["2","2×"],["4","4×"]]);
   speed.setAttribute("aria-label","Playback speed");
   const loop=node("input");
@@ -23,7 +31,7 @@ function showcase(host,domains){
     return tick;
   });
   const counter=node("div",undefined,"tour-counter");
-  const title=node("h2"), hint=node("p"), cards=node("div",undefined,"tour-cards");
+  const title=node("h2"), hint=node("p"), cards=node("div",undefined,stories?"tour-story":"tour-cards");
   const phase=node("div",undefined,"tour-phase");
   phase.setAttribute("role","status");
   const inspect=node("details",undefined,"tour-trace");
@@ -33,19 +41,19 @@ function showcase(host,domains){
     const link=node("a");
     const data=apps.filter(a=>records.has(a.name)).map(a=>records.get(a.name));
     link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
-    link.download="anthro-showcase.json";
+    link.download=stories?"anthro-journeys.json":"anthro-showcase.json";
     link.click();
     setTimeout(()=>URL.revokeObjectURL(link.href),1000);
   });
   const count=node("span");
-  const takeOver=btn("Try in Playground",()=>openDemo(apps[index].name,undefined,shown));
+  const takeOver=stories?btn("Try in Journey",()=>{location.hash=apps[index].spec.id}):btn("Try in Playground",()=>openDemo(apps[index].name,undefined,shown));
   tools.append(takeOver,download,count);
 
   let index=0, generation=0, shown="value", paused=false, ended=false, failed=false;
   let timer, scheduled, started, rate=1;
   const previous=btn("Previous",()=>visit(index-1));
   const next=btn("Next",()=>visit(index+1));
-  const replay=btn("Replay demo",()=>visit(index));
+  const replay=btn(stories?"Replay journey":"Replay demo",()=>visit(index));
   const toggle=btn("Pause",()=>{
     if(ended || failed){
       paused=false;
@@ -58,7 +66,7 @@ function showcase(host,domains){
     }
   },"primary");
   toolbar.append(toggle,previous,next,replay,jump,speed,repeat);
-  root.append(toolbar,rail,counter,title,hint,phase,cards,tools,inspect);
+  root.append(menu,toolbar,rail,counter,title,hint,phase,cards,tools,inspect);
   host.replaceChildren(root);
 
   function sync(){
@@ -107,16 +115,74 @@ function showcase(host,domains){
     previous.disabled=index===0;
     next.disabled=index===apps.length-1;
     const {name,domain}=apps[index], recipe=recipes[name];
-    const record={name,action:recipe.action,runs:[]};
     ticks.forEach((tick,i)=>tick.className=i===index?"current":records.has(apps[i].name)?"seen":"");
-    counter.textContent=(index+1)+" / "+apps.length+"   ·   "+domain+"   /   "+name;
-    title.textContent=recipe.title;
-    hint.textContent=recipe.hint;
     inspect.open=false;
     inspect.hidden=true;
     cards.replaceChildren();
     download.disabled=!records.size;
-    count.textContent=records.size+" of "+apps.length+" compared";
+    const updateCount=()=>count.textContent=records.size+" of "+apps.length+(stories?" completed":" compared");
+    updateCount();
+    if(stories){
+      const spec=apps[index].spec;
+      counter.textContent="Journey "+(index+1)+" / "+apps.length;
+      title.textContent=name;
+      hint.hidden=true;
+      const viewer={host:cards,current,choose:tourInput};
+      const journey=makeJourney(spec,viewer);
+      const actions=[];
+      present();
+      return;
+
+      function present(){
+        if(!current())return;
+        try{
+          const state=journey.mount();
+          const last=state.log.at(-1);
+          const report={journey:spec.id,actions,steps:state.log,calls:state.calls};
+          if(last){
+            inspect.replaceChildren(summary,pre(report));
+            inspect.hidden=false;
+          }
+          if(journey.completed()){
+            records.set(name,report);
+            updateCount();
+            download.disabled=false;
+            phase.textContent=name+" complete · "+last.message;
+            after(5000,finish);
+            return;
+          }
+          const {action,inputs}=viewer;
+          if(!action)throw Error("No primary action available");
+          const label=spec.stages[state.step]+" · "+action.label;
+          const showInput=()=>{
+            const values=inputs.map(f=>f.label+" = "+f.shown);
+            phase.textContent=[...values,label].join(" → ");
+            after(2300,async()=>{
+              phase.textContent=label+"…";
+              try{
+                await action.execute();
+                actions.push({action:action.label,inputs});
+                present();
+              }catch(error){stop(error)}
+            });
+          };
+          if(last){
+            phase.textContent=last.app+" → "+last.message;
+            after(2300,showInput);
+          }else showInput();
+        }catch(error){stop(error)}
+      }
+      function stop(error){
+        if(!current())return;
+        failed=true;
+        phase.textContent="Playback stopped · "+error.message;
+        sync();
+      }
+    }
+    const record={name,action:recipe.action,runs:[]};
+    counter.textContent=(index+1)+" / "+apps.length+"   ·   "+domain+"   /   "+name;
+    title.textContent=recipe.title;
+    hint.textContent=recipe.hint;
     const original=card("Original",false), changed=card("Changed",true);
     cards.append(original.box,changed.box);
     changed.output.append(node("div","Waiting for the first result…","tour-wait"));
@@ -171,18 +237,10 @@ function showcase(host,domains){
           });
         }else{
           records.set(name,record);
-          count.textContent=records.size+" of "+apps.length+" compared";
+          updateCount();
           download.disabled=false;
           phase.textContent=recipe.action+" · compare the two results";
-          after(5500,()=>{
-            if(index+1<apps.length)visit(index+1);
-            else if(loop.checked)visit(0);
-            else{
-              ended=true;
-              phase.textContent="End of tour · "+count.textContent;
-              sync();
-            }
-          });
+          after(5500,finish);
         }
       }catch(error){
         if(!current())return;
@@ -193,6 +251,15 @@ function showcase(host,domains){
       }
     }
   }
+  function finish(){
+    if(index+1<apps.length)visit(index+1);
+    else if(loop.checked)visit(0);
+    else{
+      ended=true;
+      phase.textContent="End of tour · "+count.textContent;
+      sync();
+    }
+  }
   visit(0);
   return ()=>{
     generation++;
@@ -200,4 +267,21 @@ function showcase(host,domains){
     scheduled=null;
     document.removeEventListener("visibilitychange",sync);
   };
+}
+
+// Unspecified fields keep the Journey form's own defaults.
+function tourInput(s,label){
+  switch(label){
+    case "Actual minutes this leg": return s.visited.length===s.path.length-1?18:10;
+    case "Minimum crates": return s.forecasts[1].stock;
+    case "Unavailable boat": return s.ranking[0];
+    case "Lead session": return "explore";
+    case "Bulletin title": return "Evening watch";
+    case "Watch": return "Dusk";
+    case "Channel": return "Gold";
+    case "Required source": return "Grove";
+    case "Clue": return "left";
+    case "Your answer": return Object.keys(s.card.definitions)[0];
+    case "For": return "Study partner";
+  }
 }

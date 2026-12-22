@@ -56,3 +56,49 @@ def check_showcase(page):
     assert page.url.endswith("#weigh")
     print("Showcase passed: 25 automatic comparisons, 50 runs, playback, export and takeover", flush=True)
     return report
+
+
+def check_journey_showcase(page):
+    names = set(page.locator(".apps button").all_text_contents())
+    page.locator("#showcase").click()
+    page.get_by_role("link", name="5 journeys").click()
+    tour = page.locator(".tour")
+    jump = tour.get_by_label("Jump to journey")
+    phase = tour.locator(".tour-phase")
+    tour.get_by_text("Pause", exact=True).click()
+    jump.select_option("4")
+    expect(phase).to_contain_text("Clue = left")
+    jump.select_option("0")
+    tour.get_by_label("Playback speed").select_option("4")
+    expect(phase).to_contain_text("Generate island")
+    tour.get_by_text("Resume", exact=True).click()
+    expect(phase).to_have_text("End of tour · 5 of 5 completed", timeout=120000)
+    with page.expect_download() as download:
+        tour.get_by_text("Save tour results").click()
+    reports = json.loads(download.value.path().read_text("utf8"))
+    assert [r["journey"] for r in reports] == ["expedition", "supply", "dispatch", "signal", "apprentice"]
+    assert [len(r["actions"]) for r in reports] == [12, 4, 4, 4, 5]
+    assert {c["app"] for r in reports for c in r["calls"]} == names and len(names) == 25
+    for report in reports:
+        assert len(report["actions"]) == len(report["steps"])
+        assert all(c["input"] and c["result"] for c in report["calls"])
+    trip, supply, desk, radio, lesson = [r["calls"] for r in reports]
+    journal = json.loads(trip[-1]["result"]["receipt"]["value"])
+    assert journal["elapsed"] == 48 and not journal["outcome"]["goal_met"]
+    assert supply[-1]["input"]["options"] == supply[-2]["result"]["ranking"]
+    assert supply[-1]["result"]["decision"]["option"] == "Cutter"
+    assert desk[-1]["input"]["document"] == "\n".join(
+        row["revised_document"] for row in desk[-2]["result"]["result"])
+    assert radio[-2]["result"]["citations"] == ["Grove"]
+    assert radio[-1]["result"]["conclusions"]["established"]
+    assert lesson[-2]["result"]["feedback"]["correct"]
+    assert lesson[-2]["result"]["next_review"]["due"] in lesson[-1]["result"]["message"]
+    tour.get_by_text("Restart tour").click()
+    expect(jump).to_have_value("0")
+    expect(tour.get_by_text("Save tour results")).to_be_disabled()
+    tour.get_by_text("Try in Journey").click()
+    expect(page.locator(".coverage")).to_have_text("25 / 25 prototypes run")
+    page.locator("#playground").click()
+    page.locator(".apps").first.wait_for()
+    print("Journey Showcase passed all 29 actions across 25 prototypes", flush=True)
+    return reports

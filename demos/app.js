@@ -80,7 +80,8 @@ function showRoute(previous,example){
   const app=selectedApp();
   const journey=journeys.get(location.hash.slice(1));
   if(journey)lastJourney=journey.id;
-  const tour=location.hash==="#showcase";
+  const stories=location.hash==="#showcase-journeys";
+  const tour=stories || location.hash==="#showcase";
   document.body.classList.toggle("journey-mode",!!journey);
   document.body.classList.toggle("showcase-mode",tour);
   $("#showcase").setAttribute("aria-pressed",String(tour));
@@ -88,7 +89,7 @@ function showRoute(previous,example){
   $("#playground").setAttribute("aria-pressed",String(!journey&&!tour));
   selection=tour?"showcase":journey?journey.id:app?.name || (location.hash==="#choice"?"choice":"weigh");
   if(!journey&&!tour)lastDemo=selection;
-  if(tour) stopShowcase=showcase(panel,domains);
+  if(tour) stopShowcase=showcase(panel,domains,stories);
   else if(journey) journey.mount();
   else if(selection==="choice") renderChoice();
   else renderApp(app || domains.flatMap(d=>d.categories).find(c=>c.name===selection),previous,example);

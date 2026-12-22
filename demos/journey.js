@@ -6,7 +6,7 @@ const expedition = {
   stages:["Create","Explore","Plan","Assess","Decide","Inhabit","Portray","Review","Store"]
 };
 
-function makeJourney(spec){
+function makeJourney(spec,viewer=null){
   const {stages,id}=spec;
   const start = {step:0, calls:[], log:[], visited:[], elapsed:0, legs:[]};
   const history = [start];
@@ -66,6 +66,7 @@ function makeJourney(spec){
     status.textContent="Running "+stages[s.step]+"…";
     const calls=[];
     const call=async(app,operation,input)=>{
+      if(viewer && !viewer.current())throw Error("Journey replaced");
       const result=await run(app,operation,input);
       calls.push({app,operation,input,result});
       return result;
@@ -75,12 +76,13 @@ function makeJourney(spec){
       history.push({...s,step:s.step+1,...changes,calls:[...s.calls,...calls],
         log:[...s.log,{app:stages[s.step],message}]});
     }catch(error){
+      if(viewer)throw error;
       status.textContent=error.message+" Try again.";
       return;
     }finally{
       pending=false;
       form.disabled=false;
-      if(selection===id && (history.at(-1)!==s || !form.isConnected)) mount(true);
+      if(!viewer && selection===id && (history.at(-1)!==s || !form.isConnected)) mount(true);
     }
   }
 
@@ -88,10 +90,20 @@ function makeJourney(spec){
     const title=t=>form.append(node("h3",t));
     const hint=t=>form.append(node("p",t));
     function field(label,input){
-      form.append(labelled(label,input));
+      if(viewer){
+        const value=viewer.choose(s,label);
+        if(value!==undefined)input.value=value;
+        if(!input.checkValidity() || !input.value)throw Error("Invalid tour input · "+label);
+        const shown=input.selectedOptions?.[0]?.textContent ?? input.value;
+        viewer.inputs.push({label,value:input.value,shown});
+      }else form.append(labelled(label,input));
       return input;
     }
     function act(label,action,primary=true){
+      if(viewer){
+        if(primary)viewer.action={label,execute:()=>advance(s,action,form)};
+        return;
+      }
       const button=btn(label,()=>{
         if([...form.elements].every(el=>el.reportValidity())) advance(s,action,form);
       },primary?"primary":"");
@@ -268,9 +280,9 @@ function makeJourney(spec){
         break;
       }
     }
-    if(s.frames)form.append(btn("Replay crossing",()=>replay(s)));
+    if(!viewer && s.frames)form.append(btn("Replay crossing",()=>replay(s)));
     const actions=node("div",undefined,"journey-actions");
-    if(history.length>1){
+    if(!viewer && history.length>1){
       actions.append(btn("Undo last action",()=>{history.pop();mount(true)}));
       actions.append(btn("Start over",()=>{history.splice(1);mount(true)}));
     }
@@ -328,8 +340,16 @@ function makeJourney(spec){
     const form=node("fieldset",undefined,"journey-form");
     const stage=Math.min(s.step+1,stages.length)+" / "+stages.length+" · "+(stages[s.step]||"Complete");
     form.append(node("legend",stage));
+    if(viewer){
+      viewer.inputs=[];
+      viewer.action=null;
+    }
     controls(s,form);
     grid.append(board,form);
+    if(viewer){
+      viewer.host.replaceChildren(progress,grid);
+      return s;
+    }
     panel.replaceChildren(journeyMenu(id),heading,progress,grid);
     if(s.log.length && !(id==="apprentice" && s.step===3)){
       const log=node("section",undefined,"journey-log");
@@ -352,7 +372,8 @@ function makeJourney(spec){
     used:()=>history.at(-1).calls.map(c=>c.app)};
 }
 
-const journeys=new Map([expedition,...missions].map(spec=>[spec.id,makeJourney(spec)]));
+const journeySpecs=[expedition,...missions];
+const journeys=new Map(journeySpecs.map(spec=>[spec.id,makeJourney(spec)]));
 
 function journeyMenu(active){
   const menu=node("div",undefined,"journey-menu");

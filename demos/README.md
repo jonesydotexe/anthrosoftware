@@ -17,6 +17,10 @@ Pause, replay, jump to a prototype or change speed from 0.5× to 4×. Turn on **
 
 **Try in Playground** opens the most recently displayed result's inputs for editing. **Save tour results** downloads the latest completed pair per prototype, including the actual command arguments and outputs. Save before leaving Showcase. The tour starts fresh on entry.
 
+Select **5 journeys** in Showcase or open `/demos/#showcase-journeys` for a continuous tour of all five stories. Watch a delay change the expedition verdict, a boat drop out of contention, a desk turn notes into a bulletin, a radio clue surface and a navigator practise recall. The tour runs 29 actions across all 25 prototypes in about two and a half minutes at 1× plus computation time.
+
+Jump to any journey or replay it from the beginning. **Save tour results** includes the latest completed run of each journey, with form choices, actions, Python calls and results. **Try in Journey** opens the matching manual journey with your own progress intact. Switching tours clears the current tour's results.
+
 ## Journey mode
 
 Choose **Journey** and switch between five scenarios. The counter counts distinct prototypes in the current runs. Decide appears in two journeys and counts once. Each step calls the original engine with the preceding results and any new choices. A check mark indicates a completed journey.
