@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn · AnthroSoftware</title>
+<link rel="stylesheet" href="../express/style.css">
+<script defer src="app.js"></script>
+<header><a href="/demos/">← AnthroSoftware</a><strong>Express / Learn</strong></header>
+<main id="learn">
+<h1>Learn</h1>
+<p>Practise freely or record a review. Download your cards before leaving this tab.</p>
+<fieldset id="session">
+<legend>Practice deck</legend>
+<div class="workspace">
+<form id="attempt" autocomplete="off">
+<label for="card">Choose a card</label>
+<select id="card"></select>
+<label for="date">Review date</label>
+<input id="date" type="date" required min="0001-01-01" max="9999-12-31">
+<p id="due"></p>
+<h2 id="question"></h2>
+<button type="button" id="read">Read again</button>
+<button type="button" id="study">Reveal answer</button>
+<p id="answer" aria-live="polite"></p>
+<label for="response">Your answer</label>
+<input id="response" required maxlength="500" spellcheck="false">
+<button class="primary" value="practise">Check without recording</button>
+<button value="apply">Record review</button>
+<button value="master">Record and check milestone</button>
+<p id="feedback" role="status"></p>
+<small>Three successful due reviews mark a practice milestone. CELS progression is separate.</small>
+</form>
+<section aria-labelledby="history">
+<h2 id="history">Review history</h2>
+<ol id="log"></ol>
+<details>
+<summary>Add a card</summary>
+<form id="create" autocomplete="off">
+<label for="prompt">Question</label><input id="prompt" required maxlength="500">
+<label for="key">Expected answer</label><input id="key" required maxlength="500">
+<label for="hint">Hint (optional)</label><input id="hint" maxlength="500">
+<button>Add and practise</button>
+<p id="issue" role="alert"></p>
+</form>
+</details>
+<h2>Keep your progress</h2>
+<p>Files contain prompts, answers, hints and review results. Your typed responses are omitted.</p>
+<button id="save">Download deck</button>
+<label for="load">Restore a Learn JSON file</label>
+<input type="file" id="load" accept=".json,application/json">
+<p id="notice" role="alert"></p>
+</section>
+</div>
+</fieldset>
+</main>
+</html>

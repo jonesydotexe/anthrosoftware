@@ -190,6 +190,18 @@ assert master["feedback"]["review_milestone"] and master["next_review"]["due"] =
 wrong = dict(lesson, attempt={"date": "2026-12-16", "response": "5"}, review_history=history)
 assert call("learn apply", wrong)["next_review"] == {"due": "2026-12-17", "streak": 0}
 
+# Due successes advance once. The longest interval repeats.
+previous = {}
+review_day = "2027-12-31"
+for index, due in enumerate(["2028-01-01", "2028-01-04", "2028-01-11", "2028-01-25",
+                             "2028-02-24", "2028-04-24", "2028-08-22", "2028-12-20"]):
+    row = dict(lesson, attempt={"date": review_day, "response": "4"}, review_history=previous)
+    previous = call("learn apply", row)["next_review"]
+    assert previous == {"streak": min(index + 1, 7), "due": due}
+    assert call("learn apply", dict(row, review_history=previous))["next_review"] == previous
+    review_day = due
+call("learn apply", dict(lesson, attempt={"date": "9999-12-31", "response": "4"}), 3)
+
 notes = {"question": "Why is the port busy?", "context": {"assumptions": ["traffic rose"],
          "alternatives": ["market", "tide"], "evidence": ["market day"], "terms": {"port": "harbour"}}}
 assert len(call("think reason", notes)["open_questions"]) == 1
