@@ -176,3 +176,15 @@
  .journey-steps.short{grid-template-columns:repeat(3,1fr)}
  .mission{font-size:14px;gap:10px}
 }
+
+.tour-menu{display:flex;margin-bottom:12px}
+.tour-menu a{padding:7px 12px}
+.tour:has(.tour-story) .tour-phase{padding:10px 14px;background:var(--soft);border-left:4px solid #ed924f;border-radius:6px}
+.tour-story .journey-steps{margin:10px 0 14px}
+.tour-story .journey-form{gap:8px}
+.tour-story .journey-form h3{font-size:21px}
+@media(max-width:680px){
+ .tour-story .journey-form{order:-1}
+ .tour-story .journey-grid{gap:12px}
+ .tour-story .journey-form legend{padding-bottom:4px}
+}

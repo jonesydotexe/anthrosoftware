@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright, expect
 from serve import make_server, ROOT, COMMANDS, invoke
 from test_expedition import check_expedition
 from test_missions import check_missions
-from test_showcase import check_showcase
+from test_showcase import check_showcase, check_journey_showcase
 
 sys.path.insert(0, str(ROOT / "scripts"))
 from pages import stage
@@ -71,6 +71,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 check_expedition(page)
                 offline_reports = check_missions(page)
                 offline_tour = check_showcase(page)
+                offline_stories = check_journey_showcase(page)
                 page.set_viewport_size({"width": 1440, "height": 1000})
             finally:
                 page.context.set_offline(False)
@@ -153,6 +154,7 @@ with tempfile.TemporaryDirectory() as tmp:
             native_reports = check_missions(page)
             assert native_reports == offline_reports, "Journey results differ between native Python and Pyodide"
             native_tour = check_showcase(page)
+            assert check_journey_showcase(page) == offline_stories, "Journey Showcase engines differed"
             assert native_tour == offline_tour, "Showcase inputs or results differed between engines"
             check_all_demos()
             page.locator("#workflow").click()
