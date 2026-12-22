@@ -13,8 +13,13 @@ FILES["/demos/play.js"] = (DEMO / "play.js", "text/javascript")
 FILES["/demos/missions.js"] = (DEMO / "missions.js", "text/javascript")
 FILES["/demos/journey.js"] = (DEMO / "journey.js", "text/javascript")
 FILES["/demos/showcase.js"] = (DEMO / "showcase.js", "text/javascript")
-for suffix, name, mime in [("", "index.html", "text/html"), ("app.js", "app.js", "text/javascript"), ("style.css", "style.css", "text/css")]:
-    FILES["/apps/speak/" + suffix] = (ROOT / "apps/speak" / name, mime + "; charset=utf-8")
+# Explicit shared Express assets. Keep the original Speak stylesheet URL working.
+for app in ("speak", "recall"):
+    directory = ROOT / "apps" / app
+    FILES[f"/apps/{app}/"] = (directory / "index.html", "text/html; charset=utf-8")
+    FILES[f"/apps/{app}/app.js"] = (directory / "app.js", "text/javascript; charset=utf-8")
+for app in ("express", "speak"):
+    FILES[f"/apps/{app}/style.css"] = (ROOT / "apps/express/style.css", "text/css; charset=utf-8")
 # Serve only the reviewed static Think frontend; never expose arbitrary repository paths.
 THINK = ROOT / "apps/think"
 for route, filename, mime in (
