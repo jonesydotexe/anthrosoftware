@@ -1,8 +1,13 @@
 "use strict";
 // Each completed action retains its inputs and outputs. Going back removes the
 // dependent actions together, so no itinerary can outlive its source world.
-const expedition = (() => {
-  const stages = ["Create","Explore","Plan","Assess","Decide","Inhabit","Portray","Review","Store"];
+const expedition = {
+  id:"expedition", label:"Expedition", title:"The Expedition",
+  stages:["Create","Explore","Plan","Assess","Decide","Inhabit","Portray","Review","Store"]
+};
+
+function makeJourney(spec){
+  const {stages,id}=spec;
   const start = {step:0, calls:[], log:[], visited:[], elapsed:0, legs:[]};
   const history = [start];
   let pending = false;
@@ -75,7 +80,7 @@ const expedition = (() => {
     }finally{
       pending=false;
       form.disabled=false;
-      if(selection==="expedition" && (history.at(-1)!==s || !form.isConnected)) mount(true);
+      if(selection===id && (history.at(-1)!==s || !form.isConnected)) mount(true);
     }
   }
 
@@ -98,7 +103,21 @@ const expedition = (() => {
         mount(true);
       }));
     }
-    switch(s.step){
+    if(spec.controls){
+      if(s.step<stages.length)spec.controls(s,{title,hint,field,act});
+      else{
+        title(spec.title+" complete");
+        hint(s.log.at(-1).message);
+        form.append(btn("Download report",()=>{
+          const link=node("a");
+          const report={journey:id,steps:s.log,calls:s.calls};
+          link.download=id+".json";
+          link.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"}));
+          link.click();
+          setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+        },"primary"));
+      }
+    }else switch(s.step){
       case 0:{
         title("Chart your island");
         hint("Reach a destination before the tide turns. Choose the trail network and a seed for the island’s story.");
@@ -282,9 +301,10 @@ const expedition = (() => {
   function mount(focus=false){
     animation.forEach(clearTimeout);
     const s=history.at(-1);
-    const heading=node("h2","The Expedition");
+    const heading=node("h2",spec.title);
     const progress=node("ol",undefined,"journey-steps");
-    progress.setAttribute("aria-label","Expedition progress");
+    if(stages.length<9)progress.classList.add("short");
+    progress.setAttribute("aria-label",spec.title+" progress");
     stages.forEach((app,i)=>{
       const item=node("li",(i<s.step?"✓ ":i+1+" ")+app,i<s.step?"done":"");
       if(i===s.step)item.setAttribute("aria-current","step");
@@ -292,21 +312,26 @@ const expedition = (() => {
     });
     const grid=node("div",undefined,"journey-grid");
     const board=node("section",undefined,"island");
-    const chart=node("div");
-    chart.id="island-chart";
-    chart.append(map(s));
-    if(s.path)chart.append(node("p",route(s,s.visited.length?s.visited:s.path)));
-    const summary=node("div",undefined,"journey-summary");
-    summary.append(node("span",s.world?"Chart "+s.world.seed+" · "+s.world.layout:"Field survey · 01"),
-      node("span",s.limit?minutes(s.elapsed)+" / "+minutes(s.limit):"Five landmarks"));
-    board.append(summary,node("h3",s.world?.title||"Tidewater Island"),chart);
+    if(spec.board){
+      board.classList.add("mission",id);
+      board.append(...spec.board(s));
+    }else{
+      const chart=node("div");
+      chart.id="island-chart";
+      chart.append(map(s));
+      if(s.path)chart.append(node("p",route(s,s.visited.length?s.visited:s.path)));
+      const summary=node("div",undefined,"journey-summary");
+      summary.append(node("span",s.world?"Chart "+s.world.seed+" · "+s.world.layout:"Field survey · 01"),
+        node("span",s.limit?minutes(s.elapsed)+" / "+minutes(s.limit):"Five landmarks"));
+      board.append(summary,node("h3",s.world?.title||"Tidewater Island"),chart);
+    }
     const form=node("fieldset",undefined,"journey-form");
-    const stage=s.step<stages.length?(s.step+1)+" / 9 · "+stages[s.step]:"9 / 9 · Journal";
+    const stage=Math.min(s.step+1,stages.length)+" / "+stages.length+" · "+(stages[s.step]||"Complete");
     form.append(node("legend",stage));
     controls(s,form);
     grid.append(board,form);
-    panel.replaceChildren(heading,progress,grid);
-    if(s.log.length){
+    panel.replaceChildren(journeyMenu(id),heading,progress,grid);
+    if(s.log.length && !(id==="apprentice" && s.step===3)){
       const log=node("section",undefined,"journey-log");
       log.append(node("h3","Field notes"));
       for(const entry of [...s.log].reverse())log.append(pair(entry.app,entry.message));
@@ -323,5 +348,25 @@ const expedition = (() => {
       if(s.step===7)replay(s);
     }
   }
-  return {mount};
-})();
+  return {id,label:spec.label,mount,completed:()=>history.at(-1).step===stages.length,
+    used:()=>history.at(-1).calls.map(c=>c.app)};
+}
+
+const journeys=new Map([expedition,...missions].map(spec=>[spec.id,makeJourney(spec)]));
+
+function journeyMenu(active){
+  const menu=node("div",undefined,"journey-menu");
+  menu.setAttribute("role","group");
+  menu.setAttribute("aria-label","Choose a journey");
+  const used=new Set();
+  for(const journey of journeys.values()){
+    const link=node("a",journey.label+(journey.completed()?" ✓":""));
+    link.href="#"+journey.id;
+    if(active===journey.id)link.setAttribute("aria-current","page");
+    menu.append(link);
+    journey.used().forEach(name=>used.add(name));
+  }
+  const count=domains.reduce((total,d)=>total+d.categories.length,0);
+  menu.append(node("span",used.size+" / "+count+" prototypes run","coverage"));
+  return menu;
+}
