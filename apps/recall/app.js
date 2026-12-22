@@ -1,4 +1,4 @@
-import {runLocal} from '../express/local.mjs';
+import {pauseControls, runLocal} from '../express/local.mjs';
 const byId = id => document.getElementById(id);
 const form = document.querySelector('form');
 const statusLine = document.querySelector('[role=status]');
@@ -80,15 +80,17 @@ form.onsubmit = async event => {
   catch (error) { statusLine.textContent = error.message; return; }
   const input = {collection:Object.fromEntries(collection), cue:fuzzy ? {text:cue,fuzzy:true} : cue};
   const controls = form.querySelector('fieldset');
-  controls.disabled = true;
+  const resume = pauseControls(controls);
+  let destination;
   statusLine.textContent = 'Searching…';
   try {
     const result = await runLocal({app:'recall',operation,input});
     showResults(result,collection,operation);
+    destination = statusLine;
   } catch (error) {
     statusLine.textContent = error instanceof RangeError ? 'Shorten the input to fit the 32 KiB local limit.' :
       'Search failed. Check the local runner and try again.';
   } finally {
-    controls.disabled = false;
+    resume(destination);
   }
 };

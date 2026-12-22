@@ -1,4 +1,4 @@
-import {runLocal, downloadFile} from '../express/local.mjs';
+import {pauseControls, runLocal, downloadFile} from '../express/local.mjs';
 const el = id => document.getElementById(id);
 const cards = el('card');
 const day = el('date');
@@ -61,7 +61,7 @@ async function run(operation) {
     input.attempt = {date:day.value,response:el('response').value};
     if (prev) input.review_history = {due:prev.due,streak:prev.streak};
   }
-  el('session').disabled = true;
+  const resume = pauseControls(el('session'));
   feedback.textContent = 'Working locally…';
   try {
     const result = await runLocal({app:'learn',operation,input});
@@ -88,7 +88,7 @@ async function run(operation) {
   } catch {
     feedback.textContent = 'Could not complete this request. Check the local runner and date. No review recorded.';
   } finally {
-    el('session').disabled = false;
+    resume();
   }
 }
 el('read').onclick = () => run('read');
@@ -141,7 +141,7 @@ function validCard(card) {
 el('load').onchange = async event => {
   const file = event.target.files[0];
   if (!file) return;
-  el('session').disabled = true;
+  const resume = pauseControls(el('session'));
   const notice = el('notice');
   try {
     const bytes = await file.arrayBuffer();
@@ -161,6 +161,6 @@ el('load').onchange = async event => {
     notice.textContent = 'Invalid Learn file. Current deck kept.';
   } finally {
     event.target.value = '';
-    el('session').disabled = false;
+    resume();
   }
 };

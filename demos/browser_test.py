@@ -8,6 +8,7 @@ import tempfile
 import threading
 from playwright.sync_api import sync_playwright, expect
 from serve import make_server, ROOT, COMMANDS, invoke
+from test_express_access import check_express_access
 from test_expedition import check_expedition
 from test_missions import check_missions
 from test_showcase import check_showcase, check_journey_showcase
@@ -453,6 +454,7 @@ with tempfile.TemporaryDirectory() as tmp:
             check_recall(browser, live)
             check_plan(browser, live)
             check_learn(browser, live)
+            check_express_access(browser, live)
             browser.close()
             print("Browser: Pyodide, private runner, Choice, Think, JSON, errors, keyboard and responsive checks passed")
     finally:

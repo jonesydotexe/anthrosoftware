@@ -24,3 +24,16 @@ export function downloadFile(filename, content, type='application/json') {
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 }
+
+// Disabling a fieldset can drop keyboard focus onto the page body.
+// Respect any deliberate move the user made while the request was pending.
+export function pauseControls(group) {
+  const previous = document.activeElement;
+  group.disabled = true;
+  return (target = previous) => {
+    group.disabled = false;
+    if (document.activeElement === document.body || document.activeElement === previous) {
+      target?.focus();
+    }
+  };
+}
