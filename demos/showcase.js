@@ -34,6 +34,9 @@ function showcase(host,domains,stories=false){
   const title=node("h2"), hint=node("p"), cards=node("div",undefined,stories?"tour-story":"tour-cards");
   const phase=node("div",undefined,"tour-phase");
   phase.setAttribute("role","status");
+  const decision=node("section",undefined,"tour-decision");
+  decision.hidden=true;
+  decision.setAttribute("aria-label","What would you do?");
   const inspect=node("details",undefined,"tour-trace");
   const summary=node("summary","Inspect inputs, actions and outputs");
   const tools=node("div",undefined,"tour-tools");
@@ -66,7 +69,7 @@ function showcase(host,domains,stories=false){
     }
   },"primary");
   toolbar.append(toggle,previous,next,replay,jump,speed,repeat);
-  root.append(menu,toolbar,rail,counter,title,hint,phase,cards,tools,inspect);
+  root.append(menu,toolbar,rail,counter,title,hint,phase,decision,cards,tools,inspect);
   host.replaceChildren(root);
 
   function sync(){
@@ -77,8 +80,16 @@ function showcase(host,domains,stories=false){
     started=undefined;
     rate=Number(speed.value);
     toggle.textContent=failed?"Retry":ended?"Restart tour":paused?"Resume":"Pause";
-    if(!scheduled || paused || document.hidden) return;
+    if(!scheduled)return;
+    const seconds=scheduled.remaining/rate/1000;
+    if(scheduled.clock)scheduled.clock.textContent=paused?"Paused":Math.ceil(seconds)+"s left";
+    if(paused || document.hidden)return;
     started=performance.now();
+    // Refresh the countdown on the same clock that controls playback.
+    if(scheduled.clock && seconds>0.25){
+      timer=setTimeout(sync,250);
+      return;
+    }
     timer=setTimeout(()=>{
       const action=scheduled.action;
       scheduled=null;
@@ -86,8 +97,8 @@ function showcase(host,domains,stories=false){
       action();
     },scheduled.remaining/rate);
   }
-  function after(remaining,action){
-    scheduled={remaining,action};
+  function after(remaining,action,clock){
+    scheduled={remaining,action,clock};
     sync();
   }
   function pause(){
@@ -118,6 +129,8 @@ function showcase(host,domains,stories=false){
     ticks.forEach((tick,i)=>tick.className=i===index?"current":records.has(apps[i].name)?"seen":"");
     inspect.open=false;
     inspect.hidden=true;
+    decision.hidden=true;
+    decision.replaceChildren();
     cards.replaceChildren();
     download.disabled=!records.size;
     const updateCount=()=>count.textContent=records.size+" of "+apps.length+(stories?" completed":" compared");
@@ -147,28 +160,62 @@ function showcase(host,domains,stories=false){
             records.set(name,report);
             updateCount();
             download.disabled=false;
-            phase.textContent=name+" complete · "+last.message;
+            const chosen=actions.find(a=>a.choice);
+            phase.textContent=name+" complete · "+(chosen?choiceSummary(chosen)+" → ":"")+last.message;
             after(5000,finish);
             return;
           }
           const {action,inputs}=viewer;
           if(!action)throw Error("No primary action available");
           const label=spec.stages[state.step]+" · "+action.label;
+          const execute=async choice=>{
+            phase.textContent=label+"…";
+            try{
+              await action.execute();
+              actions.push({action:action.label,inputs,...(choice?{choice}:{})});
+              present();
+            }catch(error){stop(error)}
+          };
           const showInput=()=>{
+            const moment=tourDecision(spec.id,state,viewer.fields[0]?.input);
+            if(moment){
+              const {question,options}=moment;
+              const fallback=inputs[0].value;
+              const clock=node("span");
+              clock.setAttribute("role","timer");
+              const buttons=node("div",undefined,"tour-options");
+              const choose=(value,source)=>{
+                if(!current() || decision.hidden || !buttons.isConnected)return;
+                scheduled=null;
+                sync();
+                if(buttons.contains(document.activeElement))toggle.focus({preventScroll:true});
+                decision.hidden=true;
+                decision.replaceChildren();
+                try{
+                  viewer.fields[0].set(value);
+                  execute({question,source,fallback});
+                }catch(error){stop(error)}
+              };
+              for(const [value,text] of options){
+                buttons.append(btn(text,()=>choose(value,"viewer")));
+              }
+              const foot=node("div",undefined,"tour-deadline");
+              const automatic=spec.id==="apprentice"?"Answer for me":options.find(([v])=>v===fallback)[1];
+              foot.append(node("span","Auto · "+automatic),clock);
+              phase.textContent="What would you do? "+question;
+              decision.replaceChildren(buttons,foot);
+              decision.hidden=false;
+              after(12000,()=>choose(fallback,"auto"),clock);
+              return;
+            }
             const values=inputs.map(f=>f.label+" = "+f.shown);
             phase.textContent=[...values,label].join(" → ");
-            after(2300,async()=>{
-              phase.textContent=label+"…";
-              try{
-                await action.execute();
-                actions.push({action:action.label,inputs});
-                present();
-              }catch(error){stop(error)}
-            });
+            after(2300,()=>execute());
           };
           if(last){
-            phase.textContent=last.app+" → "+last.message;
-            after(2300,showInput);
+            const previous=actions.at(-1);
+            phase.textContent=(previous.choice?choiceSummary(previous):last.app)+" → "+last.message;
+            after(2300,()=>{try{showInput()}catch(error){stop(error)}});
           }else showInput();
         }catch(error){stop(error)}
       }
@@ -283,5 +330,33 @@ function tourInput(s,label){
     case "Clue": return "left";
     case "Your answer": return Object.keys(s.card.definitions)[0];
     case "For": return "Study partner";
+  }
+}
+
+function choiceSummary({choice,inputs}){
+  return (choice.source==="viewer"?"You":"Auto")+" · "+inputs[0].label+" = "+inputs[0].shown;
+}
+
+// Offer only values accepted by the active Journey field. The same action
+// consumes the selection whether it comes from a viewer or the timer.
+function tourDecision(id,s,input){
+  const options=Array.from(input?.options||[],o=>[o.value,o.text]);
+  if(id==="expedition" && s.step===5 && s.visited.length===s.path.length-1){
+    return {question:(s.limit-s.elapsed)+" minutes until high tide. How will you reach Beacon?",
+      options:[["10","Keep pace · 10 min"],["18","Stop to rest · 18 min"]]};
+  }
+  if(id==="supply" && s.step===3){
+    return {question:s.ranking[0]+" ranks first. Which boat goes in for repairs?",
+      options:options.map(([v,t])=>[v,v==="None"?"All available":t])};
+  }
+  if(id==="dispatch" && s.step===0){
+    return {question:"Which session should lead the evening bulletin?",options};
+  }
+  if(id==="signal" && s.step===1){
+    return {question:"Which channel will you tune to find the missing vessel?",options};
+  }
+  if(id==="apprentice" && s.step===3){
+    return {question:"Which term means “"+Object.values(s.card.definitions)[0]+"”?",
+      options:["starboard","port","stern"].map(term=>[term,term])};
   }
 }

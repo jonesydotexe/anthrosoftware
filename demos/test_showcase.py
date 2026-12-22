@@ -80,6 +80,9 @@ def check_journey_showcase(page):
     assert [len(r["actions"]) for r in reports] == [12, 4, 4, 4, 5]
     assert {c["app"] for r in reports for c in r["calls"]} == names and len(names) == 25
     for report in reports:
+        action, = [a for a in report["actions"] if "choice" in a]
+        assert action["choice"]["source"] == "auto"
+        assert action["inputs"][0]["value"] == action["choice"]["fallback"]
         assert len(report["actions"]) == len(report["steps"])
         assert all(c["input"] and c["result"] for c in report["calls"])
     trip, supply, desk, radio, lesson = [r["calls"] for r in reports]
@@ -96,9 +99,49 @@ def check_journey_showcase(page):
     tour.get_by_text("Restart tour").click()
     expect(jump).to_have_value("0")
     expect(tour.get_by_text("Save tour results")).to_be_disabled()
+    overrides = check_viewer_choices(page)
     tour.get_by_text("Try in Journey").click()
     expect(page.locator(".coverage")).to_have_text("25 / 25 prototypes run")
     page.locator("#playground").click()
     page.locator(".apps").first.wait_for()
     print("Journey Showcase passed all 29 actions across 25 prototypes", flush=True)
+    return reports, overrides
+
+
+def check_viewer_choices(page):
+    """Change one decision per story, then let the same player finish the tour."""
+    tour = page.locator(".tour")
+    prompt = tour.get_by_role("region", name="What would you do?")
+    for i, value in enumerate(["Keep pace", "All available", "plan", "Blue", "stern"]):
+        expect(prompt).to_be_visible(timeout=45000)
+        expect(tour.locator(".tour-phase")).to_contain_text("What would you do?")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        if i == 0:
+            tour.get_by_text("Pause", exact=True).click()
+            expect(prompt.get_by_role("timer")).to_have_text("Paused")
+            page.wait_for_timeout(3200)  # Longer than the entire 4× window.
+            expect(prompt).to_be_visible()
+            tour.get_by_text("Resume", exact=True).click()
+        prompt.get_by_role("button", name=value).click()
+        expect(prompt).to_be_hidden()
+    expect(tour.locator(".tour-phase")).to_have_text("End of tour · 5 of 5 completed", timeout=15000)
+    with page.expect_download() as download:
+        tour.get_by_text("Save tour results").click()
+    reports = json.loads(download.value.path().read_text("utf8"))
+    assert len(reports) == 5
+    for report in reports:
+        action, = [a for a in report["actions"] if "choice" in a]
+        assert action["choice"]["source"] == "viewer"
+        assert action["inputs"][0]["value"] != action["choice"]["fallback"]
+    trip, supply, desk, radio, lesson = [r["calls"] for r in reports]
+    journal = json.loads(trip[-1]["result"]["receipt"]["value"])
+    assert journal["elapsed"] == 40 and journal["outcome"]["goal_met"]
+    assert supply[-1]["result"]["decision"]["option"] == "Barge"
+    assert desk[0]["result"]["session_state"]["plan"] == "active"
+    assert "Update · plan" in desk[-1]["result"]["revised_document"]
+    assert not radio[-2]["result"]["citations"]
+    assert not radio[-1]["result"]["conclusions"]["established"]
+    assert not lesson[-2]["result"]["feedback"]["correct"]
+    assert "Practise again." in lesson[-1]["result"]["message"]
+    print("Five viewer choices passed, including downstream outcomes and paused countdown", flush=True)
     return reports

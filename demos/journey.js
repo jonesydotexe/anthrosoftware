@@ -91,11 +91,16 @@ function makeJourney(spec,viewer=null){
     const hint=t=>form.append(node("p",t));
     function field(label,input){
       if(viewer){
-        const value=viewer.choose(s,label);
-        if(value!==undefined)input.value=value;
-        if(!input.checkValidity() || !input.value)throw Error("Invalid tour input · "+label);
-        const shown=input.selectedOptions?.[0]?.textContent ?? input.value;
-        viewer.inputs.push({label,value:input.value,shown});
+        const entry={label};
+        function set(value){
+          if(value!==undefined)input.value=value;
+          if(!input.checkValidity() || !input.value)throw Error("Invalid tour input · "+label);
+          entry.value=input.value;
+          entry.shown=input.selectedOptions?.[0]?.textContent ?? input.value;
+        }
+        set(viewer.choose(s,label));
+        viewer.inputs.push(entry);
+        viewer.fields.push({input,set});
       }else form.append(labelled(label,input));
       return input;
     }
@@ -342,6 +347,7 @@ function makeJourney(spec,viewer=null){
     form.append(node("legend",stage));
     if(viewer){
       viewer.inputs=[];
+      viewer.fields=[];
       viewer.action=null;
     }
     controls(s,form);

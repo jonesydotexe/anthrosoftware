@@ -188,3 +188,13 @@
  .tour-story .journey-grid{gap:12px}
  .tour-story .journey-form legend{padding-bottom:4px}
 }
+
+.tour-decision{background:var(--soft);padding:12px 14px;border-radius:0 0 8px 8px}
+.tour:has(.tour-decision:not([hidden])) .tour-phase{margin-bottom:0;border-radius:6px 6px 0 0}
+.tour-options,.tour-deadline{display:flex;flex-wrap:wrap;gap:8px}
+.tour-options button{flex:1 1 auto;border-color:var(--accent);text-transform:capitalize}
+.tour-deadline{justify-content:space-between;color:var(--muted);margin-top:8px;font-size:14px;font-variant-numeric:tabular-nums}
+@media(max-width:680px){
+ .tour-options button{font-size:13px;padding:10px 8px}
+ .tour-deadline{font-size:12px}
+}
