@@ -109,12 +109,13 @@ def check_journey_showcase(page):
             assert all(replay[k] == v for k, v in other.items())
             assert replay["calls"] == b["calls"][-len(replay["calls"]):]
             assert replay["steps"] == b["steps"][-len(replay["steps"]):]
+    paths = check_path_playback(page, overrides)
     tour.get_by_text("Try in Journey").click()
     expect(page.locator(".coverage")).to_have_text("25 / 25 prototypes run")
     page.locator("#playground").click()
     page.locator(".apps").first.wait_for()
     print("Journey Showcase passed all 29 actions across 25 prototypes", flush=True)
-    return reports, overrides
+    return reports, overrides, paths
 
 
 def check_viewer_choices(page):
@@ -189,3 +190,49 @@ def check_comparisons(page, reports):
                 assert all(c["result"] for c in card["calls"])
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     recap.locator("summary").click()
+
+
+def check_path_playback(page, reports):
+    """A path must execute only the selected suffix, even from the recap."""
+    tour = page.locator(".tour")
+    recap = tour.locator(".tour-recap")
+    page.evaluate("""() => {
+        window.originalRun = run;
+        window.pathCalls = [];
+        run = (app,operation,input) => {
+            pathCalls.push({app,operation,input});
+            return originalRun(app,operation,input);
+        };
+    }""")
+    try:
+        for i, report in enumerate(reports):
+            recap.locator("summary").click()
+            option = report["whatIf"]["alternatives"][0]
+            panel = recap.locator(".what-if").nth(i)
+            button = panel.get_by_role("button", name="Try another path · "+option["label"], exact=True)
+            page.evaluate("pathCalls.length = 0")
+            button.click()
+            expect(tour.get_by_label("Jump to journey")).to_have_value(str(i))
+            expect(tour.locator(".tour-decision")).to_be_hidden()
+            actual = tour.locator(".tour-story > .what-if .actual")
+            expect(actual.locator("small")).to_have_text("Your choice · "+option["label"], timeout=30000)
+            expect(actual.locator("strong")).to_have_text(option["headline"])
+            expect(actual.locator("span")).to_have_text(option["detail"])
+            assert page.evaluate("pathCalls") == [
+                {k: c[k] for k in ("app", "operation", "input")} for c in option["calls"]]
+            expect(recap).to_be_visible(timeout=10000)
+        with page.expect_download() as download:
+            tour.get_by_text("Save tour results").click()
+        changed = json.loads(download.value.path().read_text("utf8"))
+        for old, new in zip(reports, changed, strict=True):
+            alternative = old["whatIf"]["alternatives"][0]
+            for key in ("calls", "steps"):
+                suffix = alternative[key]
+                assert new[key] == old[key][:-len(suffix)] + suffix
+            assert new["whatIf"]["source"] == "viewer"
+            assert new["whatIf"]["actual"]["value"] == alternative["value"]
+            assert old["whatIf"]["actual"]["value"] in [a["value"] for a in new["whatIf"]["alternatives"]]
+        print("All five alternate paths ran only the selected actions from the decision", flush=True)
+        return changed
+    finally:
+        page.evaluate("run = originalRun; delete window.originalRun; delete window.pathCalls")

@@ -23,7 +23,9 @@ Select **5 journeys** in Showcase or open `/demos/#showcase-journeys` for a cont
 
 **What if?** shows your result alongside every other option at the end of each journey. If you let the timer choose, the first card shows the automatic result. Each alternative starts just before the decision and reruns the remaining actions through Python. Different choices can lead to the same result. At 1× the cards stay up for ten seconds. Pause for longer or open **Review completed comparisons** at the end of the tour.
 
-**Save tour results** keeps your original actions and calls separate from each alternative’s actions, steps and calls under `whatIf`. The saved actions record the question, default, actual input and whether the viewer or timer chose it.
+Choose **Try another path** on an alternative card to start playback at that decision. The tour keeps the earlier actions and runs the selected choice and its remaining steps in Python. The new result becomes **Your choice** and the previous one is available to try again. During the tour, playback continues to the next journey. From the review, playback returns to the completed comparisons. Selecting a path starts playback even when paused.
+
+**Save tour results** keeps your latest completed actions and calls separate from each alternative’s actions, steps and calls under `whatIf`. The saved actions record the question, default, actual input and whether the viewer or timer chose it.
 
 Jump to any journey or replay it from the beginning. **Save tour results** includes the latest completed run of each journey, with form choices, actions, Python calls and results. **Try in Journey** opens the matching manual journey with your own progress intact. Switching tours clears the current tour's results.
 
