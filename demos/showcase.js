@@ -5,6 +5,8 @@
 function showcase(host,domains,stories=false){
   const apps=stories?journeySpecs.map(spec=>({name:spec.title,spec})):domains.flatMap(d=>d.categories.map(c=>({name:c.name,domain:d.product})));
   const records=new Map();
+  const checkpoints=new Map();
+  let retryPath;
   const root=node("section",undefined,"tour");
   const menu=node("nav",undefined,"journey-menu tour-menu");
   menu.setAttribute("aria-label","Showcase tours");
@@ -60,8 +62,8 @@ function showcase(host,domains,stories=false){
   const toggle=btn("Pause",()=>{
     if(ended || failed){
       paused=false;
-      if(ended)records.clear();
-      visit(ended?0:index);
+      if(ended){records.clear();checkpoints.clear()}
+      visit(ended?0:index,failed?retryPath:null);
     }else{
       paused=!paused;
       if(!paused)inspect.open=false;
@@ -113,8 +115,20 @@ function showcase(host,domains,stories=false){
   cards.addEventListener("toggle",e=>{if(e.target.open)pause()},true);
   document.addEventListener("visibilitychange",sync);
 
-  function visit(position){
+  function tryPath(position,option){
+    const name=apps[position].name;
+    const checkpoint=checkpoints.get(name);
+    const previous=records.get(name);
+    if(!checkpoint || !previous.whatIf.alternatives.includes(option))return;
+    paused=false;
+    visit(position,{checkpoint,previous,option,review:ended});
+    toggle.focus({preventScroll:true});
+    toolbar.scrollIntoView({block:"nearest"});
+  }
+
+  function visit(position,path=null){
     if(position<0 || position>=apps.length)return;
+    retryPath=path;
     const ticket=++generation;
     const current=()=>generation===ticket && root.isConnected;
     scheduled=null;
@@ -141,8 +155,8 @@ function showcase(host,domains,stories=false){
       title.textContent=name;
       hint.hidden=true;
       const viewer={host:cards,current,choose:tourInput};
-      const journey=makeJourney(spec,viewer);
-      const actions=[];
+      const journey=makeJourney(spec,viewer,path?structuredClone(path.checkpoint):null);
+      const actions=path?path.previous.actions.slice(0,path.checkpoint.log.length):[];
       let branch;
       present();
       return;
@@ -172,6 +186,17 @@ function showcase(host,domains,stories=false){
               present();
             }catch(error){stop(error)}
           };
+          // Only the first action of a selected path replaces the timed prompt.
+          if(path && !branch){
+            const {question,options}=tourDecision(spec.id,state,viewer.fields[0]?.input);
+            const {value,label:optionLabel}=path.option;
+            const fallback=inputs[0].value;
+            branch={state,options,value,source:"viewer",question};
+            viewer.fields[0].set(value);
+            phase.textContent="Trying another path · "+optionLabel+" → "+label;
+            after(2300,()=>execute({question,source:"viewer",fallback}));
+            return;
+          }
           const showInput=()=>{
             const moment=tourDecision(spec.id,state,viewer.fields[0]?.input);
             if(moment){
@@ -217,17 +242,18 @@ function showcase(host,domains,stories=false){
         }catch(error){stop(error)}
       }
       async function complete(state,report){
-        phase.textContent=state.log.at(-1).message+" · Comparing other choices…";
-        const comparison=await compareChoices(spec,branch,state,current);
+        if(!path)phase.textContent=state.log.at(-1).message+" · Comparing other choices…";
+        const comparison=await compareChoices(spec,branch,state,current,path?.previous);
         if(!current())return;
         report.whatIf=comparison;
         inspect.replaceChildren(summary,pre(report));
         records.set(name,report);
+        checkpoints.set(name,branch.state);
         updateCount();
         download.disabled=false;
-        cards.prepend(comparisonPanel(comparison));
+        cards.prepend(comparisonPanel(comparison,option=>tryPath(position,option)));
         phase.textContent=name+" complete · "+choiceSummary(actions.find(a=>a.choice))+" → "+state.log.at(-1).message;
-        after(10000,finish);
+        after(10000,path?.review?endTour:finish);
       }
 
       function stop(error){
@@ -312,20 +338,21 @@ function showcase(host,domains,stories=false){
   function finish(){
     if(index+1<apps.length)visit(index+1);
     else if(loop.checked)visit(0);
-    else{
-      ended=true;
-      phase.textContent="End of tour · "+count.textContent;
-      if(stories){
-        const recap=node("details",undefined,"tour-recap");
-        recap.append(node("summary","Review completed comparisons"));
-        for(const app of apps){
-          const saved=records.get(app.name);
-          if(saved)recap.append(node("h3",app.name),comparisonPanel(saved.whatIf));
-        }
-        cards.prepend(recap);
+    else endTour();
+  }
+  function endTour(){
+    ended=true;
+    phase.textContent="End of tour · "+count.textContent;
+    if(stories){
+      const recap=node("details",undefined,"tour-recap");
+      recap.append(node("summary","Review completed comparisons"));
+      for(const [position,app] of apps.entries()){
+        const saved=records.get(app.name);
+        if(saved)recap.append(node("h3",app.name),comparisonPanel(saved.whatIf,option=>tryPath(position,option)));
       }
-      sync();
+      cards.prepend(recap);
     }
+    sync();
   }
   visit(0);
   return ()=>{
@@ -383,12 +410,23 @@ function tourDecision(id,s,input){
 
 // Reuse the exact pre-decision state. Only the chosen field changes. Keep
 // each replay's calls separate from the original journal and progress.
-async function compareChoices(spec,branch,actual,current){
+async function compareChoices(spec,branch,actual,current,previous){
   const {state,options,value,source,question}=branch;
   const label=options.find(([v])=>v===value)[1];
   const result={question,source,actual:{value,label,...journeyOutcome(spec.id,actual)},alternatives:[]};
   for(const [other,text] of options){
     if(other===value)continue;
+    // The other paths already ran from this exact checkpoint. Keep their
+    // traces, including the former actual outcome, without running them again.
+    if(previous){
+      const prior=previous.whatIf;
+      const saved=other===prior.actual.value
+        ? {...prior.actual,actions:previous.actions.slice(state.log.length),
+           steps:previous.steps.slice(state.log.length),calls:previous.calls.slice(state.calls.length)}
+        : prior.alternatives.find(item=>item.value===other);
+      result.alternatives.push(saved);
+      continue;
+    }
     const viewer={host:document.createDocumentFragment(),current,choose:tourInput};
     const replay=makeJourney(spec,viewer,structuredClone(state));
     let next=replay.mount();
@@ -430,7 +468,7 @@ function journeyOutcome(id,s){
   }
 }
 
-function comparisonPanel({question,source,actual,alternatives}){
+function comparisonPanel({question,source,actual,alternatives},play){
   const panel=node("section",undefined,"what-if");
   panel.setAttribute("aria-label","What if?");
   panel.append(node("h3","What if?"),node("p",question));
@@ -440,6 +478,11 @@ function comparisonPanel({question,source,actual,alternatives}){
     const card=node("div",undefined,original?"actual":"alternative");
     const caption=original?(source==="viewer"?"Your choice":"Automatic choice"):"Instead";
     card.append(node("small",caption+" · "+item.label),node("strong",item.headline),node("span",item.detail));
+    if(!original){
+      const button=btn("Try another path",()=>play(item));
+      button.setAttribute("aria-label","Try another path · "+item.label);
+      card.append(button);
+    }
     grid.append(card);
   }
   panel.append(grid);
