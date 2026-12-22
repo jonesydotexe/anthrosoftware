@@ -143,6 +143,7 @@ function showcase(host,domains,stories=false){
       const viewer={host:cards,current,choose:tourInput};
       const journey=makeJourney(spec,viewer);
       const actions=[];
+      let branch;
       present();
       return;
 
@@ -157,12 +158,7 @@ function showcase(host,domains,stories=false){
             inspect.hidden=false;
           }
           if(journey.completed()){
-            records.set(name,report);
-            updateCount();
-            download.disabled=false;
-            const chosen=actions.find(a=>a.choice);
-            phase.textContent=name+" complete · "+(chosen?choiceSummary(chosen)+" → ":"")+last.message;
-            after(5000,finish);
+            complete(state,report).catch(stop);
             return;
           }
           const {action,inputs}=viewer;
@@ -192,6 +188,7 @@ function showcase(host,domains,stories=false){
                 decision.hidden=true;
                 decision.replaceChildren();
                 try{
+                  branch={state,options,value,source,question};
                   viewer.fields[0].set(value);
                   execute({question,source,fallback});
                 }catch(error){stop(error)}
@@ -219,6 +216,20 @@ function showcase(host,domains,stories=false){
           }else showInput();
         }catch(error){stop(error)}
       }
+      async function complete(state,report){
+        phase.textContent=state.log.at(-1).message+" · Comparing other choices…";
+        const comparison=await compareChoices(spec,branch,state,current);
+        if(!current())return;
+        report.whatIf=comparison;
+        inspect.replaceChildren(summary,pre(report));
+        records.set(name,report);
+        updateCount();
+        download.disabled=false;
+        cards.prepend(comparisonPanel(comparison));
+        phase.textContent=name+" complete · "+choiceSummary(actions.find(a=>a.choice))+" → "+state.log.at(-1).message;
+        after(10000,finish);
+      }
+
       function stop(error){
         if(!current())return;
         failed=true;
@@ -304,6 +315,15 @@ function showcase(host,domains,stories=false){
     else{
       ended=true;
       phase.textContent="End of tour · "+count.textContent;
+      if(stories){
+        const recap=node("details",undefined,"tour-recap");
+        recap.append(node("summary","Review completed comparisons"));
+        for(const app of apps){
+          const saved=records.get(app.name);
+          if(saved)recap.append(node("h3",app.name),comparisonPanel(saved.whatIf));
+        }
+        cards.prepend(recap);
+      }
       sync();
     }
   }
@@ -359,4 +379,69 @@ function tourDecision(id,s,input){
     return {question:"Which term means “"+Object.values(s.card.definitions)[0]+"”?",
       options:["starboard","port","stern"].map(term=>[term,term])};
   }
+}
+
+// Reuse the exact pre-decision state. Only the chosen field changes. Keep
+// each replay's calls separate from the original journal and progress.
+async function compareChoices(spec,branch,actual,current){
+  const {state,options,value,source,question}=branch;
+  const label=options.find(([v])=>v===value)[1];
+  const result={question,source,actual:{value,label,...journeyOutcome(spec.id,actual)},alternatives:[]};
+  for(const [other,text] of options){
+    if(other===value)continue;
+    const viewer={host:document.createDocumentFragment(),current,choose:tourInput};
+    const replay=makeJourney(spec,viewer,structuredClone(state));
+    let next=replay.mount();
+    viewer.fields[0].set(other);
+    const actions=[];
+    while(!replay.completed()){
+      if(!current())throw Error("Journey replaced");
+      const {action,inputs}=viewer;
+      await action.execute();
+      actions.push({action:action.label,inputs});
+      next=replay.mount();
+    }
+    result.alternatives.push({value:other,label:text,...journeyOutcome(spec.id,next),
+      actions,steps:next.log.slice(state.log.length),calls:next.calls.slice(state.calls.length)});
+  }
+  return result;
+}
+
+function journeyOutcome(id,s){
+  switch(id){
+    case "expedition":{
+      const journal=JSON.parse(s.receipt.value);
+      const margin=journal.limit-journal.elapsed;
+      return {headline:journal.outcome.goal_met?"On time":"Late arrival",
+        detail:journal.elapsed+" min · "+(margin===0?"Exactly at high tide":Math.abs(margin)+" min "+(margin>0?"early":"late"))};
+    }
+    case "supply":{
+      const boat=s.forecasts.find(b=>b.name===s.decision.option);
+      return {headline:s.log.at(-1).message,detail:boat?boat.stock+" crates · Economy "+boat.economy+"/10":s.decision.rationale};
+    }
+    case "dispatch":
+      return {headline:s.order[0]+" leads",detail:s.bulletin.split("\n").find(line=>line.startsWith("Update"))};
+    case "signal":
+      return {headline:s.inference.conclusions.established?"Lead flagged":"No lead",
+        detail:s.sources.join(", ")+" · "+(s.verified.citations.length?"Matched “"+s.claim+"”":"No matching report")};
+    case "apprentice":
+      return {headline:s.lesson.feedback.correct?"Correct":"Practise again",
+        detail:"Answer · "+s.definition.term+" · Review "+s.lesson.next_review.due};
+  }
+}
+
+function comparisonPanel({question,source,actual,alternatives}){
+  const panel=node("section",undefined,"what-if");
+  panel.setAttribute("aria-label","What if?");
+  panel.append(node("h3","What if?"),node("p",question));
+  const grid=node("div",undefined,"what-if-grid");
+  for(const item of [actual,...alternatives]){
+    const original=item===actual;
+    const card=node("div",undefined,original?"actual":"alternative");
+    const caption=original?(source==="viewer"?"Your choice":"Automatic choice"):"Instead";
+    card.append(node("small",caption+" · "+item.label),node("strong",item.headline),node("span",item.detail));
+    grid.append(card);
+  }
+  panel.append(grid);
+  return panel;
 }

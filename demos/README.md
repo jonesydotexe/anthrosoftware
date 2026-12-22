@@ -17,11 +17,13 @@ Pause, replay, jump to a prototype or change speed from 0.5× to 4×. Turn on **
 
 **Try in Playground** opens the most recently displayed result's inputs for editing. **Save tour results** downloads the latest completed pair per prototype, including the actual command arguments and outputs. Save before leaving Showcase. The tour starts fresh on entry.
 
-Select **5 journeys** in Showcase or open `/demos/#showcase-journeys` for a continuous tour of all five stories. Watch a delay change the expedition verdict, a boat drop out of contention, a desk turn notes into a bulletin, a radio clue surface and a navigator practise recall. The tour runs 29 actions across all 25 prototypes in about three and a half minutes at 1× plus computation time.
+Select **5 journeys** in Showcase or open `/demos/#showcase-journeys` for a continuous tour of all five stories. Watch a delay change the expedition verdict, a boat drop out of contention, a desk turn notes into a bulletin, a radio clue surface and a navigator practise recall. The tour runs 29 actions across all 25 prototypes in about four minutes at 1× plus computation time.
 
 **What would you do?** appears once per journey. Pick the final walking pace, decide which boat needs repairs, choose the lead desk session, tune the radio or answer a recall question. Your choice runs immediately through the same Python workflow as a manual Journey. If you do nothing, the tour uses its original choice after 12 seconds at 1×. Playback speed scales the countdown. Pause or switch tabs to freeze it. You can choose while paused and resume when ready.
 
-Replay a journey to try another outcome. The saved actions record the question, automatic default, actual input and whether the viewer or the timer chose it.
+**What if?** shows your result alongside every other option at the end of each journey. If you let the timer choose, the first card shows the automatic result. Each alternative starts just before the decision and reruns the remaining actions through Python. Different choices can lead to the same result. At 1× the cards stay up for ten seconds. Pause for longer or open **Review completed comparisons** at the end of the tour.
+
+**Save tour results** keeps your original actions and calls separate from each alternative’s actions, steps and calls under `whatIf`. The saved actions record the question, default, actual input and whether the viewer or timer chose it.
 
 Jump to any journey or replay it from the beginning. **Save tour results** includes the latest completed run of each journey, with form choices, actions, Python calls and results. **Try in Journey** opens the matching manual journey with your own progress intact. Switching tours clears the current tour's results.
 
