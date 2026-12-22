@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speak · AnthroSoftware</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+<header><a href="/demos/">← AnthroSoftware</a><strong>Express / Speak</strong></header>
+<main>
+<h1>Speak</h1>
+<p>Compose locally. Nothing is sent to your audience. Download your work before closing.</p>
+<div class="workspace">
+<form autocomplete="off">
+<fieldset>
+<legend>Message details</legend>
+<label for="mode">Operation</label>
+<select id="mode">
+<option value="say">Say · Make a statement</option>
+<option value="ask">Ask · Pose a question</option>
+<option value="answer">Answer · Respond with supplied points</option>
+<option value="tell">Tell · Number the steps</option>
+<option value="discuss">Discuss · Invite feedback</option>
+</select>
+<label for="audience">Audience</label>
+<input id="audience" required placeholder="Studio team">
+<label for="intent">Intent</label>
+<textarea id="intent" required rows="2" placeholder="Can we move rehearsal to Friday?"></textarea>
+<label for="points">Supporting points <small>One per line, optional</small></label>
+<textarea id="points" rows="4" placeholder="The room is free at six."></textarea>
+<button class="primary">Compose draft</button>
+</fieldset>
+</form>
+<section aria-labelledby="heading">
+<h2 id="heading">Your draft</h2>
+<label for="draft">Edit before downloading</label>
+<textarea id="draft" autocomplete="off" rows="12" placeholder="Your message will appear here."></textarea>
+<div><button id="txt" disabled>Download text</button>
+<button id="json" disabled>JSON with source</button></div>
+<p role="status"></p>
+</section>
+</div>
+</main>
+</html>

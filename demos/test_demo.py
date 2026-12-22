@@ -21,7 +21,20 @@ def post(app, op, record, token, origin=base):
             return response.status, json.load(response)
     except urllib.error.HTTPError as exc:
         return exc.code, json.load(exc)
+def check_express_assets():
+    for app in ("express", "learn", "plan", "recall", "speak"):
+        for name in ("README.md", "app.py", "tests.py"):
+            path = f"/apps/{app}/{name}"
+            try:
+                get(path)
+            except urllib.error.HTTPError as exc:
+                assert exc.code == 404
+            else:
+                raise AssertionError("Unexpected static exposure: " + path)
+
+
 try:
+    check_express_assets()
     assert b'data-mode="local"' in get("/demos/")
     assert b"<title>think" in get("/apps/think/")
     for path in ("style.css", "app.mjs", "core/rose/index.mjs", "core/rose/rcca.mjs",
