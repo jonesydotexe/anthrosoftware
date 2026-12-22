@@ -22,6 +22,7 @@ def post(app, op, record, token, origin=base):
     except urllib.error.HTTPError as exc:
         return exc.code, json.load(exc)
 def check_express_assets():
+    assert get("/apps/express/local.mjs")
     for app in ("express", "learn", "plan", "recall", "speak"):
         for name in ("README.md", "app.py", "tests.py"):
             path = f"/apps/{app}/{name}"

@@ -1,4 +1,4 @@
-'use strict';
+import {runLocal} from '../express/local.mjs';
 const byId = id => document.getElementById(id);
 const form = document.querySelector('form');
 const statusLine = document.querySelector('[role=status]');
@@ -79,25 +79,15 @@ form.onsubmit = async event => {
   try { collection = readSources(); }
   catch (error) { statusLine.textContent = error.message; return; }
   const input = {collection:Object.fromEntries(collection), cue:fuzzy ? {text:cue,fuzzy:true} : cue};
-  const body = JSON.stringify({app:'recall',operation,input});
-  if (new Blob([body]).size > 32768) {
-    statusLine.textContent = 'Reduce sources or cue to fit the 32 KiB local limit.';
-    return;
-  }
   const controls = form.querySelector('fieldset');
   controls.disabled = true;
   statusLine.textContent = 'Searching…';
   try {
-    const session = await fetch('/demos/session');
-    if (!session.ok) throw Error();
-    const {token} = await session.json();
-    const response = await fetch('/demos/run',{
-      method:'POST',body,headers:{'Content-Type':'application/json','X-Demo-Token':token}
-    });
-    if (!response.ok) throw Error();
-    showResults((await response.json()).result,collection,operation);
-  } catch {
-    statusLine.textContent = 'Search failed. Check the local runner and try again.';
+    const result = await runLocal({app:'recall',operation,input});
+    showResults(result,collection,operation);
+  } catch (error) {
+    statusLine.textContent = error instanceof RangeError ? 'Shorten the input to fit the 32 KiB local limit.' :
+      'Search failed. Check the local runner and try again.';
   } finally {
     controls.disabled = false;
   }

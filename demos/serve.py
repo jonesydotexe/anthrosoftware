@@ -13,6 +13,7 @@ FILES["/demos/play.js"] = (DEMO / "play.js", "text/javascript")
 FILES["/demos/missions.js"] = (DEMO / "missions.js", "text/javascript")
 FILES["/demos/journey.js"] = (DEMO / "journey.js", "text/javascript")
 FILES["/demos/showcase.js"] = (DEMO / "showcase.js", "text/javascript")
+FILES["/apps/express/local.mjs"] = (ROOT / "apps/express/local.mjs", "text/javascript; charset=utf-8")
 # Explicit shared Express assets. Keep the original Speak stylesheet URL working.
 for app in ("speak", "recall", "plan", "learn"):
     directory = ROOT / "apps" / app
