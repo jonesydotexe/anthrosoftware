@@ -72,11 +72,27 @@ function selectedApp(){
   const slug=location.hash.slice(1);
   return domains.flatMap(d=>d.categories).find(c=>c.name===slug);
 }
-function showRoute(){
+let lastDemo="weigh", lastJourney="expedition";
+let stopShowcase;
+function showRoute(previous,example){
+  stopShowcase?.();
+  stopShowcase=null;
   const app=selectedApp();
-  selection=app?.name || (location.hash==="#choice"?"choice":"weigh");
-  if(selection==="choice") renderChoice();
-  else renderApp(app || domains.flatMap(d=>d.categories).find(c=>c.name===selection));
+  const journey=journeys.get(location.hash.slice(1));
+  if(journey)lastJourney=journey.id;
+  const stories=location.hash==="#showcase-journeys";
+  const tour=stories || location.hash==="#showcase";
+  document.body.classList.toggle("journey-mode",!!journey);
+  document.body.classList.toggle("showcase-mode",tour);
+  $("#showcase").setAttribute("aria-pressed",String(tour));
+  $("#journey").setAttribute("aria-pressed",String(!!journey));
+  $("#playground").setAttribute("aria-pressed",String(!journey&&!tour));
+  selection=tour?"showcase":journey?journey.id:app?.name || (location.hash==="#choice"?"choice":"weigh");
+  if(!journey&&!tour)lastDemo=selection;
+  if(tour) stopShowcase=showcase(panel,domains,stories);
+  else if(journey) journey.mount();
+  else if(selection==="choice") renderChoice();
+  else renderApp(app || domains.flatMap(d=>d.categories).find(c=>c.name===selection),previous,example);
   matrix();
 }
 function matrix(){
@@ -90,21 +106,19 @@ function matrix(){
   }
   $("#workflow").setAttribute("aria-pressed",String(selection==="choice"));
 }
-function openDemo(name,previous){
+function openDemo(name,previous,example="value"){
   if(busy)return;
   if(location.hash!=="#"+name)history.pushState(null,"","#"+name);
-  selection=name;
-  renderApp(domains.flatMap(d=>d.categories).find(c=>c.name===name),previous);
-  matrix();
+  showRoute(previous,example);
   const heading=panel.querySelector("h2");
   heading.tabIndex=-1;
   heading.focus({preventScroll:true});
   if(matchMedia("(max-width:850px)").matches || heading.getBoundingClientRect().top<0)
     heading.scrollIntoView({block:"start"});
 }
-function renderApp(c,previous){
+function renderApp(c,previous,example){
   panel.replaceChildren(node("h2",c.name),node("p",c.purpose));
-  panel.append(playground(c.name,previous));
+  panel.append(playground(c.name,previous,example));
   appendThinkLaunch(c);
   if(local && c.name==="speak"){
     const link=node("a","Open Speak workspace");
@@ -180,8 +194,11 @@ function renderChoice(){
   controls.append(execute,reset);panel.append(inputBox,controls,output);output.append(node("p","Change the weights or delivery evidence to compare outcomes."));
 }
 $("#workflow").onclick=()=>{if(!busy){if(location.hash!=="#choice")history.pushState(null,"","#choice");showRoute()}};
+$("#journey").onclick=()=>{if(!busy)location.hash=lastJourney};
+$("#showcase").onclick=()=>{if(!busy)location.hash="showcase"};
+$("#playground").onclick=()=>{if(journeys.has(selection)||selection==="showcase")location.hash=lastDemo};
 $("#search").oninput=matrix;
-document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("#search").focus()}});
+document.addEventListener("keydown",e=>{if(!journeys.has(selection)&&selection!=="showcase"&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("#search").focus()}});
 $("#theme").onclick=()=>{const enabled=document.body.classList.toggle("dark");$("#theme").textContent=enabled?"Light mode":"Dark mode"};
 (async()=>{
   try{const taxonomy=await fetch("../core/taxonomy.json").then(r=>{if(!r.ok)throw Error("Taxonomy unavailable");return r.json()});
@@ -205,7 +222,7 @@ $("#theme").onclick=()=>{const enabled=document.body.classList.toggle("dark");$(
       fixtures=await examples.json();
       $("#connection").textContent="Python starts with the first run";
     }
-    window.addEventListener("hashchange",showRoute);
+    window.addEventListener("hashchange",()=>showRoute());
     showRoute();
   }catch(e){
     $("#connection").textContent="Connection failed";

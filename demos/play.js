@@ -285,7 +285,7 @@ function buildMap(call,shape) {
   return call("create","generate",{brief:"Island field trip",constraints:{names:places,layout:shape}});
 }
 
-function playground(name,previous) {
+function playground(name,previous,example="value") {
   const recipe=recipes[name], box=node("section",undefined,"play");
   const form=node("div",undefined,"play-inputs"), stage=node("div",undefined,"stage");
   const output=node("div",undefined,"display"), status=node("div","Preparing example…","signal");
@@ -378,6 +378,6 @@ function playground(name,previous) {
   if(previous && name==="decide") hint="Your ranking from Weigh · "+previous.join(" → ")+". Choose the first available ride.";
   if(previous && name==="review") hint="Your choice from Decide · "+previous.option+". Report what actually happened.";
   box.append(node("h3",recipe.title),node("p",hint),split,actions,trace);
-  load("value");
+  load(example);
   return box;
 }

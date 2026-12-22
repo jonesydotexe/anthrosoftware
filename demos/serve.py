@@ -10,6 +10,9 @@ TOKEN = secrets.token_urlsafe(24)
 RUN_LOCK = threading.Lock()
 FILES = {"/demos/": (DEMO / "index.html", "text/html; charset=utf-8"), "/demos/style.css": (DEMO / "style.css", "text/css"), "/demos/app.js": (DEMO / "app.js", "text/javascript"), "/core/taxonomy.json": (ROOT / "core/taxonomy.json", "application/json")}
 FILES["/demos/play.js"] = (DEMO / "play.js", "text/javascript")
+FILES["/demos/missions.js"] = (DEMO / "missions.js", "text/javascript")
+FILES["/demos/journey.js"] = (DEMO / "journey.js", "text/javascript")
+FILES["/demos/showcase.js"] = (DEMO / "showcase.js", "text/javascript")
 for suffix, name, mime in [("", "index.html", "text/html"), ("app.js", "app.js", "text/javascript"), ("style.css", "style.css", "text/css")]:
     FILES["/apps/speak/" + suffix] = (ROOT / "apps/speak" / name, mime + "; charset=utf-8")
 # Serve only the reviewed static Think frontend; never expose arbitrary repository paths.

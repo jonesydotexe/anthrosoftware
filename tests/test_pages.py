@@ -43,7 +43,7 @@ class PagesTests(unittest.TestCase):
         worker = (ROOT / runtime.OFFLINE).read_text("utf8").encode()
         self.assertEqual((self.out / runtime.OFFLINE).read_bytes(), runtime.offline_worker(self.out, worker))
         self.assertEqual(actual, inventory)
-        self.assertEqual(len(pages.PUBLIC), 38)
+        self.assertEqual(len(pages.PUBLIC), 41)
         self.assertTrue(set(pages.PUBLIC) <= actual)
         offline = {"apps/think/" + p for p in ("offline.mjs", "manifest.webmanifest", "sw.js",
                                                 "think-192.png", "think-512.png")}
