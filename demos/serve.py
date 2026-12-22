@@ -10,6 +10,9 @@ TOKEN = secrets.token_urlsafe(24)
 RUN_LOCK = threading.Lock()
 FILES = {"/demos/": (DEMO / "index.html", "text/html; charset=utf-8"), "/demos/style.css": (DEMO / "style.css", "text/css"), "/demos/app.js": (DEMO / "app.js", "text/javascript"), "/core/taxonomy.json": (ROOT / "core/taxonomy.json", "application/json")}
 FILES["/demos/play.js"] = (DEMO / "play.js", "text/javascript")
+FILES["/demos/missions.js"] = (DEMO / "missions.js", "text/javascript")
+FILES["/demos/journey.js"] = (DEMO / "journey.js", "text/javascript")
+FILES["/demos/showcase.js"] = (DEMO / "showcase.js", "text/javascript")
 # Explicit shared Express assets. Keep the original Speak stylesheet URL working.
 for app in ("speak", "recall"):
     directory = ROOT / "apps" / app
