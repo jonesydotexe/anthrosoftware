@@ -1,0 +1,5 @@
+{"version":1,"app":"create","operation":"build","record":{"brief":"Settlement","constraints":{"names":["Quay","Workshop","Pump house"]}}}
+{"version":1,"app":"explore","operation":"navigate","record":{"target":"p3"},"bindings":{"world_specification":{"from":"create.build","step":1,"field":"world_specification"}}}
+{"version":1,"app":"assess","operation":"evaluate","record":{"observations":[15],"criteria":{"max":10}}}
+{"version":1,"app":"think","operation":"reason","record":{}}
+{"version":1,"app":"think","operation":"reason","retry_of":4,"expected_revision":3,"record":{"question":"Why was the route late?","context":{"alternatives":["delay"],"evidence":["Workshop delay"]}}}

@@ -17,6 +17,13 @@ jobs:
           python3 --version
           python3 tests/portfolio.py --replay
       - run: python3 tests/taxonomy.py
+      - name: Check opt-in session parity, failure handling and recovery
+        run: python3 tests/session.py
+      - name: Validate session schemas in an isolated test environment
+        run: |
+          python3 -m venv "$RUNNER_TEMP/session-schema"
+          "$RUNNER_TEMP/session-schema/bin/python" -m pip install jsonschema==4.23.0
+          "$RUNNER_TEMP/session-schema/bin/python" tests/session_schema.py
       - name: Check homepage against README and taxonomy
         run: |
           python3 - <<'PY'
