@@ -4,10 +4,16 @@ on:
   push:
     paths:
       - 'apps/think/**'
+      - 'core/lexical/**'
+      - 'core/taxonomy.json'
+      - 'tests/lexical.mjs'
       - '.github/workflows/think-demo.yml'
   pull_request:
     paths:
       - 'apps/think/**'
+      - 'core/lexical/**'
+      - 'core/taxonomy.json'
+      - 'tests/lexical.mjs'
       - '.github/workflows/think-demo.yml'
   workflow_dispatch:
 permissions:
@@ -30,6 +36,7 @@ jobs:
         run: |
           node --check app.mjs
           node tests/rose.mjs
+          node ../../tests/lexical.mjs
           node tests/rcca.mjs
           node tests/complete.mjs
           node tests/reasoning.mjs
