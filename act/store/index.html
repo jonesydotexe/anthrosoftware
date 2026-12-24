@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Store · Act</title>
+<link rel="stylesheet" href="/store.css">
+<script type="module" src="/store.mjs"></script>
+<header><strong>ANTHRO / ACT</strong><button id="theme" aria-pressed="false">Dark mode</button></header>
+<main>
+<h1>Store</h1>
+<p>Local text collection · 12 KiB maximum. Changes live in this tab. Export a plaintext snapshot before reloading or closing.</p>
+<div class="grid">
+<section>
+<h2>Collection</h2>
+<p id="counts"></p>
+<div id="items"></div>
+<details><summary>Archive</summary><pre id="archive"></pre></details>
+<button id="undo" disabled>Preview undo</button>
+</section>
+<section>
+<h2>Item</h2>
+<form id="editor">
+<label for="action">Action</label>
+<select id="action">
+<option value="save">Save</option><option value="load">Load</option>
+<option value="copy">Copy</option><option value="archive">Archive</option>
+<option value="delete">Delete</option></select>
+<label for="key">Item ID</label><input id="key" required autocomplete="off">
+<div id="writing"><label for="value">Text</label><textarea id="value" rows="4"></textarea></div>
+<div id="copying" hidden><label for="to">New ID</label><input id="to" autocomplete="off"></div>
+<button class="primary" id="preview">Preview save</button>
+<button type="button" id="clear-editor">Clear item editor</button>
+</form>
+</section>
+</div>
+<section>
+<h2>Recovery</h2>
+<p>Keep backups private. Restoring replaces both the live items and the archive.</p>
+<button id="export">Export snapshot</button>
+<label for="file">Preview a saved snapshot</label><input id="file" type="file" accept=".json,application/json">
+</section>
+<p role="status" id="status"></p>
+<section id="review" hidden>
+<h2 tabindex="-1" id="heading">Review changes</h2>
+<div class="grid"><div><h3>Before</h3><pre id="before"></pre></div>
+<div><h3>After</h3><pre id="after"></pre></div></div>
+<label id="permission"><input type="checkbox" id="consent"> <span id="warning"></span></label>
+<button id="apply" class="primary" disabled>Apply change</button>
+<button id="cancel">Cancel</button>
+</section>
+</main>
+</html>
