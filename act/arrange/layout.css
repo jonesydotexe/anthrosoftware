@@ -1,0 +1,33 @@
+:root{color-scheme:light;--bg:#f2f5f6;--panel:white;--ink:#162a23;--muted:#49605a;--ring:#126044;--line:#7b9187}
+:root.dark{color-scheme:dark;--bg:#111b17;--panel:#202c28;--ink:#f2f8f6;--muted:#c4d8cc;--ring:#c4eda8;--line:#8da69b}
+*{box-sizing:border-box;min-width:0}
+body{max-width:1190px;margin:auto;padding:clamp(12px,3vw,40px);background:var(--bg);color:var(--ink);font:1rem/1.45 system-ui,sans-serif}
+header,.row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+strong{letter-spacing:.12em;font-size:.8rem;border-left:12px solid #a8ce91;padding-left:10px;margin-right:auto}
+h1{font-size:clamp(2.5rem,5vw,4rem);letter-spacing:-.05em;line-height:1;margin:24px 0 0}
+h2{margin:0 auto 0 0;font-size:1.25rem}
+p{color:var(--muted);margin:12px 0 18px}
+.columns{display:grid;grid-template-columns:2.2fr 1fr;gap:18px;align-items:start}
+section{background:var(--panel);border-radius:18px;padding:clamp(12px,2vw,24px)}
+button,input,select{font:inherit;background:var(--panel);color:inherit;border-radius:10px;border:1px solid var(--line);min-height:44px;padding:9px 12px;max-width:100%}
+button{cursor:pointer;margin:3px 0}
+button:enabled:hover{border-color:var(--ring)}
+button:disabled{opacity:.55;cursor:default}
+#apply,#preview{background:#a8ce91;color:#15271c;font-weight:700}
+:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+form label{display:block;margin-top:14px;font-weight:600}
+form input,select,#preview{width:100%;margin-top:6px}
+#preview{margin-top:20px}
+hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+fieldset{border:0;padding:0;margin:20px 0 0}
+legend,#status{font-weight:600;color:var(--ink)}
+#list label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:44px;cursor:pointer;border-bottom:1px solid var(--bg)}
+#list span{margin-left:auto;font-variant-numeric:tabular-nums;font-size:.9rem}
+[type=checkbox]{min-height:0;width:21px;height:21px;accent-color:#20593d}
+svg{width:100%;display:block;border-radius:12px;background-color:var(--bg);background-image:radial-gradient(var(--line) .8px,transparent 1px);background-size:16px 16px;user-select:none}
+g{cursor:move;touch-action:none}
+g text{font:bold 32px system-ui;fill:#14291f;pointer-events:none}
+.frame{stroke:#48635a;stroke-width:2}
+.selected .frame{stroke:#155338;stroke-width:6}
+.handle{fill:#194a35;cursor:nwse-resize}
+@media(max-width:800px){.columns{grid-template-columns:1fr}}

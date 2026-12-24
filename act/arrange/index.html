@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arrange · Act</title>
+<link rel="stylesheet" href="/layout.css">
+<script type="module" src="/layout.mjs"></script>
+<header><strong>ANTHRO / ACT</strong><button id="theme" aria-pressed="false">Dark mode</button></header>
+<main>
+<h1>Arrange</h1>
+<p>Simulated workspace · 960 × 600 units. Changes stay in this tab and never move desktop windows.</p>
+<div class="columns">
+<section aria-label="Workspace">
+<div class="row"><h2 id="mode">Current layout</h2><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button></div>
+<p>Drag a surface to move it or its corner to resize. Dragging targets one surface. Use the controls for multiple surfaces.</p>
+<svg id="board" viewBox="0 0 960 600" role="img" aria-label="Layout diagram. Use the selection list for exact coordinates and controls."></svg>
+<p id="status" role="status">Select surfaces and preview a change.</p>
+<div class="row"><button id="apply" disabled>Apply preview</button><button id="cancel" disabled>Cancel</button></div>
+<fieldset><legend>Surfaces · x, y / width × height</legend>
+<div id="list"></div>
+<button id="all">Select all</button> <button id="none">Select none</button>
+</fieldset>
+</section>
+<section aria-label="Layout controls">
+<h2>Layout controls</h2>
+<form id="controls">
+<label>Action<select id="action">
+<option value="move">Move</option><option value="resize">Resize</option>
+<option value="align">Align</option><option value="group">Group in a row</option>
+<option value="tile">Tile</option></select></label>
+<div data-op="move"><label>Horizontal offset<input type="number" id="dx" value="20" required></label>
+<label>Vertical offset<input type="number" id="dy" value="0" required></label></div>
+<div data-op="resize" hidden><label>Width<input type="number" min="1" max="960" id="width" value="180" required></label>
+<label>Height<input type="number" min="1" max="600" id="height" value="120" required></label></div>
+<div data-op="align" hidden><label>Canvas edge<select id="edge"><option>left</option><option>right</option><option>top</option><option>bottom</option></select></label></div>
+<div data-op="group" hidden><label>Start x<input id="x" type="number" min="0" value="20" required></label>
+<label>Start y<input id="y" type="number" min="0" value="20" required></label>
+<label>Gap<input id="gap" type="number" min="0" value="16" required></label></div>
+<div data-op="tile" hidden><label>Columns<input type="number" id="columns" min="1" value="2" required></label></div>
+<button id="preview">Preview change</button>
+</form>
+<p>Group and tile use alphabetical order. Surfaces can overlap. Only selected surfaces change.</p>
+<hr>
+<button id="export">Export applied layout</button>
+<p>Downloads the current bounds and rectangles as JSON. Previews are excluded.</p>
+</section>
+</div>
+</main>
+</html>
