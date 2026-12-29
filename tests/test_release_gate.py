@@ -23,20 +23,35 @@ class ReleaseTests(unittest.TestCase):
 
     def test_wiring(self):
         workflow = (ROOT / "validate.yml").read_text()
-        gate, deploy = workflow.split("  release-gate:\n")[1].split("  deploy:\n")
+        gate = workflow.split("  release-gate:\n")[1]
         self.assertIn("needs: [" + ", ".join(REQUIRED) + "]", gate)
         self.assertIn("RESULTS: ${{ toJSON(needs) }}", gate)
         self.assertIn("run: python3 tests/release_gate.py", gate)
-        self.assertIn("needs: release-gate\n", deploy)
-        self.assertIn("success() && needs.release-gate.result == 'success'", deploy)
-        self.assertIn("github.ref == 'refs/heads/main'", deploy)
-        self.assertIn("github.event_name == 'push' || github.event_name == 'workflow_dispatch'", deploy)
         self.assertNotIn("continue-on-error:", workflow)
-        self.assertLess(deploy.index("git/ref/heads/main"), deploy.index("actions/deploy-pages@"))
+        self.assertIn("python tests/composite_browser.py", workflow)
+        self.assertIn("python3 scripts/composite_pages.py", workflow)
         manual = (ROOT / "pages.yml").read_text()
         self.assertIn("uses: ./.github/workflows/validate.yml", manual)
-        self.assertNotIn("actions/deploy-pages@", manual)
+        self.assertIn("needs: publication-control", manual)
+        self.assertIn("default: false", manual)
+        self.assertIn("needs: [validate, stage]", manual)
+        self.assertIn("github.ref == 'refs/heads/main' && github.ref_protected", manual)
+        self.assertIn("inputs.publish == true && github.run_attempt == '1'", manual)
+        self.assertIn("ANTHRO_PAGES_APPROVED_RELEASE", manual)
+        self.assertIn("python3 scripts/release_control.py verify", workflow)
+        self.assertIn("artifact-ids: ${{ needs.composite.outputs.review_artifact_id }}", workflow)
+        for forbidden in ("actions/deploy-pages@", "actions/upload-pages-artifact@", "pages: write", "id-token: write"):
+            self.assertNotIn(forbidden, workflow)
+        self.assertEqual(workflow.count("merge-multiple: true"), 1)
+        self.assertEqual(manual.count("merge-multiple: true"), 2)
+        self.assertEqual(manual.count("actions/deploy-pages@"), 1)
+        self.assertEqual(manual.count("pages: write"), 1)
+        self.assertEqual(manual.count("id-token: write"), 1)
+        self.assertNotIn("  push:", manual)
+        self.assertNotIn("  pull_request:", manual)
+        self.assertLess(manual.index("python3 scripts/release_control.py authorize"), manual.index("actions/deploy-pages@"))
 
 
 if __name__ == "__main__":
     unittest.main()
+
