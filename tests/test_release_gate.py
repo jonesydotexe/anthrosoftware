@@ -42,6 +42,8 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("artifact-ids: ${{ needs.composite.outputs.review_artifact_id }}", workflow)
         for forbidden in ("actions/deploy-pages@", "actions/upload-pages-artifact@", "pages: write", "id-token: write"):
             self.assertNotIn(forbidden, workflow)
+        self.assertEqual(workflow.count("merge-multiple: true"), 1)
+        self.assertEqual(manual.count("merge-multiple: true"), 2)
         self.assertEqual(manual.count("actions/deploy-pages@"), 1)
         self.assertEqual(manual.count("pages: write"), 1)
         self.assertEqual(manual.count("id-token: write"), 1)
