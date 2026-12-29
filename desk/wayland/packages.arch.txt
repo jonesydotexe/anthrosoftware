@@ -1,0 +1,6 @@
+hyprland
+quickshell
+foot
+fuzzel
+xdg-utils
+python

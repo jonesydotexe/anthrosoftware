@@ -1,0 +1,21 @@
+-- Hyprland Lua configuration (0.55+); generated Mytho colours.
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
+hl.config({
+    general = {
+        gaps_in = 4, gaps_out = 8, border_size = 2,
+        ["col.active_border"] = "rgb(@ACCENT@)",
+        ["col.inactive_border"] = "rgb(@BORDER@)"
+    },
+    decoration = { rounding = 4 },
+    animations = { enabled = false }
+})
+hl.on("hyprland.start", function()
+    hl.exec_cmd('sh "$DESK_WAYLAND_CONFIG/dock.sh"')
+end)
+hl.bind("SUPER + RETURN", hl.dsp.exec_cmd("foot"))
+hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("fuzzel"))
+hl.bind("SUPER + Q", hl.dsp.window.close({}))
+hl.bind("SUPER + SHIFT + Q", hl.dsp.exit())
+for i = 1, 5 do
+    hl.bind("SUPER + " .. i, hl.dsp.focus({ workspace = tostring(i) }))
+end
