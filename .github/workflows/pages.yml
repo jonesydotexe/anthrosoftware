@@ -1,13 +1,22 @@
-name: Deploy GitHub Pages
+name: Pages release rehearsal (publication disabled)
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publication is disabled in WEB-016. Leave false.'
+        type: boolean
+        required: true
+        default: false
 permissions:
   contents: read
 jobs:
-  validate-and-deploy:
-    if: github.ref == 'refs/heads/main'
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
+  publication-control:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refuse all publication requests
+        env:
+          PUBLISH: ${{ inputs.publish }}
+        run: test "$PUBLISH" = false
+  validate:
+    needs: publication-control
     uses: ./.github/workflows/validate.yml

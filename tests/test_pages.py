@@ -58,8 +58,8 @@ class PagesTests(unittest.TestCase):
                 continue
             self.assertIn(Path(name).suffix, {".html", ".css", ".js", ".mjs", ".md", ".json"})
         workflow = (ROOT / ".github/workflows/validate.yml").read_text()
-        self.assertEqual(workflow.count("actions/upload-pages-artifact@"), 1)
-        self.assertIn("uses: actions/upload-pages-artifact@v3\n        with:\n          path: ${{ runner.temp }}/pages-public\n", workflow)
+        self.assertNotIn("actions/upload-pages-artifact@", workflow)
+        self.assertIn("name: web016-composite-review", workflow)
         self.assertIn("run: python3 tests/test_pages.py", workflow)
 
     def test_offline_inventory(self):
@@ -175,3 +175,4 @@ class PagesTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

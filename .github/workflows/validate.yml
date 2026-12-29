@@ -119,9 +119,47 @@ jobs:
     uses: ./.github/workflows/think-demo.yml
   context-check:
     uses: ./.github/workflows/context-integrity.yml
+  composite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jonesydotexe/commonworks
+          ref: 20e98a6017feb3361f7800555ca45c755be35741
+          path: .web016-commonworks
+          persist-credentials: false
+      - name: Install pinned Hugo and Lynx
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y hugo=0.123.7-1ubuntu0.3 lynx=2.9.0rel.0-2build2
+          hugo version
+          lynx -version
+      - name: Build exact composite archive
+        run: python3 scripts/composite_pages.py --hugo-source .web016-commonworks --output "$RUNNER_TEMP/composite" --review "$RUNNER_TEMP/composite-review"
+      - name: Install locked browser tooling
+        run: |
+          /usr/bin/python3.12 -m venv "$RUNNER_TEMP/web016-env"
+          source "$RUNNER_TEMP/web016-env/bin/activate"
+          pip install --only-binary=:all: --require-hashes -r .web016-commonworks/tools/browser.lock
+          playwright install --with-deps chromium firefox webkit
+      - name: Root-path HTTP, Lynx and browser acceptance
+        run: |
+          source "$RUNNER_TEMP/web016-env/bin/activate"
+          python tests/composite_browser.py "$RUNNER_TEMP/composite" "$RUNNER_TEMP/composite-review"
+      - name: Retain review-only artifact (not a Pages artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: web016-composite-review
+          path: ${{ runner.temp }}/composite-review
+          retention-days: 7
+          if-no-files-found: error
   release-gate:
     if: always()
-    needs: [validate, mytho, safari, workstations, viewer, xfce, demo-check, think-check, context-check]
+    needs: [validate, mytho, safari, workstations, viewer, xfce, demo-check, think-check, context-check, composite]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -134,49 +172,3 @@ jobs:
         env:
           RESULTS: ${{ toJSON(needs) }}
         run: python3 tests/release_gate.py
-  deploy:
-    needs: release-gate
-    if: >-
-      success() && needs.release-gate.result == 'success' &&
-      github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-
-      - name: Stage reviewed public files
-        run: python3 scripts/pages.py "$RUNNER_TEMP/pages-public"
-
-      - name: Upload site
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: ${{ runner.temp }}/pages-public
-
-      - name: Reject superseded or mismatched commits
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
-
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v4

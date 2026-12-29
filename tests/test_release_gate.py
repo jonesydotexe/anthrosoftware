@@ -23,20 +23,23 @@ class ReleaseTests(unittest.TestCase):
 
     def test_wiring(self):
         workflow = (ROOT / "validate.yml").read_text()
-        gate, deploy = workflow.split("  release-gate:\n")[1].split("  deploy:\n")
+        gate = workflow.split("  release-gate:\n")[1]
         self.assertIn("needs: [" + ", ".join(REQUIRED) + "]", gate)
         self.assertIn("RESULTS: ${{ toJSON(needs) }}", gate)
         self.assertIn("run: python3 tests/release_gate.py", gate)
-        self.assertIn("needs: release-gate\n", deploy)
-        self.assertIn("success() && needs.release-gate.result == 'success'", deploy)
-        self.assertIn("github.ref == 'refs/heads/main'", deploy)
-        self.assertIn("github.event_name == 'push' || github.event_name == 'workflow_dispatch'", deploy)
         self.assertNotIn("continue-on-error:", workflow)
-        self.assertLess(deploy.index("git/ref/heads/main"), deploy.index("actions/deploy-pages@"))
+        self.assertIn("python tests/composite_browser.py", workflow)
+        self.assertIn("python3 scripts/composite_pages.py", workflow)
         manual = (ROOT / "pages.yml").read_text()
         self.assertIn("uses: ./.github/workflows/validate.yml", manual)
-        self.assertNotIn("actions/deploy-pages@", manual)
+        self.assertIn("needs: publication-control", manual)
+        self.assertIn("default: false", manual)
+        self.assertIn('test "$PUBLISH" = false', manual)
+        for contents in (workflow, manual):
+            for forbidden in ("actions/deploy-pages@", "actions/upload-pages-artifact@", "pages: write", "id-token: write"):
+                self.assertNotIn(forbidden, contents)
 
 
 if __name__ == "__main__":
     unittest.main()
+

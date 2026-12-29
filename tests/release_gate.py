@@ -2,7 +2,7 @@
 import json
 import os
 
-REQUIRED = "validate mytho safari workstations viewer xfce demo-check think-check context-check".split()
+REQUIRED = "validate mytho safari workstations viewer xfce demo-check think-check context-check composite".split()
 
 
 def check(results):
@@ -17,3 +17,4 @@ def check(results):
 
 if __name__ == "__main__":
     check(json.loads(os.environ["RESULTS"]))
+
