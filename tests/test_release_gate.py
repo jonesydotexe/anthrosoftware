@@ -34,10 +34,20 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("uses: ./.github/workflows/validate.yml", manual)
         self.assertIn("needs: publication-control", manual)
         self.assertIn("default: false", manual)
-        self.assertIn('test "$PUBLISH" = false', manual)
-        for contents in (workflow, manual):
-            for forbidden in ("actions/deploy-pages@", "actions/upload-pages-artifact@", "pages: write", "id-token: write"):
-                self.assertNotIn(forbidden, contents)
+        self.assertIn("needs: [validate, stage]", manual)
+        self.assertIn("github.ref == 'refs/heads/main' && github.ref_protected", manual)
+        self.assertIn("inputs.publish == true && github.run_attempt == '1'", manual)
+        self.assertIn("ANTHRO_PAGES_APPROVED_RELEASE", manual)
+        self.assertIn("python3 scripts/release_control.py verify", workflow)
+        self.assertIn("artifact-ids: ${{ needs.composite.outputs.review_artifact_id }}", workflow)
+        for forbidden in ("actions/deploy-pages@", "actions/upload-pages-artifact@", "pages: write", "id-token: write"):
+            self.assertNotIn(forbidden, workflow)
+        self.assertEqual(manual.count("actions/deploy-pages@"), 1)
+        self.assertEqual(manual.count("pages: write"), 1)
+        self.assertEqual(manual.count("id-token: write"), 1)
+        self.assertNotIn("  push:", manual)
+        self.assertNotIn("  pull_request:", manual)
+        self.assertLess(manual.index("python3 scripts/release_control.py authorize"), manual.index("actions/deploy-pages@"))
 
 
 if __name__ == "__main__":

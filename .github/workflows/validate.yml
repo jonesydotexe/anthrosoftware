@@ -3,6 +3,13 @@ on:
   push:
   pull_request:
   workflow_call:
+    outputs:
+      revision:
+        value: ${{ jobs.composite.outputs.revision }}
+      archive_sha256:
+        value: ${{ jobs.composite.outputs.archive_sha256 }}
+      review_artifact_id:
+        value: ${{ jobs.composite.outputs.review_artifact_id }}
 permissions:
   contents: read
 jobs:
@@ -120,6 +127,10 @@ jobs:
   context-check:
     uses: ./.github/workflows/context-integrity.yml
   composite:
+    outputs:
+      revision: ${{ steps.review.outputs.revision }}
+      archive_sha256: ${{ steps.review.outputs.archive_sha256 }}
+      review_artifact_id: ${{ steps.upload.outputs.artifact-id }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -150,16 +161,60 @@ jobs:
         run: |
           source "$RUNNER_TEMP/web016-env/bin/activate"
           python tests/composite_browser.py "$RUNNER_TEMP/composite" "$RUNNER_TEMP/composite-review"
+      - name: Bind revision and archive digest
+        id: review
+        run: |
+          python3 - <<'PYCODE'
+          import hashlib, json, os, pathlib, re
+          review = pathlib.Path(os.environ["RUNNER_TEMP"]) / "composite-review"
+          record = json.loads((review / "review.json").read_text())
+          digest = hashlib.sha256((review / "artifact.tar").read_bytes()).hexdigest()
+          assert record["revision"] == os.environ["GITHUB_SHA"]
+          assert record["archive_sha256"] == digest and re.fullmatch(r"[0-9a-f]{64}", digest)
+          assert record["publication_authorised"] is False
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              print("revision=" + record["revision"], file=f)
+              print("archive_sha256=" + digest, file=f)
+          PYCODE
       - name: Retain review-only artifact (not a Pages artifact)
-        uses: actions/upload-artifact@v4
+        id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: web016-composite-review
+          name: web017-composite-review
           path: ${{ runner.temp }}/composite-review
+          retention-days: 7
+          if-no-files-found: error
+  archive-transfer:
+    needs: composite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.composite.outputs.review_artifact_id }}
+          path: ${{ runner.temp }}/transferred
+      - name: Verify transferred archive and reconstruct exact rollback
+        env:
+          REVISION: ${{ needs.composite.outputs.revision }}
+          ARCHIVE: ${{ needs.composite.outputs.archive_sha256 }}
+        run: |
+          set -eu
+          test "$REVISION" = "$GITHUB_SHA"
+          python3 scripts/release_control.py verify "$RUNNER_TEMP/transferred" "$REVISION" "$ARCHIVE" --rollback "$RUNNER_TEMP/rollback.tar"
+          python3 tests/test_release_control.py
+      - name: Retain restored rollback (not a Pages artifact)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: web017-rollback-review
+          path: ${{ runner.temp }}/rollback.tar
           retention-days: 7
           if-no-files-found: error
   release-gate:
     if: always()
-    needs: [validate, mytho, safari, workstations, viewer, xfce, demo-check, think-check, context-check, composite]
+    needs: [validate, mytho, safari, workstations, viewer, xfce, demo-check, think-check, context-check, composite, archive-transfer]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

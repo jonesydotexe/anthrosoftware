@@ -2,7 +2,7 @@
 import json
 import os
 
-REQUIRED = "validate mytho safari workstations viewer xfce demo-check think-check context-check composite".split()
+REQUIRED = "validate mytho safari workstations viewer xfce demo-check think-check context-check composite archive-transfer".split()
 
 
 def check(results):
