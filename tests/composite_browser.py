@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 from threading import Thread
 from urllib.request import urlopen
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -75,8 +75,8 @@ def run(public, review):
                     for name, link in zip(apps, links):
                         response = page.goto(link)
                         assert (response is None or response.ok) and page.url == link
-                        page.locator('#panel h2').filter(has_text=name).wait_for(timeout=10000)
-                        assert page.locator('#panel h2').first.inner_text() == name
+                        expect(page.locator('#panel > h2').first).to_have_text(name, timeout=15000)
+                        expect(page.locator('#matrix button[aria-pressed="true"]')).to_have_text(name, timeout=15000)
                     ctx.close()
                     print(f'PASS {engine}: 8 responsive configurations, 25 rendered demo routes, same-origin storage sentinel')
                 finally:
