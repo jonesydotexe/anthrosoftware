@@ -50,6 +50,8 @@ await boot(JSON.stringify({...tree,branches:[branch]}));assert(!panel);
 console.log('PASS empty, existing and nested investigations');
 for(const raw of ['', '{broken','null',...[
  {version:2},{frame:null},{layout:{index:{x:null,y:0}}},{evidence:[null]},
+ {notes:null},{notes:[{id:"z-a",text:"A",links:["z-missing"]}]},{notes:[{id:"z-a",text:"A",links:["z-a"]}]},
+ {notes:Array(2).fill({id:"z-a",text:"A",links:[]})},{notes:[{id:"../note",text:"A",links:[]}]},
  {canvas:{nodes:[],edges:[]}},{branches:[null]},{branches:[branch,branch]},
  {branches:[{...branch,parent:'a'}]},{branches:[{...branch,parent:'missing'}]}
 ].map(change=>JSON.stringify({...tree,...change}))]){
@@ -83,3 +85,89 @@ assert.equal([...repaired].find(([k])=>k.startsWith(key+'.recovery.'))[1],raw);
 assert.equal(JSON.parse(repaired.get(key)).alternatives.length,3);
 save();await boot(repaired.get(key));assert(!panel);
 console.log('PASS download, confirmed backup, replacement and reload');
+
+// Use the actual download and file-input handlers with synthetic data.
+async function restoreFile(raw){
+ const input=el('workspace-file');
+ input.files=[typeof raw==='string'?new Blob([raw]):raw];
+ await input.events.change();
+ return el('status').textContent;
+}
+async function backupFile(){
+ let output;
+ URL.createObjectURL=b=>{output=b;return 'blob:test'};
+ try{el('workspace-backup').click();assert(output);return await output.text()}
+ finally{URL.createObjectURL=original}
+}
+const fixture10={...tree,notes:[
+ {id:'z-a',text:'Weather 🌱 #field',links:['z-b']},
+ {id:'z-b',text:'Station',links:[]}
+],branches:[{...branch,anchor:'z-a',originTitle:'Weather',originText:'Field',
+ data:{...branch.data,canvas:{nodes:[{id:'test',type:'text',text:'雨',x:-98,y:-5,width:250,height:80}],edges:[]}}}]};
+const start10=JSON.stringify(fixture10);
+const first10=await boot(start10);
+const portable10=await backupFile();
+const payload10=JSON.parse(portable10);
+assert.equal(payload10.version,2);
+assert.deepEqual(payload10.tree.notes,fixture10.notes);
+assert.deepEqual(payload10.tree.branches,JSON.parse(start10).branches);
+assert.equal(first10.get(key),start10);
+const target10=await boot(valid);
+el('new').click();
+const unsaved10=await backupFile();
+globalThis.confirm=()=>false;
+assert.match(await restoreFile(portable10),/cancelled/);
+assert.equal(await backupFile(),unsaved10);
+globalThis.confirm=()=>true;
+for(const bad of ['{broken',portable10.replace('Weather','Forecast'),JSON.stringify({...payload10,version:3}),
+ JSON.stringify({...fixture10,notes:[fixture10.notes[0]]}),JSON.stringify({...tree,branches:[{...branch,id:'../bad'}]}),
+ new Blob([new Uint8Array([255])]),{size:16777217}]){
+ assert.match(await restoreFile(bad),/failed/);
+ assert.equal(await backupFile(),unsaved10);
+ assert.equal(target10.get(key),valid);
+}
+assert.match(await restoreFile(portable10),/in memory/);
+assert.equal(await backupFile(),portable10);
+assert.equal(target10.get(key),valid);
+globalThis.confirm=()=>false;save();
+assert.equal(target10.get(key),valid);
+globalThis.confirm=()=>true;el('undo-restore').click();
+assert.equal(await backupFile(),unsaved10);
+assert.equal(target10.get(key),valid);
+assert.match(await restoreFile(start10),/in memory/);
+assert.equal(await backupFile(),portable10);
+save();assert(el('undo-restore').hidden);
+const saved10=JSON.parse(target10.get(key));
+assert.deepEqual(saved10.notes,fixture10.notes);
+assert.deepEqual(saved10.branches[0].data.canvas,fixture10.branches[0].data.canvas);
+await boot(target10.get(key));assert(!panel);
+assert.deepEqual(JSON.parse(await backupFile()).tree,saved10);
+for(const mode of ['quota','conflict']){
+ const db=await boot(valid,mode);
+ const before=await backupFile();
+ await restoreFile(portable10);
+ if(mode==='conflict')db.set(key,'another tab');
+ save();assert.equal(db.get(key),mode==='quota'?valid:'another tab');
+ assert.equal(el('undo-restore').hidden,false);
+ el('undo-restore').click();assert.equal(await backupFile(),before);
+}
+console.log('PASS native backup, Unicode, links, nested Canvas, legacy migration, integrity, preview cancellation, undo, quota and stale writes');
+
+const retry=await boot('{damaged','primary');
+recover();recover();
+assert.equal(retry.size,2,'Repeated recovery consumed another backup slot');
+assert.equal(retry.get(key),'{damaged');
+const full=await boot(valid);
+const beforeCheck=[...full];
+el('check-storage').click();
+assert.match(el('status').textContent,/UTF-16.*Backup .*MiB/);
+assert.deepEqual([...full],beforeCheck);
+const write=localStorage.setItem;
+localStorage.setItem=()=>{throw new DOMException('full','QuotaExceededError')};
+save();
+assert.match(el('status').textContent,/storage limit reached.*Back up workspace/);
+assert.deepEqual([...full],beforeCheck);
+localStorage.setItem=write;
+save();
+assert.match(el('status').textContent,/saved in this browser/);
+console.log('PASS read-only capacity check, quota detection, retry and recovery copy reuse');

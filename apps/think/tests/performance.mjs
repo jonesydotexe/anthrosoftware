@@ -57,4 +57,17 @@ if(process.argv.includes('--check')){
  }
  key(1);
  assert.deepEqual(individualCanvas('root',false),raw);
+ const svg=root.querySelector('svg')
+ for(const [axis,size,out,back] of [['x','width','ArrowRight','ArrowLeft'],['y','height','ArrowDown','ArrowUp']]){
+  const max=Math.max(...raw.nodes.map(n=>n[axis]))
+  const id=raw.nodes.findIndex(n=>n[axis]===max)
+  const edge=root.find(c=>c.dataset.nodeId==='import-'+String(id+1).padStart(4,'0'))
+  const start=Number(svg.attrs[size])
+  for(const [key,d] of [[out,16],[out,32],[back,16],[back,0],[back,0],[out,0]]){
+   edge.events.keydown({key,altKey:true,preventDefault(){}})
+   assert.equal(Number(svg.attrs[size]),start+d)
+  }
+ }
+ assert.deepEqual(individualCanvas('root',false),raw)
+ console.log('PASS growth, shrink, tied extrema and coordinate restoration')
 }
