@@ -16,14 +16,13 @@ def local_server():
     with TemporaryDirectory() as directory:
         index = Path(directory) / "launch.html"
         index.write_text(render(local=True), encoding="utf8")
-        demo = Path(directory) / "demo.html"
-        markup = runner.FILES["/demos/"][0].read_text("utf8")
-        if markup.count('data-mode="browser"') != 1:
-            raise ValueError("Missing demo mode hook")
-        demo.write_text(markup.replace('data-mode="browser"',
-                                       'data-mode="local" data-manual="true"'), encoding="utf8")
+        # Serve the opt-in adapter and recipe code as a single response.
+        # A missing adapter must never silently fall back to automatic execution.
+        play = Path(directory) / "play.js"
+        original = runner.FILES["/demos/play.js"][0].read_bytes()
+        play.write_bytes(original + b"\n;" + (HERE / "opt-in.js").read_bytes())
         runner.FILES.update({
-            "/demos/": (demo, "text/html; charset=utf-8"),
+            "/demos/play.js": (play, "text/javascript"),
             "/launch/": (index, "text/html; charset=utf-8"),
             "/launch/launch.js": (HERE / "launch.js", "text/javascript"),
             "/launch/launch.css": (HERE / "launch.css", "text/css"),

@@ -29,6 +29,7 @@ def smoke(origin):
     model = json.loads(html.split('id="model">')[1].split('</script>')[0])
     assert model["local"] and set(model["purposes"]) == apps.keys()
     assert 'data-mode="local"' in read("/demos/")
+    assert read("/demos/play.js").endswith((ROOT / "act/launch/opt-in.js").read_text("utf8"))
     for asset in ("launch.js", "launch.css"):
         assert read("/launch/" + asset)
     assert len(read("/demos/fixtures.jsonl").splitlines()) == 125
@@ -63,7 +64,7 @@ def exercise(browser, origin, width):
         demo = opened.value
         expect(demo.locator("#connection")).to_have_text("Local engine connected")
         expect(demo.locator("#panel > h2")).to_have_text(name)
-        expect(demo.locator("#panel .play .signal")).to_have_text("Ready. Choose the action to run.")
+        expect(demo.locator("#enable-live")).to_be_visible()
         assert demo.url == origin + "/demos/#" + name
         assert demo.evaluate("window.opener === null")
         assert demo.locator('#panel select[aria-label="Operation"] option').evaluate_all(
@@ -71,23 +72,24 @@ def exercise(browser, origin, width):
         assert page.evaluate("state") == {"work": "active"}
         assert len(posts) == number
         if name == "work":
-            demo.locator(".play-inputs input").first.fill("Changed")
-            expect(demo.locator(".play .signal")).to_have_text("Ready. Choose the action to run.")
             demo.get_by_text("All operations · JSON editor", exact=True).click()
             demo.locator('#panel select[aria-label="Operation"]').select_option("calculate")
             demo.locator('textarea[aria-label="JSON input"]').fill(
                 '{"document":"4 5","instructions":{"operator":"sum"}}')
+            assert len(posts) == number
             demo.get_by_role("button", name="Run operation", exact=True).click()
             result = demo.locator("#panel details .result pre").last
             expect(result).to_be_visible()
             assert json.loads(result.text_content())["revised_document"] == "9"
+            demo.locator("#enable-live").click()
+            expect(demo.locator(".play .signal")).to_have_text("work edit")
             page.locator("#op").select_option("close")
             page.locator("#apply").click()
             assert page.evaluate("state") == {} and not demo.is_closed()
             page.locator("#undo").click()
             assert page.evaluate("state") == {"work": "active"} and not demo.is_closed()
         demo.close()
-    assert posts == [origin + "/demos/run"], posts
+    assert posts == [origin + "/demos/run"] * 2, posts
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not errors, errors
     context.close()
