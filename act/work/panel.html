@@ -1,0 +1,48 @@
+<script type="module" src="/work.mjs"></script>
+<h1>Work</h1>
+<p>Edit a local document. Preview a change, then apply it or keep the original. Export before leaving this tab.</p>
+<form id="transform">
+<div class="grid">
+<section>
+<h2><label for="document">Document</label></h2>
+<textarea id="document" rows="10" placeholder="Type or paste text here"></textarea>
+<button type="button" id="revert" disabled>Undo change</button>
+<button type="button" id="download">Export text</button>
+</section>
+<section>
+<h2>Transformation</h2>
+<label for="operation">Operation</label>
+<select id="operation">
+<option value="write">Write · append text</option>
+<option value="edit">Edit · replace all</option>
+<option value="calculate">Calculate · integers</option>
+<option value="process">Process · lines</option>
+<option value="produce">Produce · Markdown</option>
+</select>
+<div data-op="write"><label for="append">Text to append</label><textarea id="append" rows="3"></textarea></div>
+<div data-op="edit" hidden><label for="find">Find literal text</label><input id="find">
+<label for="replace">Replacement (empty removes matches)</label><input id="replace"></div>
+<div data-op="calculate" hidden><label for="operator">Whitespace-separated integers up to ±10¹²</label>
+<select id="operator"><option value="sum">Sum</option><option value="min">Minimum</option><option value="max">Maximum</option></select></div>
+<div data-op="process" hidden><label for="mode">Line processing</label>
+<select id="mode"><option value="sort">Sort</option><option value="unique">Remove duplicates</option><option value="trim">Trim whitespace</option></select></div>
+<div data-op="produce" hidden><label for="title">Heading</label><input id="title"></div>
+<button id="try" class="primary">Preview change</button>
+</section>
+</div>
+</form>
+<p role="status" id="feedback"></p>
+<section id="result" hidden>
+<h2 tabindex="-1" id="summary">Proposed text</h2>
+<pre id="output"></pre>
+<button type="button" class="primary" id="commit">Apply to document</button>
+<button type="button" id="discard">Discard preview</button>
+</section>
+<section>
+<h2>Send a copy to Store</h2>
+<p>Uses the current document, excluding unapplied previews. Review the save below before committing it.</p>
+<label for="destination">Store item ID</label>
+<input id="destination" autocomplete="off">
+<button type="button" id="send">Preview in Store</button>
+</section>
+<hr>
