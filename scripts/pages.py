@@ -46,7 +46,8 @@ PUBLIC = (
 
 
 # These files are public only when reached from an approved runtime module.
-CONDITIONAL = frozenset({"apps/think/notes.mjs", "apps/think/discovery.mjs"})
+CONDITIONAL = frozenset({"apps/think/notes.mjs", "apps/think/discovery.mjs",
+                         "apps/think/storage.mjs", "apps/think/migration.mjs"})
 
 
 # Keep the old frontend publishable until the PWA entry points are present.

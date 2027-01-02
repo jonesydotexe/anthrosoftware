@@ -1,10 +1,15 @@
+import './node-storage.mjs';
 import fs from 'node:fs'; import assert from 'node:assert/strict';
+// Simulate asynchronous acquisition. Browser tests exercise real contention.
+Object.defineProperty(globalThis,'navigator',{configurable:true,value:{
+ locks:{request:async (key,options,fn)=>{await Promise.resolve();return fn()}}
+}});
 const data=fs.readFileSync(new URL('../core/rose/vocabulary.json',import.meta.url),'utf8');
 assert.equal(JSON.parse(data).entries.length,1042);
 globalThis.fetch=async url=>({ok:true,json:async()=>JSON.parse(data)});
 class E {
  constructor(tag='div'){this.tag=tag;this.children=[];this.style={setProperty(k,v){this[k]=v}};this.dataset={};this.value='';this.events={};this.textContent='';this.classList={add(){},toggle(){},remove(){}};this.checked=false;this.selectionStart=0;this.selectionEnd=0;this.disabled=false;}
- append(...x){this.children.push(...x)} replaceChildren(...x){this.children=x} addEventListener(n,f){this.events[n]=f} focus(){this.events.focus?.()} click(){this.onclick?.()} setAttribute(){}
+ append(...x){this.children.push(...x)} replaceChildren(...x){this.children=x} addEventListener(n,f){this.events[n]=f} focus(){this.events.focus?.()} click(){return this.onclick?.()} setAttribute(){}
  find(fn){for(const child of this.children){if(!(child instanceof E))continue;if(fn(child))return child;const x=child.find(fn);if(x)return x}}
  querySelector(s){return this.find(x=>s.startsWith('[data-id=')?x.dataset.id===s.split('"')[1]:x.tag===s)}
  querySelectorAll(s){const results=[];const scan=n=>{for(const x of n.children)if(x instanceof E){if(x.tag===s)results.push(x);scan(x)}};scan(this);return results}
@@ -40,10 +45,10 @@ async function boot(raw,fail=''){
 const save=()=>el('save').click();
 const recover=()=>panel.find(e=>e.textContent.startsWith('Back up')).click();
 const db=await boot(null);
-el('example').click();save();
+el('example').click();await save();
 const valid=db.get(key), tree=JSON.parse(valid);
 assert.equal(tree.alternatives.length,3);
-const restored=await boot(valid);assert(!panel);save();
+const restored=await boot(valid);assert(!panel);await save();
 assert.deepEqual(JSON.parse(restored.get(key)),tree);
 const branch={id:'a',parent:'root',anchor:'index',data:{...tree,branches:undefined}};
 await boot(JSON.stringify({...tree,branches:[branch]}));assert(!panel);
@@ -56,20 +61,20 @@ for(const raw of ['', '{broken','null',...[
  {branches:[{...branch,parent:'a'}]},{branches:[{...branch,parent:'missing'}]}
 ].map(change=>JSON.stringify({...tree,...change}))]){
  const db=await boot(raw);
- assert(panel);save();
+ assert(panel);await save();
  for(const ctrlKey of [true,false])shortcut({key:'s',ctrlKey,metaKey:!ctrlKey,preventDefault(){}});
  assert.deepEqual([...db],[[key,raw]]);
  assert.match(el('status').textContent,/blocked/);
- globalThis.confirm=()=>false;recover();assert.deepEqual([...db],[[key,raw]]);
+ globalThis.confirm=()=>false;await recover();assert.deepEqual([...db],[[key,raw]]);
 }
 console.log('PASS malformed, unsupported and invalid nested saves blocked, including shortcuts and cancellation');
 for(const mode of ['read','quota','verify','primary']){
- const db=await boot('{broken',mode);save();
- if(mode!=='read')recover();
+ const db=await boot('{broken',mode);await save();
+ if(mode!=='read')await recover();
  assert(panel);assert.equal(db.get(key),'{broken');
 }
-const conflict=await boot(valid);conflict.set(key,'changed');save();assert.equal(conflict.get(key),'changed');
-const stale=await boot('{broken');stale.set(key,valid);recover();assert.equal(stale.get(key),valid);
+const conflict=await boot(valid);conflict.set(key,'changed');await save();assert.equal(conflict.get(key),'changed');
+const stale=await boot('{broken');stale.set(key,valid);await recover();assert.equal(stale.get(key),valid);
 console.log('PASS read, quota, backup verification, primary write and stale session failures');
 const raw='{broken 🌱';
 const repaired=await boot(raw);
@@ -79,11 +84,11 @@ URL.createObjectURL=b=>{blob=b;return 'blob:test'};
 panel.find(e=>e.textContent.startsWith('Download')).click();
 URL.createObjectURL=original;
 assert.equal(await blob.text(),raw);
-el('example').click();recover();assert(!panel);
+el('example').click();await recover();assert(!panel);
 assert.equal(repaired.size,2);
 assert.equal([...repaired].find(([k])=>k.startsWith(key+'.recovery.'))[1],raw);
 assert.equal(JSON.parse(repaired.get(key)).alternatives.length,3);
-save();await boot(repaired.get(key));assert(!panel);
+await save();await boot(repaired.get(key));assert(!panel);
 console.log('PASS download, confirmed backup, replacement and reload');
 
 // Use the actual download and file-input handlers with synthetic data.
@@ -129,14 +134,14 @@ for(const bad of ['{broken',portable10.replace('Weather','Forecast'),JSON.string
 assert.match(await restoreFile(portable10),/in memory/);
 assert.equal(await backupFile(),portable10);
 assert.equal(target10.get(key),valid);
-globalThis.confirm=()=>false;save();
+globalThis.confirm=()=>false;await save();
 assert.equal(target10.get(key),valid);
 globalThis.confirm=()=>true;el('undo-restore').click();
 assert.equal(await backupFile(),unsaved10);
 assert.equal(target10.get(key),valid);
 assert.match(await restoreFile(start10),/in memory/);
 assert.equal(await backupFile(),portable10);
-save();assert(el('undo-restore').hidden);
+await save();assert(el('undo-restore').hidden);
 const saved10=JSON.parse(target10.get(key));
 assert.deepEqual(saved10.notes,fixture10.notes);
 assert.deepEqual(saved10.branches[0].data.canvas,fixture10.branches[0].data.canvas);
@@ -147,14 +152,14 @@ for(const mode of ['quota','conflict']){
  const before=await backupFile();
  await restoreFile(portable10);
  if(mode==='conflict')db.set(key,'another tab');
- save();assert.equal(db.get(key),mode==='quota'?valid:'another tab');
+ await save();assert.equal(db.get(key),mode==='quota'?valid:'another tab');
  assert.equal(el('undo-restore').hidden,false);
  el('undo-restore').click();assert.equal(await backupFile(),before);
 }
 console.log('PASS native backup, Unicode, links, nested Canvas, legacy migration, integrity, preview cancellation, undo, quota and stale writes');
 
 const retry=await boot('{damaged','primary');
-recover();recover();
+await recover();await recover();
 assert.equal(retry.size,2,'Repeated recovery consumed another backup slot');
 assert.equal(retry.get(key),'{damaged');
 const full=await boot(valid);
@@ -164,10 +169,10 @@ assert.match(el('status').textContent,/UTF-16.*Backup .*MiB/);
 assert.deepEqual([...full],beforeCheck);
 const write=localStorage.setItem;
 localStorage.setItem=()=>{throw new DOMException('full','QuotaExceededError')};
-save();
+await save();
 assert.match(el('status').textContent,/storage limit reached.*Back up workspace/);
 assert.deepEqual([...full],beforeCheck);
 localStorage.setItem=write;
-save();
+await save();
 assert.match(el('status').textContent,/saved in this browser/);
 console.log('PASS read-only capacity check, quota detection, retry and recovery copy reuse');

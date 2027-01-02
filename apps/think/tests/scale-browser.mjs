@@ -1,3 +1,4 @@
+import {current as persisted,rows} from './read-store.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {fixture} from './fixture.mjs';
@@ -72,14 +73,15 @@ export async function scaleCheck(browser,base){
      if(document.activeElement!==card||paths[0].style.display==='none')throw Error('Home did not restore first connection');
     }
     const canvas=individualCanvas('root',false);
-    document.querySelector('#save').click();
-    const saved=localStorage.getItem('think.reasoning.v1');
+    await document.querySelector('#save').onclick();
+
     return {ready,p95:samples[28],canvas,elements:document.querySelectorAll('.map-world *').length,
-     savedChars:saved?.length??0,status:document.querySelector('#status').textContent};
+     status:document.querySelector('#status').textContent};
    },raw);
    const {canvas,...metrics}=result;
+   metrics.savedChars=(await persisted(page))?.length??0;
    assert.deepEqual(canvas,raw);
-   if(metrics.savedChars)assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem("think.reasoning.v1")).canvas),raw);
+   if(metrics.savedChars)assert.deepEqual(JSON.parse(await persisted(page)).canvas,raw);
    assert.deepEqual(errors,[]);
    if(count===1500)assert(metrics.savedChars>0);
    const heapMiB=((await heap())-before)/1048576;
@@ -91,12 +93,10 @@ export async function scaleCheck(browser,base){
   }finally{await page.close()}
  }
 }
-
 // Each page has a disposable browser context. Exhaust its real Web Storage
 // quota with synthetic data, then remove only our fixture keys.
 async function quotaRecovery(page,raw,width){
- const key='think.reasoning.v1';
- const original=await page.evaluate(k=>localStorage.getItem(k),key);
+ const original=await persisted(page);
  assert(original);
  const larger=structuredClone(raw);
  for(const node of larger.nodes)node.text+=' 知'.repeat(100);
@@ -109,11 +109,18 @@ async function quotaRecovery(page,raw,width){
   }
   throw Error('Quota not reached within test budget');
  },larger);
- const unchanged=async()=>assert(await page.evaluate(([k,value])=>localStorage.getItem(k)===value,[key,original]));
+ const unchanged=async()=>assert((await persisted(page))===original);
+ // Web Storage pressure is real. Inject a distinct IndexedDB quota error
+ // inside the transaction since Chromium manages these quotas separately.
+ const attempt=()=>page.evaluate(async()=>{
+  const proto=IDBObjectStore.prototype,put=proto.put;
+  proto.put=function(){throw new DOMException('full','QuotaExceededError')};
+  try{await document.querySelector('#save').onclick()}finally{proto.put=put}
+ });
  const status=()=>page.locator('#status').textContent();
  await page.locator('#check-storage').click();
  assert.match(await status(),/UTF-16.*Backup .*MiB/);
- await page.locator('#save').click();
+ await attempt();
  assert.match(await status(),/storage limit reached/);
  await unchanged();
  const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#workspace-backup').click()]);
@@ -129,12 +136,12 @@ async function quotaRecovery(page,raw,width){
  await page.locator('#workspace-file').setInputFiles({name:'recovery.think.json',mimeType:'application/json',buffer:file});
  await page.locator('#undo-restore').waitFor({state:'visible'});
  await check(larger);
- await page.locator('#save').click();
+ await attempt();
  assert.match(await status(),/storage limit reached/);
  await unchanged();
  assert(await page.locator('#undo-restore').isVisible());
- await page.evaluate(n=>{for(let i=0;i<n;i++)localStorage.removeItem('fixture-'+i)},blocks);
- await page.locator('#save').click();
+
+ await page.evaluate(()=>document.querySelector('#save').onclick());
  assert.match(await status(),/saved in this browser/);
  await page.reload();
  await check(larger);

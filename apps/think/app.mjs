@@ -11,7 +11,10 @@ const uid=()=>globalThis.crypto?.randomUUID?.()??(Date.now().toString(36)+Math.r
 function blank(){return {version:1,question:'',frame:Object.fromEntries(prompts.map(([k])=>[k,''])),alternatives:[],assumptions:[],evidence:[],tests:[],conclusion:'',uncertainty:'',nextAction:''}}
 function example(){const a=uid(),b=uid(),c=uid();return {version:1,question:'Should I improve existing software demos or start a new application?',frame:{who:'I am the solo engineer. Potential users need usable software.',what:'Choose a development priority.',where:'AnthroSoftware applications and local prototypes.',when:'Over the next development week.',why:'I want to test whether the software serves a real purpose.',how:'Compare alternatives against observable user needs and available time.'},alternatives:[{id:a,text:'Improve existing demos'},{id:b,text:'Build a new application'},{id:c,text:'Pause development and interview potential users'}],assumptions:[{id:uid(),text:'Existing engines are sufficiently stable to support usable demos.',state:'unverified'},{id:uid(),text:'User feedback can help determine which applications serve a purpose.',state:'unverified'}],evidence:[{id:uid(),text:'The recovered think editor loads a vocabulary and suggests words.',source:'Example observation from the recovered prototype',target:a,stance:'supports'},{id:uid(),text:'The editor does not yet show a clear reasoning workflow.',source:'Example observation',target:a,stance:'challenges'}],tests:[{id:uid(),text:'Ask someone to complete a decision using a structured demo.',criterion:'Observe whether they can identify a next action without assistance.',state:'planned'}],conclusion:'',uncertainty:'',nextAction:''}}
 let state=blank(), index=0, active=null, rose=null, complete=null, roseEnabled=false, currentId='root', branches=[], rootState, mapMode=true, selectedMap='index', zoom=0.85;
-const saveKey='think.reasoning.v1';
+import {session} from './storage.mjs';
+const writer=typeof window==='undefined'?globalThis.thinkNodeFixture():session();
+const commitTree=writer.commit;
+let previous,diverged=false;
 const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 function validateInvestigation(d){
  if(d?.notes!==undefined){
@@ -59,7 +62,7 @@ function readTree(raw){
 }
 let snapshot,blocked=false,recoveryPanel;
 try{
- snapshot=localStorage.getItem(saveKey);
+ ({raw:snapshot,previous,diverged}=await writer.load());
  if(snapshot!=null)state=readTree(snapshot);
 }catch{
  blocked=true;
@@ -72,9 +75,16 @@ try{
  if(available)recoveryPanel.append(
   button('Download original save',()=>download('think-original.json',new Blob([snapshot],{type:'application/octet-stream'}))),
   button('Back up original and save current workspace',()=>{
-   if(blocked&&confirm('Replace the unreadable save with the current workspace, even if empty? A local backup will be kept in this browser.'))save(true);
+   if(blocked&&confirm('Replace the unreadable save with the current workspace, even if empty? A local backup will be kept in this browser.'))return save(true);
   }));
  document.getElementById('mapview').before(recoveryPanel);
+}
+if(diverged){
+ const notice=node('section','panel','An older tab changed its save. Saving is paused. Export both copies before reconciling.');
+ notice.setAttribute('role','alert');
+ const other=localStorage.getItem('think.reasoning.v1');
+ if(other!==null)notice.append(button('Download legacy copy',()=>download('think-legacy.json',new Blob([other]))));
+ document.getElementById('mapview').before(notice);
 }
 rootState=state;
 branches=rootState.branches??[];
@@ -814,6 +824,15 @@ function restoreWorkspace(raw){
  $('status').textContent='Backup opened in memory. Save locally to keep it or undo restore before leaving.';
  return true;
 }
+let historyButton;
+if(typeof window!=='undefined'){
+ historyButton=button('Open previous save',()=>{
+  try{restoreWorkspace(previous)}
+  catch{$('status').textContent='Previous save unavailable. Current workspace unchanged.'}
+ });
+ historyButton.hidden=typeof previous!=='string';
+ $('workspace-backup').before(historyButton);
+}
 $('workspace-backup').onclick=()=>{
  try{
   const raw=workspaceBackup();
@@ -846,18 +865,18 @@ $('undo-restore').onclick=()=>{
 };
 // Origin-wide storage estimates cannot predict a localStorage write.
 // Measure only this workspace and never probe capacity by writing filler.
-let recoveryCopy=null;
+
 const storageSize=raw=>((raw?.length??0)*2/1048576).toFixed(2)+' MiB';
 $('check-storage').onclick=()=>{
  const status=$('status');
  let current;
- try{current=localStorage.getItem(saveKey)}
+ try{current=snapshot}
  catch{status.textContent='Browser storage unavailable. Back up workspace before leaving.';return}
  const next=JSON.stringify({...rootState,branches});
  const sizes='Estimated UTF-16 size of workspace '+storageSize(next)+
-  ', browser save '+storageSize(current)+'. ';
+  ', loaded save '+storageSize(current)+'. ';
  let advice='Available space depends on this browser. Only a save confirms capacity.';
- if(current!==snapshot)advice='Another session changed the save. Back up workspace before reloading.';
+ if(diverged)advice='Another session changed the save. Back up workspace before reloading.';
  else if(blocked)advice='Saving is blocked. Download the original save before recovery.';
  else if(next.length>=2*1024*1024)advice='Large workspace. Back up workspace before saving. Browser limits vary.';
  let portability;
@@ -867,7 +886,7 @@ $('check-storage').onclick=()=>{
  }catch{portability='Backup unavailable. Check workspace validity and the 16 MiB file limit.'}
  status.textContent=sizes+portability+' '+advice;
 };
-function save(recover=false){
+async function save(recover=false){
  const status=$('status');
  if(blocked&&(recover!==true||typeof snapshot!=='string')){
   status.textContent='Save blocked. Export your work or use the recovery controls.';
@@ -884,24 +903,33 @@ function save(recover=false){
   return;
  }
  try{
-  const changed=()=>localStorage.getItem(saveKey)!==snapshot;
-  const conflict='Browser save changed. Export your work before reloading. Nothing overwritten.';
-  if(changed()){status.textContent=conflict;return}
-  let backup;
-  if(blocked){
-   backup=recoveryCopy;
-   if(!backup||localStorage.getItem(backup)!==snapshot){
-    backup=saveKey+'.recovery.'+uid();
-    if(localStorage.getItem(backup)!=null)throw Error('Backup exists');
-    localStorage.setItem(backup,snapshot);
-    if(localStorage.getItem(backup)!==snapshot)throw Error('Backup failed');
-    recoveryCopy=backup;
-   }
-   if(changed()){status.textContent=conflict;return}
+  const original=rootState,undo=priorWorkspace;
+  const unchanged=()=>rootState===original && priorWorkspace===undo &&
+    JSON.stringify({...rootState,branches})===next;
+  const {status:result,backup}=await commitTree({expected:snapshot,next,
+    repair:blocked&&recover===true,validate:readTree,unchanged,uid});
+  if(result!=='committed'){
+   const messages={
+    quota:'Save failed. Browser storage limit reached. Previous save unchanged. Use Back up workspace now. Keep this tab open and retry after freeing space.',
+    diverged:'Saved in IndexedDB, but the legacy copy changed. Export and reload before saving again.',
+    timeout:'Save cancelled while waiting for storage. Your draft is still open. Try again or export.',
+    preserved:'Browser save changed. Your attempted save is stored separately. Open Conflict drafts to compare.',
+    conflict:'Browser save changed. Export your work before reloading. Nothing overwritten.',
+    changed:'Workspace changed while waiting. Save again.',
+    unsupported:'Unsupported version. Original preserved. Download it before proceeding.',
+    unavailable:'Save unavailable. Check storage and browser locks. Export your work.',
+    invalid:'Save blocked. Export your work.'
+   };
+   status.textContent=messages[result]??'Save outcome unknown. Export and reopen before retrying.';
+   return;
   }
-  localStorage.setItem(saveKey,next);
+  if(!unchanged()){
+   status.textContent='Earlier snapshot saved. Export current edits and reopen.';
+   return;
+  }
+  if(!blocked)previous=snapshot;
+  if(historyButton)historyButton.hidden=typeof previous!=='string';
   snapshot=next;
-  recoveryCopy=null;
   priorWorkspace=null;
   $('undo-restore').hidden=true;
   blocked=false;
@@ -909,12 +937,8 @@ function save(recover=false){
   recoveryPanel=undefined;
   status.textContent=backup?'Saved. Original retained in browser storage under '+backup:
    'Entire investigation tree saved in this browser.';
- }catch(error){
-  const quota=error?.name==='QuotaExceededError'||error?.name==='NS_ERROR_DOM_QUOTA_REACHED';
-  status.textContent=quota?
-   'Save failed. Browser storage limit reached. Previous save unchanged. Workspace estimate '+storageSize(next)+
-   '. Use Back up workspace now. Keep this tab open, free space without clearing Think data, then retry Save locally.':
-   'Save failed. Check browser storage and export your work before leaving.';
+ }catch{
+  status.textContent='Save failed. Check browser storage and export your work before leaving.';
  }
 }
 
@@ -1025,7 +1049,87 @@ document.addEventListener('keydown',e=>{
   return;
  }
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save()}});
-render();try{rose=await loadRose();complete=createComplete(rose);$('rose-status').textContent=rose.size+' vocabulary records · candidate ROSE dataset';updateRose()}catch{$('rose-status').textContent='ROSE unavailable; structured editor remains usable.'}
+const workspaceBytes=()=>JSON.stringify({...rootState,branches});
+let openedBytes;
+function differences(left,right){
+ const lines=[[],[]];
+ function compare(a,b,path){
+  if(a===b)return;
+  if(a&&b&&typeof a==='object'&&typeof b==='object'&&Array.isArray(a)===Array.isArray(b)){
+   for(const k of new Set([...Object.keys(a),...Object.keys(b)]))
+    compare(Object.hasOwn(a,k)?a[k]:undefined,Object.hasOwn(b,k)?b[k]:undefined,path+'/'+k);
+   return;
+  }
+  for(const [i,value] of [a,b].entries())lines[i].push(path+'  '+(JSON.stringify(value)??'(missing)'));
+ }
+ compare(left,right,'');
+ return lines.map(list=>list.join('\n')||'No differences');
+}
+async function reviewDrafts(){
+ const status=$('status');
+ try{
+  const {stored,items}=await writer.conflicts();
+  if(!items.length){status.textContent='No conflict drafts in this browser.';return}
+  const saved=readTree(stored.current);
+  const dialog=node('dialog','conflict-review');
+  dialog.setAttribute('aria-label','Conflict drafts');
+  dialog.onclose=()=>dialog.remove();
+  const picker=node('select');
+  picker.setAttribute('aria-label','Choose draft');
+  items.forEach((item,i)=>picker.append(node('option','', 'Draft '+(i+1)+' · '+item.key.slice(-8))));
+  const preview=node('div','conflict-columns'),feedback=node('p');
+  feedback.setAttribute('role','status');
+  const selected=()=>items[picker.selectedIndex];
+  const replace=button('Replace saved workspace',async()=>{
+   const item=selected(),before=workspaceBytes();
+   if(priorWorkspace||blocked||diverged||(before!==openedBytes&&before!==item.raw)){
+    feedback.textContent='Back up current edits and reload before replacing.';return;
+   }
+   if(!confirm('Replace the entire saved workspace with this draft? The saved version becomes the previous save.'))return;
+   dialog.inert=true;
+   try{
+    const outcome=await commitTree({expected:stored.current,next:item.raw,review:{stored,key:item.key},
+     validate:readTree,unchanged:()=>before===workspaceBytes(),uid});
+    if(outcome.status==='committed'){
+     dialog.close();
+     if(before===workspaceBytes())location.reload();
+     else status.textContent='Draft saved. Back up newer edits before reloading.';
+    }else feedback.textContent='Replacement could not be confirmed. Close and reopen Conflict drafts to check the latest save.';
+   }catch{feedback.textContent='Check storage and reopen Conflict drafts.'}
+   finally{dialog.inert=false}
+  });
+  function show(){
+   preview.replaceChildren();
+   feedback.textContent='';
+   replace.disabled=true;
+   try{
+    const texts=differences(saved,readTree(selected().raw));
+    for(const [i,title] of ['Saved revision '+stored.rev,'Conflict draft'].entries()){
+     const column=node('section'),body=node('pre','',texts[i]);
+     body.tabIndex=0;
+     column.append(node('h3','',title),body);
+     preview.append(column);
+    }
+    replace.disabled=false;
+   }catch{feedback.textContent='Unreadable draft. Download a copy for recovery.'}
+  }
+  picker.onchange=show;
+  dialog.append(node('h2','','Conflict drafts'),button('Close',()=>dialog.close()),picker,
+   node('p','','Changed fields in each workspace. Drafts stay on this device until replaced or discarded.'),
+   preview,feedback,button('Download draft',()=>download('think-draft.json',new Blob([selected().raw]))),
+   replace,button('Discard draft',async()=>{
+    const item=selected();
+    if(!confirm('Permanently delete this conflict draft?'))return;
+    try{await writer.discard(item.key);dialog.close();status.textContent='Draft discarded. Saved workspace unchanged.'}
+    catch{feedback.textContent='Could not discard draft.'}
+   }));
+  document.body.append(dialog);
+  show();
+  dialog.showModal();
+ }catch{status.textContent='Conflict drafts unavailable. Back up your work before leaving.'}
+}
+if(writer.conflicts)$('workspace-backup').before(button('Conflict drafts',reviewDrafts));
+render();openedBytes=workspaceBytes();try{rose=await loadRose();complete=createComplete(rose);$('rose-status').textContent=rose.size+' vocabulary records · candidate ROSE dataset';updateRose()}catch{$('rose-status').textContent='ROSE unavailable; structured editor remains usable.'}
 
 
 export {wikiGraph,canvasGraph,noteMarkdown,zipFiles,example,fullGraph,createBranch,localMapGraph,openInvestigation,fullMarkdown,addMapRecord,mapNodeBinding,mapLayout,individualCanvas,localCanvas,writePosition,parseCanvas,importCanvas};

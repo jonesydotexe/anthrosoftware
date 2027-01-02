@@ -1,10 +1,15 @@
+import './node-storage.mjs';
 import fs from 'node:fs'; import assert from 'node:assert/strict';
+// Simulate asynchronous acquisition. Browser tests exercise real contention.
+Object.defineProperty(globalThis,'navigator',{configurable:true,value:{
+ locks:{request:async (key,options,fn)=>{await Promise.resolve();return fn()}}
+}});
 const data=fs.readFileSync(new URL('../core/rose/vocabulary.json',import.meta.url),'utf8');
 assert.equal(JSON.parse(data).entries.length,1042);
 globalThis.fetch=async url=>({ok:true,json:async()=>JSON.parse(data)});
 class E {
  constructor(tag='div'){this.tag=tag;this.children=[];this.style={setProperty(k,v){this[k]=v}};this.dataset={};this.value='';this.events={};this.textContent='';this.classList={add(){},toggle(){},remove(){}};this.checked=false;this.selectionStart=0;this.selectionEnd=0;this.disabled=false;}
- append(...x){this.children.push(...x)} replaceChildren(...x){this.children=x} addEventListener(n,f){this.events[n]=f} focus(){this.events.focus?.()} click(){this.onclick?.()} setAttribute(){} 
+ append(...x){this.children.push(...x)} replaceChildren(...x){this.children=x} addEventListener(n,f){this.events[n]=f} focus(){this.events.focus?.()} click(){return this.onclick?.()} setAttribute(){}
  find(fn){for(const child of this.children){if(!(child instanceof E))continue;if(fn(child))return child;const x=child.find(fn);if(x)return x}}
  querySelector(s){return this.find(x=>s.startsWith('[data-id=')?x.dataset.id===s.split('"')[1]:x.tag===s)}
  querySelectorAll(s){const results=[];const scan=n=>{for(const x of n.children)if(x instanceof E){if(x.tag===s)results.push(x);scan(x)}};scan(this);return results}
@@ -19,10 +24,10 @@ assert.match(el('rose-status').textContent,/1042 vocabulary records/);assert.equ
 assert.equal(el('step').querySelectorAll('textarea').length,7);
 let q=el('step').querySelector('textarea');q.value='I can';q.selectionStart=q.selectionEnd=q.value.length;q.focus();el('rose-toggle').click();q.dispatchEvent({type:'input'});
 assert.equal(el('suggestions').children[0].textContent,'be');el('suggestions').children[0].click();assert.equal(q.value,'I can be');
-el('example').click();el('view-toggle').click();el('save').click();let saved=JSON.parse(store.get('think.reasoning.v1'));assert.equal(saved.alternatives.length,3);assert.equal(saved.evidence.length,2);
-el('next').click();const add=el('step').find(n=>n.textContent==='+ Add alternative');add.click();const fields=el('step').querySelectorAll('textarea');assert.equal(fields.length,4);fields[3].value='A fourth alternative';fields[3].dispatchEvent({type:'input'});el('save').click();saved=JSON.parse(store.get('think.reasoning.v1'));assert.equal(saved.alternatives[3].text,'A fourth alternative');
+el('example').click();el('view-toggle').click();await el('save').click();let saved=JSON.parse(store.get('think.reasoning.v1'));assert.equal(saved.alternatives.length,3);assert.equal(saved.evidence.length,2);
+el('next').click();const add=el('step').find(n=>n.textContent==='+ Add alternative');add.click();const fields=el('step').querySelectorAll('textarea');assert.equal(fields.length,4);fields[3].value='A fourth alternative';fields[3].dispatchEvent({type:'input'});await el('save').click();saved=JSON.parse(store.get('think.reasoning.v1'));assert.equal(saved.alternatives[3].text,'A fourth alternative');
 el('next').click();el('next').click();assert.equal(el('step').querySelectorAll('textarea').length,2);el('next').click();el('next').click();assert.equal(el('step').querySelectorAll('textarea').length,3);
-const conclusion=el('step').querySelector('textarea');conclusion.value='A provisional conclusion';conclusion.dispatchEvent({type:'input'});el('save').click();assert.equal(JSON.parse(store.get('think.reasoning.v1')).conclusion,'A provisional conclusion');
+const conclusion=el('step').querySelector('textarea');conclusion.value='A provisional conclusion';conclusion.dispatchEvent({type:'input'});await el('save').click();assert.equal(JSON.parse(store.get('think.reasoning.v1')).conclusion,'A provisional conclusion');
 el('new').click();el('view-toggle').click();assert.equal(el('step').querySelectorAll('textarea').length,7);assert.equal(el('step').querySelector('textarea').value,'');
 console.log('PASS: exact ROSE data, 5W1H fields, contextual insertion, example, alternatives, navigation, evidence, review, save and reset. Simulated DOM, not real browser.');
 
@@ -38,7 +43,7 @@ console.log('PASS: generated file-linked and standalone canvas and ZIP.')
 el('example').click();const map=el('mapview');assert(map.find(x=>x.className==='map-card'));let g=localMapGraph();const a=[...g.notes.values()].find(n=>n.group==='alternatives');
 assert(a);const branch=createBranch(a,'What would establish whether this is useful?');assert(branch);
 const frame=localMapGraph().notes.get('frame-why');const sub=createBranch(frame,'Why is that important?');
-assert.equal(sub.parent,branch.id);el('save').click();const savedTree=JSON.parse(store.get('think.reasoning.v1'));assert.equal(savedTree.branches.length,2);assert.equal(savedTree.branches[1].parent,branch.id);
+assert.equal(sub.parent,branch.id);await el('save').click();const savedTree=JSON.parse(store.get('think.reasoning.v1'));assert.equal(savedTree.branches.length,2);assert.equal(savedTree.branches[1].parent,branch.id);
 openInvestigation('root',true);g=localMapGraph();assert(g.notes.has('child-'+branch.id));assert(g.relations.some(e=>e.to==='child-'+branch.id&&e.from===a.id));
 const full=fullGraph();assert(full.notes.has('b-'+branch.id+'-index'));assert(full.notes.has('b-'+sub.id+'-index'));assert(full.relations.some(e=>e.to==='b-'+sub.id+'-index'&&e.from==='b-'+branch.id+'-frame-why'));assert(fullMarkdown().includes('Why is that important?'));
 const allEntries=[...full.notes.values()].map(n=>[n.id+'.md',noteMarkdown(n,full)]);
@@ -51,7 +56,7 @@ let current=el('mapview').querySelector('textarea');assert(current);current.valu
 let newRec=addMapRecord('evidence');let editor=el('mapview').querySelector('textarea');editor.value='Direct observation';editor.dispatchEvent({type:'input'});
 let ev=[...localMapGraph().notes.values()].find(n=>n.anchor==='evidence:'+newRec.id);assert(ev.body.includes('Direct observation'));
 let bind=mapNodeBinding(ev);bind.record.item.source='Notebook';bind.record.item.stance='supports';bind.record.item.target=example().alternatives[0].id;
-el('save').click();let session=JSON.parse(store.get('think.reasoning.v1'));assert(session.evidence.some(x=>x.text==='Direct observation'&&x.source==='Notebook'));assert.equal(session.question,'Directly edited question');
+await el('save').click();let session=JSON.parse(store.get('think.reasoning.v1'));assert(session.evidence.some(x=>x.text==='Direct observation'&&x.source==='Notebook'));assert.equal(session.question,'Directly edited question');
 console.log('PASS map-first initial state, direct root editing, add evidence, direct record editing, persistence');
 
 openInvestigation('root',true);
@@ -64,12 +69,12 @@ const moved={x:parseInt(rootCard.style.left),y:parseInt(rootCard.style.top)};
 assert.equal(moved.x,initial.x+100);assert.equal(moved.y,initial.y+60);
 rootCard.events.keydown({altKey:true,key:'ArrowRight',preventDefault(){}});
 moved.x+=16;assert.equal(parseInt(rootCard.style.left),moved.x);
-el('save').click();let persisted=JSON.parse(store.get('think.reasoning.v1'));assert.deepEqual(persisted.layout.index,moved);
+await el('save').click();let persisted=JSON.parse(store.get('think.reasoning.v1'));assert.deepEqual(persisted.layout.index,moved);
 openInvestigation('root',true);assert.equal(parseInt(el('mapview').find(n=>n.dataset.nodeId==='index').style.left),moved.x);
 let exact=individualCanvas('root');let exported=exact.nodes.find(x=>x.id==='index');assert.equal(exported.x,moved.x);assert.equal(exported.y,moved.y);assert.equal(exported.width,224);
 let overview=canvasGraph(fullGraph(),true);let exportedRoot=overview.nodes.find(x=>x.id==='index');assert.equal(exportedRoot.x,moved.x);assert.equal(exportedRoot.y,moved.y);
 let first=persisted.branches[0];openInvestigation(first.id,true);let nestedCard=el('mapview').find(n=>n.dataset.nodeId==='index');const initialChild=parseInt(nestedCard.style.left);nestedCard.events.keydown({altKey:true,key:'ArrowRight',preventDefault(){}});let childCanvas=individualCanvas(first.id);assert.equal(childCanvas.nodes.find(n=>n.id==='b-'+first.id+'-index').x,initialChild+16);
-el('save').click();persisted=JSON.parse(store.get('think.reasoning.v1'));assert.equal(persisted.branches[0].data.layout.index.x,initialChild+16);assert.deepEqual(persisted.layout.index,moved);
+await el('save').click();persisted=JSON.parse(store.get('think.reasoning.v1'));assert.equal(persisted.branches[0].data.layout.index.x,initialChild+16);assert.deepEqual(persisted.layout.index,moved);
 const before=individualCanvas('root').nodes.find(n=>n.id==='index');openInvestigation('root',true);addMapRecord('alternatives');const after=individualCanvas('root').nodes.find(n=>n.id==='index');assert.deepEqual([before.x,before.y],[after.x,after.y]);
 console.log('PASS actual pointer handlers at 85% zoom, keyboard nudge, save payload, restored map, exact per-map Canvas coords, combined coordinates and preservation when adding nodes');
 let exportBlob;
@@ -85,7 +90,7 @@ const rootGraph=localMapGraph();const importedNode=[...rootGraph.notes.values()]
 const importedCard=el('mapview').find(n=>n.dataset.nodeId===importedNode.id);assert(importedCard);importedCard.click();const importedEditor=el('mapview').querySelector('textarea');importedEditor.value='Edited text';importedEditor.dispatchEvent({type:'input'});
 importedCard.events.keydown({altKey:true,key:'ArrowRight',preventDefault(){}});
 const edited=individualCanvas('root',false);assert.equal(edited.nodes.find(n=>n.id==='a').x,-434);assert.equal(edited.nodes.find(n=>n.id==='a').text,'Edited text');assert.deepEqual(edited.edges,raw.edges);
-const subBranch=createBranch(importedNode,'What supports this?');assert(subBranch);el('save').click();const got=JSON.parse(store.get('think.reasoning.v1'));assert.equal(got.canvas.nodes.length,4);assert.equal(got.branches.length,1);
+const subBranch=createBranch(importedNode,'What supports this?');assert(subBranch);await el('save').click();const got=JSON.parse(store.get('think.reasoning.v1'));assert.equal(got.canvas.nodes.length,4);assert.equal(got.branches.length,1);
 const combined=canvasGraph(fullGraph(),false);assert(combined.nodes.some(n=>n.id==='a'&&n.x===-434));assert(combined.edges.some(e=>e.id==='e1'&&e.label==='supports'));
 openInvestigation('root',true);el('export-format').value='wiki';el('export').click();assert((await exportBlob.arrayBuffer()).byteLength>0);
 console.log('PASS imported text/file/link/group, signed coords, exact dimensions, edge IDs, endpoints, labels, direction, editing, keyboard move, questioning, persistence and re-export');
@@ -99,7 +104,11 @@ while(bytes.getUint32(offset,true)===0x04034b50){
   const size=bytes.getUint32(offset+18,true),nameLength=bytes.getUint16(offset+26,true),extraLength=bytes.getUint16(offset+28,true);
   const name=decoder.decode(new Uint8Array(bytes.buffer,offset+30,nameLength));
   const start=offset+30+nameLength+extraLength;
-  const data=new Uint8Array(bytes.buffer,start,size);
+  // Simulate asynchronous acquisition. Browser tests exercise real contention.
+Object.defineProperty(globalThis,'navigator',{configurable:true,value:{
+ locks:{request:async (key,options,fn)=>{await Promise.resolve();return fn()}}
+}});
+const data=new Uint8Array(bytes.buffer,start,size);
   let crc=0xffffffff;
   for(const b of data){crc^=b;for(let k=0;k<8;k++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}
   assert.equal((crc^0xffffffff)>>>0,bytes.getUint32(offset+14,true));
@@ -151,7 +160,7 @@ const checkFit=(w,h)=>{
  assert.deepEqual(individualCanvas('root',false),raw);
 };
 checkFit(1100,610);
-el('save').click();
+await el('save').click();
 const savedBeforeResize=store.get('think.reasoning.v1');
 for(const [w,h] of [[360,440],[812,280],[320,350],[1200,310],[2200,1100]]){
  resize(w,h);checkFit(w,h);
@@ -168,7 +177,7 @@ const manual=scale();resize(1050,300);assert.equal(scale(),manual);
 fitRoot.find(n=>n.textContent==='Fit width').click();
 resize(1200,280);assert.equal(scale(),1194/1396);
 fitRoot.find(n=>n.textContent==='Fit map').click();checkFit(1200,280);
-el('save').click();assert.equal(store.get('think.reasoning.v1'),savedBeforeResize);
+await el('save').click();assert.equal(store.get('think.reasoning.v1'),savedBeforeResize);
 openInvestigation('root',true);
 assert(observed.closed);
 const activeWorld=fitRoot.find(n=>n.className==='map-world');
@@ -218,7 +227,7 @@ finger('lostpointercapture',4,165,170);
 finger('pointermove',4,20,10);
 assert.equal(surface.scrollLeft,sx+35);
 assert.deepEqual(individualCanvas('root',false),raw);
-el('save').click();assert.equal(store.get('think.reasoning.v1'),savedBeforeResize);
+await el('save').click();assert.equal(store.get('think.reasoning.v1'),savedBeforeResize);
 finger('pointerdown',5,200,200,touchCard);
 finger('pointermove',5,200+40*touchScale(),200+20*touchScale(),touchCard);
 finger('pointerup',5,250,230,touchCard);
@@ -319,7 +328,7 @@ assert(fullMarkdown().includes('Backlink [['+third7+']]'));
 const canvas7=individualCanvas('root',true);
 assert.equal(canvas7.edges.filter(e=>e.fromNode.startsWith('z-')).length,3);
 assert(canvas7.nodes.some(n=>n.file===first7+'.md'));
-el('save').click();
+await el('save').click();
 const snapshot7=JSON.parse(store.get('think.reasoning.v1'));
 const reboot7=await import('../app.mjs?reload-notes');
 assert.deepEqual(reboot7.individualCanvas('root',true),canvas7);
@@ -327,7 +336,7 @@ assert.equal(reboot7.localMapGraph().notes.get(first7).title,'Renamed | [[title]
 go7(second7);control7('Unlink').click();
 assert(view7.find(x=>x.textContent==='Backlinks (1)'));
 control7('Delete note').click();
-el('save').click();
+await el('save').click();
 const after7=JSON.parse(store.get('think.reasoning.v1'));
 assert.deepEqual(after7.notes.map(n=>n.id),[first7,third7]);
 assert.deepEqual(after7.notes[1].links,[first7]);
@@ -379,6 +388,6 @@ control7('Clear neighbourhood').click();
 assert.equal(marker8(nested7),undefined);
 assert.deepEqual(reboot7.individualCanvas(child7.id,false),before8);
 assert(reboot7.fullMarkdown().includes('#study'));
-el('save').click();
+await el('save').click();
 assert(JSON.parse(store.get('think.reasoning.v1')).branches[0].data.notes[0].text.includes('#study'));
 console.log('PASS discovery controls, keyboard selection, branch scope, highlight, saved tags and unchanged Canvas');

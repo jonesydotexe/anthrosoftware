@@ -14,6 +14,8 @@ THINK = ROOT / "apps/think"
 for route, filename, mime in (
     ("/apps/think/", "index.html", "text/html; charset=utf-8"),
     ("/apps/think/sw.js", "sw.js", "text/javascript"),
+    ("/apps/think/storage.mjs", "storage.mjs", "text/javascript"),
+    ("/apps/think/migration.mjs", "migration.mjs", "text/javascript"),
     ("/apps/think/offline.mjs", "offline.mjs", "text/javascript"),
     ("/apps/think/manifest.webmanifest", "manifest.webmanifest", "application/manifest+json"),
     ("/apps/think/think-192.png", "think-192.png", "image/png"),

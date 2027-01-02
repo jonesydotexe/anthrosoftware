@@ -1,3 +1,4 @@
+import {current as persisted,rows} from './read-store.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
@@ -14,7 +15,7 @@ export async function mobileRestore(browser,base){
    if(accept)await dialog.accept();
    else await dialog.dismiss();
   });
-  const saved=()=>page.evaluate(()=>localStorage.getItem('think.reasoning.v1'));
+  const saved=()=>persisted(page);
   const tap=id=>page.locator('#'+id).tap();
   const undo=page.locator('#undo-restore');
   const editor=page.getByLabel('Note · first line is the title',{exact:true});
@@ -28,6 +29,7 @@ export async function mobileRestore(browser,base){
    await page.getByRole('button',{name:'+ Note',exact:true}).tap();
    await editor.fill('Original #mobile');
    await tap('save');
+   await status('Entire investigation');
    const before=await saved();
    assert.equal(JSON.parse(before).notes[0].text,'Original #mobile');
    await editor.fill('Updated 🌱 #mobile');

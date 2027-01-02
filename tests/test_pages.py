@@ -36,7 +36,8 @@ class PagesTests(unittest.TestCase):
         if not pages.requires_pwa((self.out / "apps/think/index.html").read_bytes()):
             offline = set()
         self.assertEqual(actual & pages.PWA, offline)
-        self.assertLessEqual(actual - set(pages.PUBLIC) - offline, {"apps/think/notes.mjs", "apps/think/discovery.mjs"})
+        self.assertLessEqual(actual - set(pages.PUBLIC) - offline, {"apps/think/notes.mjs", "apps/think/discovery.mjs",
+            "apps/think/storage.mjs", "apps/think/migration.mjs"})
         for name in actual:
             self.assertFalse(name.startswith(("tests/", "scripts/", "context/", "workstations/")))
             if name in offline:
@@ -121,7 +122,15 @@ class PagesTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "notes.mjs"):
                 build("missing-transitive")
             notes.write_text("import './discovery.mjs'; export const id = 2")
-            self.assertEqual(build("cycle"), set(pages.PUBLIC) | pages.CONDITIONAL)
+            self.assertEqual(build("cycle"), set(pages.PUBLIC) | {"apps/think/notes.mjs", "apps/think/discovery.mjs"})
+            entry.write_text("import './discovery.mjs'; import './storage.mjs'")
+            with self.assertRaisesRegex(ValueError, "storage.mjs"):
+                build("missing-storage")
+            (folder / "storage.mjs").write_text("import './migration.mjs'")
+            with self.assertRaisesRegex(ValueError, "migration.mjs"):
+                build("missing-migration")
+            (folder / "migration.mjs").write_text("export const version = 1")
+            self.assertEqual(build("complete"), set(pages.PUBLIC) | pages.CONDITIONAL)
             (folder / "private.mjs").write_text("export const secret = 1")
             entry.write_text("import './private.mjs'")
             with self.assertRaisesRegex(ValueError, "Unapproved"):
