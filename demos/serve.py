@@ -9,6 +9,7 @@ COMMANDS = {(c["name"], op) for d in TAXONOMY["domains"] for c in d["categories"
 TOKEN = secrets.token_urlsafe(24)
 RUN_LOCK = threading.Lock()
 FILES = {"/demos/": (DEMO / "index.html", "text/html; charset=utf-8"), "/demos/style.css": (DEMO / "style.css", "text/css"), "/demos/app.js": (DEMO / "app.js", "text/javascript"), "/core/taxonomy.json": (ROOT / "core/taxonomy.json", "application/json")}
+FILES["/demos/history.mjs"] = (DEMO / "history.mjs", "text/javascript")
 FILES["/demos/play.js"] = (DEMO / "play.js", "text/javascript")
 # Serve only the reviewed static Think frontend; never expose arbitrary repository paths.
 THINK = ROOT / "apps/think"
