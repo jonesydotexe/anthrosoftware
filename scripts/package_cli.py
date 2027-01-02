@@ -11,6 +11,7 @@ NAME = "anthro-0.2.0-dev.1"
 def build(destination):
     files = ["anthro", "core/taxonomy.json", "examples/route.py", "tests/portfolio.py",
              "docs/commands.md", "docs/cli.md", "docs/choice.md", "docs/package.md"]
+    files.extend("core/session/" + name for name in ("README.md", "demo.jsonl", "v1.json"))
     files.extend("docs/" + name + ".md" for name in
                  ("assess", "weigh", "compare", "decide", "review", "create", "explore", "inhabit"))
     files.extend(p.relative_to(ROOT).as_posix() for p in (ROOT / "tools").glob("*.py"))
