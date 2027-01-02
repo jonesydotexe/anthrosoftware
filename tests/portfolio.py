@@ -224,6 +224,40 @@ for op, action in [("embody", {"role": "guide"}), ("interact", {"move": "p2"}),
     current = call("inhabit " + op, {"participant": "A", "world_state": current,
                                     "action": action})["next_state"]
 
+# ACT-001: invalidate one precondition of each successful Act example.
+invalid_act = {
+    "launch open": {"lifecycle_action": {"work": "open"}},
+    "launch start": {"lifecycle_action": {"work": "paused"}},
+    "launch resume": {"lifecycle_action": {"work": "open"}},
+    "launch switch": {"lifecycle_action": {"plan": "open"}},
+    "launch close": {"lifecycle_action": {}},
+    "command execute": {"tool_id": "store"},
+    "command direct": {"arguments": calc},
+    "command control": {"arguments": {"paused": 1}},
+    "command automate": {"arguments": [calc] * 101},
+    "command stop": {"arguments": {}},
+    "work write": {"instructions": {"append": ""}},
+    "work edit": {"instructions": {"find": "", "replace": "x"}},
+    "work calculate": {"document": "1.5"},
+    "work process": {"instructions": {"mode": "execute"}},
+    "work produce": {"instructions": {"title": "a\nb"}},
+    "arrange move": {"layout_rules": {"offset": [-2, 0]}},
+    "arrange resize": {"layout_rules": {"size": [0, 1]}},
+    "arrange align": {"layout_rules": {"edge": "unknown"}},
+    "arrange group": {"layout_rules": {"gap": -1}},
+    "arrange tile": {"layout_rules": {"columns": 3}},
+    "store save": {"collection": {"items": {"a": "original"}}},
+    "store load": {"collection": {"archive": {"a": "old"}}},
+    "store copy": {"storage_request": {"to": "a"}},
+    "store archive": {"collection": {"items": {"a": "new"}, "archive": {"a": "old"}}},
+    "store delete": {"storage_request": {"confirm": "a"}},
+}
+assert set(invalid_act) == {f"{app['name']} {op}" for domain in registry["domains"]
+                            if domain["name"] == "act" for app in domain["categories"]
+                            for op in app["operations"]}
+for command, changes in invalid_act.items():
+    call(command, {**examples[command], **changes}, code=3)
+
 expected = {f"{name} {op}" for name, app in apps.items() for op in app["operations"]}
 assert examples.keys() == expected, examples.keys() ^ expected
 if __name__ == "__main__" and sys.argv[1:] == ["--replay"]:
