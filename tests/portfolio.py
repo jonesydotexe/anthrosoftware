@@ -131,6 +131,22 @@ assert call("verify authenticate", dict(claim, criteria={"sha256": digest}))["ve
 
 tables = {"datasets": [[{"id": "1", "a": "old"}], [{"id": "1", "a": "new"}, {"id": "2"}]],
           "field_mapping": {"left": "id", "right": "id"}}
+assert call("verify cite", {"claim": "safe", "evidence": {"x": "unsafe"}})["citations"] == []
+assert call("verify cite", dict(claim, evidence={"x": "blueish"}))["citations"] == []
+assert call("verify validate", dict(claim, evidence={"x": "red"}))["verdict"] == "sources_present"
+assert call("verify prove", claim)["verdict"]["assessment"] == "insufficient"
+source = dict(text="sky", claim="blue", reference="report p.2", stance="supports")
+counter = dict(source, stance="contradicts", reference="report p.3")
+for records, state in [({"a": source}, "reported_support"),
+                       ({"b": counter}, "reported_contradiction"),
+                       ({"a": source, "b": counter}, "conflicting")]:
+    result = call("verify prove", dict(claim, evidence=records))["verdict"]
+    assert result["assessment"] == state
+    assert result["references"] == {k: v["reference"] for k, v in records.items()}
+partial = dict(claim, evidence={"a": source}, criteria={"required": ["b"]})
+assert call("verify prove", partial)["verdict"]["assessment"] == "unresolved"
+for bad in [dict(source, claim="red"), dict(source, stance="true"), dict(source, reference="")]:
+    call("verify prove", dict(claim, evidence={"x": bad}), 3)
 assert call("connect link", tables)["combined_records"] == ["1"]
 assert len(call("connect join", tables)["combined_records"]) == 1
 assert call("connect integrate", tables)["combined_records"][1]["left"] is None
