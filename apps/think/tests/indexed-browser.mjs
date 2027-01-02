@@ -130,6 +130,7 @@ async function crashRecovery(chromium,base){
   assert.deepEqual(await rows(p),before);
   const click=name=>p.getByRole('button',{name,exact:true}).click();
   await click('Conflict drafts');
+  await p.locator(".conflict-columns pre").nth(1).waitFor();
   const columns=await p.locator('.conflict-columns pre').allTextContents();
   assert.equal(columns.length,2);
   assert(columns[1].includes(JSON.parse(draft).notes[0].text));
