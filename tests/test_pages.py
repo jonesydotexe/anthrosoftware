@@ -43,7 +43,7 @@ class PagesTests(unittest.TestCase):
         worker = (ROOT / runtime.OFFLINE).read_text("utf8").encode()
         self.assertEqual((self.out / runtime.OFFLINE).read_bytes(), runtime.offline_worker(self.out, worker))
         self.assertEqual(actual, inventory)
-        self.assertEqual(len(pages.PUBLIC), 38)
+        self.assertEqual(len(pages.PUBLIC), 41)
         self.assertTrue(set(pages.PUBLIC) <= actual)
         offline = {"apps/think/" + p for p in ("offline.mjs", "manifest.webmanifest", "sw.js",
                                                 "think-192.png", "think-512.png")}
@@ -58,8 +58,8 @@ class PagesTests(unittest.TestCase):
                 continue
             self.assertIn(Path(name).suffix, {".html", ".css", ".js", ".mjs", ".md", ".json"})
         workflow = (ROOT / ".github/workflows/validate.yml").read_text()
-        self.assertEqual(workflow.count("actions/upload-pages-artifact@"), 1)
-        self.assertIn("uses: actions/upload-pages-artifact@v3\n        with:\n          path: ${{ runner.temp }}/pages-public\n", workflow)
+        self.assertNotIn("actions/upload-pages-artifact@", workflow)
+        self.assertIn("name: web017-composite-review", workflow)
         self.assertIn("run: python3 tests/test_pages.py", workflow)
 
     def test_offline_inventory(self):
@@ -175,3 +175,4 @@ class PagesTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

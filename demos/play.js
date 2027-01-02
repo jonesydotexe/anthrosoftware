@@ -97,13 +97,42 @@ const recipes = {
     }
   },
   explore: {
-    title:"Find a path from the Quay",hint:"A chain connects stops in order. A star links every stop directly to the Quay.",
-    fields:[layout,destination],action:"Find route",
-    async play(call,[shape,target]) {
-      const world=await buildMap(call,shape);
-      const {paths}=await call("explore","navigate",{...world,target:"p"+(places.indexOf(target)+1)});
-      const names=Object.fromEntries(world.world_specification.places.map(p=>[p.id,p.name]));
-      return [big(target),...paths.map(path=>line(path.map(id=>names[id]).join("  →  ")))];
+    title:"Explore the island",
+    hint:"Choose a start and destination for the shortest route. The seeded walk follows available links independently. Split isolates the Tower.",
+    fields:[pick("Map layout","chain","star","ring","split"),pick("Start",...places),
+            pick("Destination","Tower","Garden","Beacon","Quay"),range("Walk seed",7,0,99,35),range("Walk steps",5,0,12,8)],
+    action:"Replay routes",
+    async play(call,[shape,start,target,seed,steps]) {
+      const {world_specification:source}=await buildMap(call,shape==="split"?"chain":shape);
+      const ids=new Map(source.places.map(p=>[p.name,p.id]));
+      const names=new Map(source.places.map(p=>[p.id,p.name]));
+      const tower=ids.get("Tower");
+      const world=shape==="split"
+        ? {...source,layout:"split",links:source.links.filter(edge=>!edge.includes(tower))}
+        : source;
+      const input={world_specification:world,starting_point:ids.get(start)};
+      const {reachable_places:reachable}=await call("explore","discover",input);
+      const {paths:[route]}=await call("explore","navigate",{...input,target:ids.get(target)});
+      const {paths:[walk]}=await call("explore","wander",{...input,seed,steps});
+      const describe=path=>path.map(id=>names.get(id)).join(" → ");
+      const result=route?describe(route):"No route from "+start+" to "+target;
+      const map=graphic(320,178,result+". Reachable from "+start+" · "+reachable.map(id=>names.get(id)).join(", "));
+      const points=new Map(source.places.map(({id},i)=>[id,[[60,28],[260,28],[260,130],[60,130]][i]]));
+      for(const [a,b] of world.links){
+        const [x1,y1]=points.get(a),[x2,y2]=points.get(b);
+        const i=route?.indexOf(a);
+        const active=route && i>=0 && Math.abs(i-route.indexOf(b))===1 && route.includes(b);
+        map.draw("line",{x1,y1,x2,y2,stroke:"currentColor","stroke-width":active?6:2,"stroke-dasharray":active?"none":"4 5"});
+      }
+      for(const [id,[x,y]] of points){
+        const here=reachable.includes(id);
+        map.draw("circle",{cx:x,cy:y,r:11,fill:here?"currentColor":"#192632",stroke:"currentColor","stroke-width":2});
+        map.draw("text",{x,y:y+31,"text-anchor":"middle",fill:"currentColor","font-size":14},names.get(id));
+      }
+      const blocked=world.places.filter(p=>!reachable.includes(p.id));
+      return [big(result),map,pair("Reachable",reachable.map(id=>names.get(id)).join(", ")),
+              ...(blocked.length?[pair("Disconnected",blocked.map(p=>p.name).join(", "))]:[]),
+              pair("Walk · seed "+seed,describe(walk)),line((walk.length-1)+" of "+steps+" steps"+(walk.length<=steps?" · no exits":""))];
     }
   },
   inhabit: {
@@ -291,7 +320,7 @@ function buildMap(call,shape) {
 
 // Snapshots survive app switches within this page only.
 const variants=new Map();
-function playground(name,previous) {
+function playground(name,previous,example="value") {
   const recipe=recipes[name], box=node("section",undefined,"play");
   const form=node("div",undefined,"play-inputs"), stage=node("div",undefined,"stage");
   const output=node("div",undefined,"display"), status=node("div","Preparing example…","signal");
@@ -418,6 +447,6 @@ function playground(name,previous) {
   if(previous && name==="review") hint="Your choice from Decide · "+previous.option+". Report what actually happened.";
   box.append(node("h3",recipe.title),node("p",hint),split,actions,trace);
   if(name==="create"){showVariants();box.append(shelf)}
-  load("value");
+  load(example);
   return box;
 }

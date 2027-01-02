@@ -154,3 +154,17 @@ paste the first record's input into Create → generate in the local JSON editor
 Open in Portray copies the active world into the draw editor as scene.
 Review the JSON and choose Run operation to render. Later scene edits leave
 the kept briefs unchanged. Unkept edits are lost on navigation.
+
+## IMAGINE-004 · Explore an island
+
+Choose a start, destination and layout. Solid links show the shortest route.
+Filled stops are reachable, including the start. The text lists reachable and
+disconnected places. Split removes the Tower link from a copy of the chain.
+Starting at the isolated Tower yields a one-place walk. Selecting the start
+as destination gives a valid zero-hop route.
+
+Walk seed and Walk steps control an independent walk from the same start.
+The walk may revisit stops and does not aim for the destination. Replay routes
+repeats the inputs. Save run captures the original Create result and the
+effective map supplied to discover, navigate and wander. The guided example
+uses four fixed stops. Use the JSON editor for arbitrary supported maps.

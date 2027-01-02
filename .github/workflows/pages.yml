@@ -1,13 +1,158 @@
-name: Deploy GitHub Pages
+name: Protected Pages release
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Explicitly publish; false only rehearses'
+        type: boolean
+        required: true
+        default: false
+      target:
+        description: 'Composite release or restore the verified legacy website'
+        type: choice
+        required: true
+        default: composite
+        options:
+          - composite
+          - legacy-rollback
+      expected_revision:
+        description: 'Exact protected MAIN commit (40 lowercase hex)'
+        type: string
+        required: true
+      expected_archive_sha256:
+        description: 'Exact previously reviewed tar digest; required for publish=true'
+        type: string
+        required: false
+        default: ''
 permissions:
   contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
 jobs:
-  validate-and-deploy:
-    if: github.ref == 'refs/heads/main'
+  publication-control:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Validate protected MAIN and explicit inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF_PROTECTED: ${{ github.ref_protected }}
+          PUBLISH: ${{ inputs.publish }}
+          RELEASE_TARGET: ${{ inputs.target }}
+          EXPECTED_REVISION: ${{ inputs.expected_revision }}
+          EXPECTED_ARCHIVE: ${{ inputs.expected_archive_sha256 }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          export CURRENT_MAIN="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          python3 scripts/release_control.py preflight
+  validate:
+    needs: publication-control
+    uses: ./.github/workflows/validate.yml
+  stage:
+    needs: validate
+    runs-on: ubuntu-latest
+    outputs:
+      pages_artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      revision: ${{ needs.validate.outputs.revision }}
+      archive_sha256: ${{ steps.select.outputs.archive_sha256 }}
+      target: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.validate.outputs.review_artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/validated-review
+      - name: Bind exact reviewed tar and verify rollback
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF_PROTECTED: ${{ github.ref_protected }}
+          PUBLISH: ${{ inputs.publish }}
+          RELEASE_TARGET: ${{ inputs.target }}
+          EXPECTED_REVISION: ${{ inputs.expected_revision }}
+          EXPECTED_ARCHIVE: ${{ inputs.expected_archive_sha256 }}
+          REVISION: ${{ needs.validate.outputs.revision }}
+          ARCHIVE: ${{ needs.validate.outputs.archive_sha256 }}
+        run: |
+          set -eu
+          export CURRENT_MAIN="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          python3 scripts/release_control.py preflight
+          test "$REVISION" = "$GITHUB_SHA"
+          mkdir "$RUNNER_TEMP/pages-selected"
+          python3 scripts/release_control.py verify "$RUNNER_TEMP/validated-review" "$REVISION" "$ARCHIVE" --rollback "$RUNNER_TEMP/legacy-rollback.tar"
+          case "$RELEASE_TARGET" in
+            composite) cp "$RUNNER_TEMP/validated-review/artifact.tar" "$RUNNER_TEMP/pages-selected/artifact.tar" ;;
+            legacy-rollback) cp "$RUNNER_TEMP/legacy-rollback.tar" "$RUNNER_TEMP/pages-selected/artifact.tar" ;;
+            *) exit 1 ;;
+          esac
+          selected="$(sha256sum "$RUNNER_TEMP/pages-selected/artifact.tar" | cut -d ' ' -f 1)"
+          test -z "$EXPECTED_ARCHIVE" || test "$EXPECTED_ARCHIVE" = "$selected"
+          echo "archive_sha256=$selected" >> "$GITHUB_OUTPUT"
+          echo "Review only unless explicitly authorised: $RELEASE_TARGET $REVISION $selected" >> "$GITHUB_STEP_SUMMARY"
+      # Exact tar, not a rebuilt/retimed copy. Staging alone does not deploy.
+      - name: Stage exact validated Pages archive
+        id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/pages-selected/artifact.tar
+          retention-days: 3
+          if-no-files-found: error
+  deploy:
+    if: >-
+      success() && github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      inputs.publish == true && github.run_attempt == '1'
+    needs: [validate, stage]
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       pages: write
       id-token: write
-    uses: ./.github/workflows/validate.yml
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.stage.outputs.pages_artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/exact-pages
+      - name: Reject stale MAIN, mismatched tar or absent independent authorization
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF_PROTECTED: ${{ github.ref_protected }}
+          PUBLISH: ${{ inputs.publish }}
+          RELEASE_TARGET: ${{ inputs.target }}
+          EXPECTED_REVISION: ${{ inputs.expected_revision }}
+          EXPECTED_ARCHIVE: ${{ inputs.expected_archive_sha256 }}
+          VERIFIED_ARCHIVE: ${{ needs.stage.outputs.archive_sha256 }}
+          VERIFIED_REVISION: ${{ needs.stage.outputs.revision }}
+          VERIFIED_TARGET: ${{ needs.stage.outputs.target }}
+          RELEASE_APPROVAL: ${{ vars.ANTHRO_PAGES_APPROVED_RELEASE }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$VERIFIED_REVISION" = "$GITHUB_SHA"
+          test "$VERIFIED_TARGET" = "$RELEASE_TARGET"
+          test "$(sha256sum "$RUNNER_TEMP/exact-pages/artifact.tar" | cut -d ' ' -f 1)" = "$VERIFIED_ARCHIVE"
+          export CURRENT_MAIN="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          python3 scripts/release_control.py authorize
+      - name: Publish the exact staged archive
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
+        with:
+          artifact_name: github-pages

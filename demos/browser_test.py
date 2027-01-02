@@ -8,6 +8,9 @@ import tempfile
 import threading
 from playwright.sync_api import sync_playwright, expect
 from serve import make_server, ROOT, COMMANDS, invoke
+from test_expedition import check_expedition
+from test_missions import check_missions
+from test_showcase import check_showcase, check_journey_showcase
 
 sys.path.insert(0, str(ROOT / "scripts"))
 from pages import stage
@@ -64,6 +67,12 @@ with tempfile.TemporaryDirectory() as tmp:
                 page.get_by_text("Try another", exact=True).click()
                 expect(page.locator(".headline")).to_have_text("Train leads")
                 print("Offline reload and edited ranking passed", flush=True)
+                page.set_viewport_size({"width": 390, "height": 844})
+                check_expedition(page)
+                offline_reports = check_missions(page)
+                offline_tour = check_showcase(page)
+                offline_stories = check_journey_showcase(page)
+                page.set_viewport_size({"width": 1440, "height": 1000})
             finally:
                 page.context.set_offline(False)
             expect(page.locator(".apps button")).to_have_count(25)
@@ -118,6 +127,33 @@ with tempfile.TemporaryDirectory() as tmp:
                     assert preview(name) != before, name
                     page.get_by_text("Reset demo", exact=True).click()
                     assert preview(name) == before, name
+                page.get_by_role("button", name="explore", exact=True).click()
+                preview("explore")
+                panel = page.locator(".play")
+                panel.get_by_label("Map layout", exact=True).select_option("split")
+                preview("explore")
+                expect(panel.locator(".headline")).to_have_text("No route from Quay to Tower")
+                expect(panel.locator("svg circle")).to_have_count(4)
+                expect(panel.locator("svg line")).to_have_count(2)
+                panel.get_by_label("Start", exact=True).select_option("Tower")
+                preview("explore")
+                expect(panel.locator(".display")).to_contain_text("0 of 5 steps · no exits")
+                expect(panel.locator(".headline")).to_have_text("Tower")
+                panel.get_by_label("Map layout", exact=True).select_option("ring")
+                panel.get_by_label("Destination", exact=True).select_option("Quay")
+                preview("explore")
+                expect(panel.locator(".headline")).to_have_text("Tower → Quay")
+                trace = panel.locator("pre")
+                original = json.loads(trace.text_content())
+                assert original[-1]["operation"] == "wander"
+                assert len(original[-1]["result"]["paths"][0]) == 6
+                seed = panel.get_by_role("slider", name="Walk seed")
+                seed.press("ArrowRight")
+                preview("explore")
+                assert json.loads(trace.text_content())[-1]["input"]["seed"] == 8
+                seed.press("ArrowLeft")
+                preview("explore")
+                assert json.loads(trace.text_content()) == original
                 page.set_viewport_size({"width": 1440, "height": 1000})
 
             check_all_demos()
@@ -141,6 +177,12 @@ with tempfile.TemporaryDirectory() as tmp:
             with page.expect_download() as download:
                 page.get_by_text("Save run", exact=True).click()
             assert json.loads(download.value.path().read_text("utf8"))[0]["input"]["decision"]["option"] == "Train"
+            check_expedition(page)
+            native_reports = check_missions(page)
+            assert native_reports == offline_reports, "Journey results differ between native Python and Pyodide"
+            native_tour = check_showcase(page)
+            assert check_journey_showcase(page) == offline_stories, "Journey Showcase engines differed"
+            assert native_tour == offline_tour, "Showcase inputs or results differed between engines"
             check_all_demos()
             page.set_viewport_size({"width": 390, "height": 844})
             page.get_by_role("button", name="create", exact=True).click()
