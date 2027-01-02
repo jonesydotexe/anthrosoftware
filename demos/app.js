@@ -177,6 +177,77 @@ function reviewFindings(review){
     ?"No action was reported. The decision remains deferred.":"No discrepancy in the reported outcome."));
   return list;
 }
+function historyPanel(use){
+  const box=node("details"),list=node("div"),raw=node("textarea"),preview=node("div"),message=node("p");
+  message.setAttribute("aria-live","polite");
+  raw.spellcheck=false;
+  let base,store,pending=false;
+  const action=(name,fn)=>btn(name,async()=>{
+    if(pending)return;
+    pending=true;
+    const controls=box.querySelectorAll("button,textarea,input");
+    controls.forEach(el=>el.disabled=true);
+    try{
+      store??=await import("./history.mjs");
+      await fn();
+    }catch(e){message.textContent=e.message}
+    finally{pending=false;controls.forEach(el=>el.disabled=false)}
+  });
+  const reset=()=>preview.replaceChildren();
+  raw.oninput=reset;
+  const refresh=async()=>{
+    reset();
+    base=null;
+    list.replaceChildren();
+    base=await store.read();
+    const entries=await store.unpack(base.current);
+    message.textContent=entries.length+(entries.length===1?" saved decision":" saved decisions");
+    entries.forEach((d,i)=>{
+      list.append(pre(d),action("Review saved decision "+(i+1),()=>{
+        if(!busy)use(d);
+      }));
+    });
+  };
+  const requireBase=()=>{if(!base)throw Error("Load history first.")};
+  const inspect=async snapshot=>{
+    reset();
+    requireBase();
+    const entries=await store.unpack(snapshot);
+    const original=base;
+    const consent=node("input");
+    consent.type="checkbox";
+    const apply=action("Restore snapshot",async()=>{
+      if(!consent.checked)throw Error("Confirm replacement first.");
+      consent.checked=false;
+      reset();
+      await store.write(original,snapshot);
+      await refresh();
+    });
+    preview.append(node("p","Replace revision "+base.rev+" with "+entries.length+" decisions"),pre(entries),
+      labelled("Replace saved history",consent),apply);
+    message.textContent="Snapshot validated. Check the preview.";
+  };
+  box.append(node("summary","Local decision history"),
+    node("p","Optional, unencrypted storage in this browser at this address. Save only synthetic decisions. Loading a saved decision replaces the Review draft."),
+    action("Load history",refresh),
+    action("Save latest guided decision",async()=>{
+      requireBase();
+      if(!lastDecision)throw Error("Record a guided decision first.");
+      await store.append(base,lastDecision);
+      await refresh();
+    }),message,list,
+    action("Export history to text",async()=>{
+      requireBase();
+      await store.unpack(base.current);
+      reset();
+      raw.value=base.current;
+      raw.select();
+      message.textContent="Copy the selected backup text and keep it safe.";
+    }),labelled("History snapshot",raw),
+    action("Preview snapshot",()=>inspect(raw.value.trim())),
+    action("Preview previous save",()=>inspect(base?.previous)),preview);
+  return box;
+}
 function reviewPanel(){
   const box=node("section"),source=node("textarea"),actual=node("input");
   const mode=select([["unknown","Unknown"],["none","No option used"],["used","Option used"]]);
@@ -196,6 +267,13 @@ function reviewPanel(){
     mode.value=goal.value="unknown";
     mode.onchange();
   });
+  box.append(historyPanel(d=>{
+    if((source.value||mode.value!=="unknown"||goal.value!=="unknown")&&!confirm("Replace the current Review draft?"))return;
+    source.value=JSON.stringify(d,null,2);
+    mode.value=goal.value="unknown";
+    mode.onchange();
+    source.focus();
+  }));
   restore.disabled=!lastDecision;
   const check=btn("Review outcome",async()=>{
     if(busy)return;

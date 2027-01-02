@@ -219,3 +219,20 @@ Run `python3 tests/portfolio.py --replay` for the global name and shape
 checks, 25 exact-result and 25 invalid-input Judge cases, the paired
 Compare/Connect regression and the full launcher replay. This is a domain
 regression suite, not a substitute for Infrastructure's shared registry.
+
+## JUDGE-008 · Optional local history
+
+In local Review expand Local decision history and load the current revision.
+Save the latest guided choice or deferral explicitly. Only status, option and
+rationale are saved. Conditions, outcomes and unrecorded drafts stay outside
+the archive. Records are unencrypted. Use synthetic inputs. IndexedDB is
+scoped to the browser profile, host and port. Export the selected text
+before clearing site data. A checksum detects accidental edits and cannot
+establish authorship.
+
+Preview a version 1 snapshot or the previous save. Inspect every entry,
+check replacement consent and restore. One prior revision remains available.
+Invalid snapshots and stale writes leave storage unchanged. Limits are 100
+decisions, 4096 characters per field and 500000 encoded body bytes.
+The transaction adapter derives from INFRA-021 with an isolated database.
+The shared implementation is still Think-specific. Consolidation is pending.
