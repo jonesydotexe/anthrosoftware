@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {rows} from './read-store.mjs';
 
 export async function storageChecks(browser,base){
+ await crashRecovery(browser.browserType(),base);
  const context=await browser.newContext({serviceWorkers:'block'});
  try{
   const page=await context.newPage();
@@ -82,4 +83,78 @@ export async function storageChecks(browser,base){
   console.log('THINK020 damaged IndexedDB version quarantined and previous restored');
   console.log('THINK020 migration, rollback, transaction abort and stale tab passed');
  }finally{await context.close()}
+}
+
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+
+async function crashRecovery(chromium,base){
+ const profile=await mkdtemp(join(tmpdir(),'think22-'));
+ const launch=()=>chromium.launchPersistentContext(profile,{serviceWorkers:'block',viewport:{width:390,height:840}});
+ let ctx;
+ try{
+  ctx=await launch();
+  const open=async()=>{
+   const page=await ctx.newPage();
+   await page.goto(base);
+   await page.waitForFunction(()=>document.querySelector('#rose-status').textContent.includes('1042'));
+   return page;
+  };
+  const save=p=>p.evaluate(()=>document.querySelector('#save').onclick());
+  const write=async(p,value)=>{
+   await p.locator('#new').click();
+   await p.getByRole('button',{name:'+ Note',exact:true}).click();
+   await p.getByLabel('Note · first line is the title',{exact:true}).fill(value);
+  };
+  const a=await open(),b=await open();
+  await write(a,'Alpha draft');
+  await write(b,'Beta draft');
+  await a.evaluate(()=>{navigator.locks.request('think.reasoning.v1',()=>new Promise(resolve=>window.release=resolve))});
+  await a.waitForFunction(()=>!!window.release);
+  const commits=Promise.all([save(a),save(b)]);
+  await a.waitForFunction(async()=> (await navigator.locks.query()).pending.filter(l=>l.name==='think.reasoning.v1').length===2);
+  await a.evaluate(()=>window.release());
+  await commits;
+  const before=await rows(a);
+  const drafts=Object.keys(before).filter(k=>k.startsWith('draft:'));
+  assert.equal(drafts.length,1);
+  const draft=before[drafts[0]];
+  assert.deepEqual([draft,before.workspace.current].map(s=>JSON.parse(s).notes[0].text).sort(),['Alpha draft','Beta draft']);
+  const session=await ctx.newCDPSession(a);
+  const closed=new Promise(resolve=>ctx.once('close',resolve));
+  await session.send('Browser.crash').catch(()=>{});
+  await closed;
+  ctx=await launch();
+  const p=await open(),other=await open();
+  assert.deepEqual(await rows(p),before);
+  const click=name=>p.getByRole('button',{name,exact:true}).click();
+  await click('Conflict drafts');
+  const columns=await p.locator('.conflict-columns pre').allTextContents();
+  assert.equal(columns.length,2);
+  assert(columns[1].includes(JSON.parse(draft).notes[0].text));
+  p.once('dialog',d=>d.dismiss());
+  await click('Replace saved workspace');
+  assert.deepEqual(await rows(p),before);
+  other.on('dialog',d=>d.accept());
+  await write(other,'Third save');
+  await save(other);
+  const latest=await rows(other);
+  assert.equal(latest.workspace.rev,2);
+  p.on('dialog',d=>d.accept());
+  await click('Replace saved workspace');
+  await p.locator('.conflict-review [role=status]').filter({hasText:'could not be confirmed'}).waitFor();
+  assert.deepEqual(await rows(p),latest);
+  await click('Close');
+  await click('Conflict drafts');
+  await Promise.all([p.waitForEvent('load'),click('Replace saved workspace')]);
+  const result=await rows(p);
+  assert.equal(result.workspace.current,draft);
+  assert.equal(result.workspace.previous,latest.workspace.current);
+  assert.equal(result[drafts[0]],undefined);
+  console.log('THINK022 concurrent drafts, browser crash, consent, stale review and replacement passed');
+ }finally{
+  await ctx?.close().catch(()=>{});
+  await rm(profile,{recursive:true,force:true,maxRetries:5});
+ }
 }

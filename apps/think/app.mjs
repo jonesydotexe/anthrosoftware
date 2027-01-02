@@ -913,6 +913,7 @@ async function save(recover=false){
     quota:'Save failed. Browser storage limit reached. Previous save unchanged. Use Back up workspace now. Keep this tab open and retry after freeing space.',
     diverged:'Saved in IndexedDB, but the legacy copy changed. Export and reload before saving again.',
     timeout:'Save cancelled while waiting for storage. Your draft is still open. Try again or export.',
+    preserved:'Browser save changed. Your attempted save is stored separately. Open Conflict drafts to compare.',
     conflict:'Browser save changed. Export your work before reloading. Nothing overwritten.',
     changed:'Workspace changed while waiting. Save again.',
     unsupported:'Unsupported version. Original preserved. Download it before proceeding.',
@@ -1048,7 +1049,87 @@ document.addEventListener('keydown',e=>{
   return;
  }
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save()}});
-render();try{rose=await loadRose();complete=createComplete(rose);$('rose-status').textContent=rose.size+' vocabulary records · candidate ROSE dataset';updateRose()}catch{$('rose-status').textContent='ROSE unavailable; structured editor remains usable.'}
+const workspaceBytes=()=>JSON.stringify({...rootState,branches});
+let openedBytes;
+function differences(left,right){
+ const lines=[[],[]];
+ function compare(a,b,path){
+  if(a===b)return;
+  if(a&&b&&typeof a==='object'&&typeof b==='object'&&Array.isArray(a)===Array.isArray(b)){
+   for(const k of new Set([...Object.keys(a),...Object.keys(b)]))
+    compare(Object.hasOwn(a,k)?a[k]:undefined,Object.hasOwn(b,k)?b[k]:undefined,path+'/'+k);
+   return;
+  }
+  for(const [i,value] of [a,b].entries())lines[i].push(path+'  '+(JSON.stringify(value)??'(missing)'));
+ }
+ compare(left,right,'');
+ return lines.map(list=>list.join('\n')||'No differences');
+}
+async function reviewDrafts(){
+ const status=$('status');
+ try{
+  const {stored,items}=await writer.conflicts();
+  if(!items.length){status.textContent='No conflict drafts in this browser.';return}
+  const saved=readTree(stored.current);
+  const dialog=node('dialog','conflict-review');
+  dialog.setAttribute('aria-label','Conflict drafts');
+  dialog.onclose=()=>dialog.remove();
+  const picker=node('select');
+  picker.setAttribute('aria-label','Choose draft');
+  items.forEach((item,i)=>picker.append(node('option','', 'Draft '+(i+1)+' · '+item.key.slice(-8))));
+  const preview=node('div','conflict-columns'),feedback=node('p');
+  feedback.setAttribute('role','status');
+  const selected=()=>items[picker.selectedIndex];
+  const replace=button('Replace saved workspace',async()=>{
+   const item=selected(),before=workspaceBytes();
+   if(priorWorkspace||blocked||diverged||(before!==openedBytes&&before!==item.raw)){
+    feedback.textContent='Back up current edits and reload before replacing.';return;
+   }
+   if(!confirm('Replace the entire saved workspace with this draft? The saved version becomes the previous save.'))return;
+   dialog.inert=true;
+   try{
+    const outcome=await commitTree({expected:stored.current,next:item.raw,review:{stored,key:item.key},
+     validate:readTree,unchanged:()=>before===workspaceBytes(),uid});
+    if(outcome.status==='committed'){
+     dialog.close();
+     if(before===workspaceBytes())location.reload();
+     else status.textContent='Draft saved. Back up newer edits before reloading.';
+    }else feedback.textContent='Replacement could not be confirmed. Close and reopen Conflict drafts to check the latest save.';
+   }catch{feedback.textContent='Check storage and reopen Conflict drafts.'}
+   finally{dialog.inert=false}
+  });
+  function show(){
+   preview.replaceChildren();
+   feedback.textContent='';
+   replace.disabled=true;
+   try{
+    const texts=differences(saved,readTree(selected().raw));
+    for(const [i,title] of ['Saved revision '+stored.rev,'Conflict draft'].entries()){
+     const column=node('section'),body=node('pre','',texts[i]);
+     body.tabIndex=0;
+     column.append(node('h3','',title),body);
+     preview.append(column);
+    }
+    replace.disabled=false;
+   }catch{feedback.textContent='Unreadable draft. Download a copy for recovery.'}
+  }
+  picker.onchange=show;
+  dialog.append(node('h2','','Conflict drafts'),button('Close',()=>dialog.close()),picker,
+   node('p','','Changed fields in each workspace. Drafts stay on this device until replaced or discarded.'),
+   preview,feedback,button('Download draft',()=>download('think-draft.json',new Blob([selected().raw]))),
+   replace,button('Discard draft',async()=>{
+    const item=selected();
+    if(!confirm('Permanently delete this conflict draft?'))return;
+    try{await writer.discard(item.key);dialog.close();status.textContent='Draft discarded. Saved workspace unchanged.'}
+    catch{feedback.textContent='Could not discard draft.'}
+   }));
+  document.body.append(dialog);
+  show();
+  dialog.showModal();
+ }catch{status.textContent='Conflict drafts unavailable. Back up your work before leaving.'}
+}
+if(writer.conflicts)$('workspace-backup').before(button('Conflict drafts',reviewDrafts));
+render();openedBytes=workspaceBytes();try{rose=await loadRose();complete=createComplete(rose);$('rose-status').textContent=rose.size+' vocabulary records · candidate ROSE dataset';updateRose()}catch{$('rose-status').textContent='ROSE unavailable; structured editor remains usable.'}
 
 
 export {wikiGraph,canvasGraph,noteMarkdown,zipFiles,example,fullGraph,createBranch,localMapGraph,openInvestigation,fullMarkdown,addMapRecord,mapNodeBinding,mapLayout,individualCanvas,localCanvas,writePosition,parseCanvas,importCanvas};

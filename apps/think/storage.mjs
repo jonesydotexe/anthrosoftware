@@ -61,8 +61,26 @@ export function session(){
    stale ||= legacy!==original();
    return {raw:row?row.current:legacy,previous:row?.previous,diverged:stale};
   },
-  async commit({expected,next,repair,validate,unchanged,uid}){
-   const start=row;
+  async conflicts(){
+   return transact(false,(stored,store)=>{
+    check(stored);
+    const items=[];
+    const request=store.openCursor(IDBKeyRange.bound('draft:', 'draft;'));
+    request.onsuccess=()=>{
+     const cursor=request.result;
+     if(!cursor)return;
+     items.push({key:cursor.key,raw:cursor.value});
+     cursor.continue();
+    };
+    return {stored,items};
+   });
+  },
+  async discard(key){
+   if(!key.startsWith('draft:'))throw Error('Invalid draft');
+   await transact(true,(_,store)=>{store.delete(key)});
+  },
+  async commit({expected,next,repair,validate,unchanged,uid,review}){
+   const start=review?.stored??row;
    if(stale)return {status:'conflict'};
    if(!navigator.locks?.request)return {status:'unavailable'};
    const controller=new AbortController();
@@ -79,9 +97,21 @@ export function session(){
      const result=await transact(true,(stored,store)=>{
       check(stored);
       if(controller.signal.aborted)return {status:'timeout'};
-      if(stale||legacy!==original()||stored?.rev!==start?.rev||
-         (stored?stored.current:legacy)!==expected||stored?.legacy!==start?.legacy)return {status:'conflict'};
       if(!unchanged())return {status:'changed'};
+      if(stale||legacy!==original()||stored?.legacy!==legacy && stored)return {status:'conflict'};
+      if(stored?.rev!==start?.rev||(stored?stored.current:legacy)!==expected){
+       if(review||repair||!stored)return {status:'conflict'};
+       store.add(next,'draft:'+crypto.randomUUID());
+       return {status:'preserved'};
+      }
+      if(review){
+       if(!review.key.startsWith('draft:'))throw Error('Invalid draft');
+       const draft=store.get(review.key);
+       draft.onsuccess=()=>{
+        if(draft.result!==next)store.transaction.abort();
+        else store.delete(review.key);
+       };
+      }
       let backup;
       if(repair){
        if(typeof expected!=='string')return {status:'invalid'};

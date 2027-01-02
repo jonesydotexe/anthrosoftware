@@ -76,3 +76,9 @@ body.map-primary .map-viewport{height:min(70vh,680px)}
 .map-overview .edge-label{display:none}
 .map-overview .map-lines path[stroke]{marker-start:none;marker-end:none}
 .map-overview .map-card:not([data-near]):not(:focus):not(.dragging){box-shadow:none}
+.conflict-review{width:min(90vw,68rem);max-height:85vh;background:#19212b;color:#fff;border:1px solid #8393a5;overflow:auto}
+.conflict-review::backdrop{background:#0009}
+.conflict-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;max-height:45vh;overflow:auto}
+.conflict-columns pre{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.conflict-review button,.conflict-review select{margin:.25rem;min-height:44px}
+@media(max-width:600px){.conflict-columns{grid-template-columns:minmax(0,1fr)}}
