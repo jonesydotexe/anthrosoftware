@@ -120,6 +120,11 @@ function renderApp(c,previous,example){
   panel.replaceChildren(node("h2",c.name),node("p",c.purpose));
   panel.append(playground(c.name,previous,example));
   appendThinkLaunch(c);
+  if(local && c.name==="speak"){
+    const link=node("a","Open Speak workspace");
+    link.href="../apps/speak/";
+    panel.append(link);
+  }
   const op=select(c.operations.map(o=>[o,o]));op.setAttribute("aria-label","Operation");
   const editor=node("textarea");editor.setAttribute("aria-label","JSON input");editor.spellcheck=false;
   const output=node("div");output.className="result";output.setAttribute("aria-live","polite");

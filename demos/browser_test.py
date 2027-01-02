@@ -29,6 +29,57 @@ def parity(page, examples):
     print("125/125 Pyodide results match native CLI JSON", flush=True)
 
 
+
+def check_speak(browser, live):
+    page = browser.new_page(viewport={"width": 360, "height": 800}, has_touch=True)
+    page.goto(live)
+    expect(page.locator("#connection")).to_have_text("Local engine connected")
+    page.locator("#search").fill("speak")
+    page.get_by_role("button", name="speak", exact=True).tap()
+    page.get_by_role("link", name="Open Speak workspace").tap()
+    compose = page.get_by_role("button", name="Compose draft")
+    draft = page.locator("#draft")
+    page.fill("#audience", "Équipe")
+    page.fill("#intent", "Rehearsal")
+    page.fill("#points", "Friday\n<update>")
+    for op, body in {
+        "say": "Rehearsal Friday <update>",
+        "ask": "Friday <update> Rehearsal?",
+        "answer": "Rehearsal\nFriday <update>",
+        "tell": "Rehearsal\n1. Friday\n2. <update>",
+        "discuss": "Rehearsal\n- Friday\n- <update>\nWhat would you change?",
+    }.items():
+        page.select_option("#mode", op)
+        compose.press("Enter")
+        expect(draft).to_have_value("Équipe,\n" + body)
+        expect(draft).to_be_focused()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.fill("#intent", "   ")
+    compose.tap()
+    expect(page.get_by_role("status")).to_contain_text("non-blank")
+    page.fill("#intent", "Updated")
+    page.route("**/demos/run", lambda route: route.fulfill(status=429))
+    compose.tap()
+    expect(page.get_by_role("status")).to_contain_text("unchanged")
+    expect(draft).to_have_value("Équipe,\n" + body)
+    page.set_viewport_size({"width": 1280, "height": 900})
+    draft.fill("Revised 🎶")
+    page.once("dialog", lambda dialog: dialog.dismiss())
+    compose.click()
+    expect(draft).to_have_value("Revised 🎶")
+    for kind in ("txt", "json"):
+        with page.expect_download() as download:
+            page.click("#" + kind)
+        contents = download.value.path().read_text(encoding="utf-8")
+        if kind == "json":
+            record = json.loads(contents)
+            assert record["source"]["input"]["intent"] == "Rehearsal"
+            contents = record["message"]
+        assert contents == "Revised 🎶"
+    page.close()
+    print("Speak passed five operations, touch, keyboard, errors and downloads")
+
+
 class QuietStatic(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -123,6 +174,8 @@ with tempfile.TemporaryDirectory() as tmp:
                 for name in page.locator(".apps button").all_text_contents():
                     page.get_by_role("button", name=name, exact=True).click()
                     before = preview(name)
+                    if page.url.startswith(prefix) and name in ("speak", "recall", "plan", "learn"):
+                        expect(page.locator(f'a[href="../apps/{name}/"]')).to_have_count(0)
                     page.get_by_text("Try another", exact=True).click()
                     assert preview(name) != before, name
                     page.get_by_text("Reset demo", exact=True).click()
@@ -197,6 +250,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 expect(page.locator(".outcome")).to_have_text("Supplier A")
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert not errors, errors
+            check_speak(browser, live)
             browser.close()
             print("Browser: Pyodide, private runner, Choice, Think, JSON, errors, keyboard and responsive checks passed")
     finally:
