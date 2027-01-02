@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+@@POLICY@@
+<title>Launch · Act</title>
+@@STYLE@@
+<header><strong>ANTHRO / ACT</strong><button id="theme" aria-pressed="false">Dark mode</button></header>
+<h1>Launch</h1>
+<p>Session changes only update this list. Reloading clears it.</p>
+<main>
+<section aria-labelledby="request">
+<h2 id="request">Session change</h2>
+<label for="app">Application</label><select id="app"></select>
+<p id="purpose"></p>
+<label for="op">Action</label><select id="op" aria-describedby="preview"></select>
+<p id="preview" aria-live="polite"></p>
+<button id="apply">Apply change</button>
+</section>
+<section aria-labelledby="list">
+<div class="row"><h2 id="list">Sessions</h2><button id="undo" disabled>Undo</button></div>
+<p id="status" role="status">No sessions yet. Choose an app to begin.</p>
+<div id="sessions"></div>
+<div id="navigation" hidden>
+<h2>Local demo</h2>
+<p>Open the selected app in a new tab. Session actions and undo leave browser tabs alone.</p>
+<a id="visit" target="_blank" rel="noopener noreferrer"></a>
+</div>
+</section>
+</main>
+<details><summary>Preview CLI input and result</summary><pre id="record"></pre></details>
+<script type="application/json" id="model">@@MODEL@@</script>
+@@SCRIPT@@
+</html>

@@ -294,6 +294,17 @@ function playground(name,previous,example="value") {
   const controls=node("div",undefined,"controls");
   const actions=node("div",undefined,"controls");
   let timer,revision=0;
+  const manual=document.body.dataset.mode==="local" && document.body.dataset.manual==="true";
+  function changed(delay) {
+    if(!manual) return schedule(delay);
+    ++revision;
+    clearTimeout(timer);
+    trace.hidden=true;
+    actions.replaceChildren();
+    output.replaceChildren();
+    output.classList.remove("pending");
+    status.textContent="Ready. Choose the action to run.";
+  }
   const fields=recipe.fields.map(f=>{
     const input=f.options?select(f.options.map(v=>[v,v])):node("input");
     const field=labelled(f.label,input);
@@ -308,7 +319,7 @@ function playground(name,previous,example="value") {
       input.maxLength=140;
       input.required=true;
     }
-    input.addEventListener("input",()=>schedule(300));
+    input.addEventListener("input",()=>changed(300));
     input.addEventListener("keydown",event=>{if(event.key==="Enter") schedule()});
     form.append(field);
     return input;
@@ -318,7 +329,7 @@ function playground(name,previous,example="value") {
       field.value=recipe.fields[i][key];
       field.oninput?.();
     });
-    schedule();
+    changed(0);
   }
   function schedule(delay=0) {
     const ticket=++revision;
