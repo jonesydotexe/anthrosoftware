@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,6 +18,12 @@ def smoke(origin):
             assert "script-src 'self'" in response.headers["Content-Security-Policy"]
             return response.read().decode()
 
+    try:
+        read("/launch/?url=https://example.invalid/")
+    except urllib.error.HTTPError as error:
+        assert error.code == 404
+    else:
+        raise AssertionError("The launcher must reject URL overrides")
     html = read("/launch/")
     assert "unsafe-inline" not in html and "@@" not in html
     model = json.loads(html.split('id="model">')[1].split('</script>')[0])
@@ -35,7 +42,7 @@ def exercise(browser, origin, width):
     context.on("request", lambda req: posts.append(req.url) if req.method == "POST" else None)
     context.on("page", lambda tab: tab.on("pageerror", lambda error: errors.append(str(error))))
     page = context.new_page()
-    page.goto(origin + "/launch/?url=https://example.invalid/#unknown")
+    page.goto(origin + "/launch/#unknown")
     app, link = page.locator("#app"), page.locator("#visit")
     expect(link).to_have_attribute("href", "/demos/#work")
     for invalid in ["", "missing", "../work", "//example.invalid", "constructor", "__proto__"]:
